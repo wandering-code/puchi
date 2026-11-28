@@ -26,6 +26,12 @@ import Lista from '../../../ui/Lista'
 const VOCES = {
   voz_femenina_suave: { nombre: 'Femenina', nota: 'suave' },
   voz_masculina_media: { nombre: 'Masculina', nota: 'media' },
+  voz_masculina_expresiva: { nombre: 'Masculina', nota: 'expresiva' },
+}
+// Los motores del sobremesa (#116).
+const MOTORES = {
+  higgs: { nombre: 'Higgs', nota: 'con emociones' },
+  firered: { nombre: 'FireRed', nota: 'más rápido' },
 }
 const ENTRADA = 'h-12 w-full rounded-xl2 border border-line bg-surface px-3.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line'
 const SUAVE = { duration: 0.22, ease: [0.22, 1, 0.36, 1] }
@@ -168,6 +174,10 @@ export default function FichaAudiolibro({ id, onCerrar, onCambiar, onBorrar }) {
             <Cabecera ab={ab} onEditar={hojaDatos.abrir} />
             <Cifras ab={ab} />
             <Voz ab={ab} onCambiar={voice => cambiar({ voice })} />
+            {ab.engines && (
+              <Selector titulo="Motor" grupo={`motor-${ab.id}`} opciones={ab.engines} activa={ab.engine || 'higgs'}
+                etiquetas={MOTORES} onCambiar={engine => cambiar({ engine })} />
+            )}
             <Generacion ab={ab} sobremesa={sobremesa} onGenerar={hojaEmpezar.abrir} onPausar={pausar}
               onRetener={retener} onReanudar={reanudar} />
 
@@ -332,24 +342,35 @@ function Cifras({ ab }) {
 
 function Voz({ ab, onCambiar }) {
   return (
+    <Selector titulo="Voz" grupo={`voz-${ab.id}`} opciones={ab.voices} activa={ab.voice}
+      etiquetas={VOCES} onCambiar={onCambiar} />
+  )
+}
+
+function Selector({ titulo, grupo, opciones, activa, etiquetas, onCambiar }) {
+  // Con tres opciones la nota va debajo del nombre: en una fila no cabe en el móvil.
+  const apilada = opciones.length > 2
+  return (
     <div className="mt-6">
-      <p className="mb-2 px-1 text-[13px] text-ink-dim">Voz</p>
+      <p className="mb-2 px-1 text-[13px] text-ink-dim">{titulo}</p>
       <div className="flex gap-1 rounded-xl2 bg-surface-2/70 p-1">
-        {ab.voices.map(v => {
-          const activa = ab.voice === v
-          const info = VOCES[v] || { nombre: v }
+        {opciones.map(v => {
+          const esta = activa === v
+          const info = etiquetas[v] || { nombre: v }
           return (
             <button
               key={v}
-              onClick={() => !activa && onCambiar(v)}
-              aria-pressed={activa}
-              className={`relative flex-1 rounded-[14px] py-2.5 text-sm transition-colors ${activa ? 'text-ink' : 'text-ink-dim'}`}
+              onClick={() => !esta && onCambiar(v)}
+              aria-pressed={esta}
+              className={`relative flex-1 rounded-[14px] py-2.5 text-sm transition-colors ${esta ? 'text-ink' : 'text-ink-dim'}`}
             >
-              {activa && (
-                <Pastilla grupo={`voz-${ab.id}`} className="absolute inset-0 rounded-[14px] bg-surface shadow-sm" />
+              {esta && (
+                <Pastilla grupo={grupo} className="absolute inset-0 rounded-[14px] bg-surface shadow-sm" />
               )}
               <span className="relative font-semibold">{info.nombre}</span>
-              {info.nota && <span className="relative ml-1 text-xs text-ink-mute">{info.nota}</span>}
+              {info.nota && (
+                <span className={`relative text-xs text-ink-mute ${apilada ? 'block leading-tight' : 'ml-1'}`}>{info.nota}</span>
+              )}
             </button>
           )
         })}
@@ -658,7 +679,8 @@ function HojaCapitulo({ ab, cap, abierta, onCerrar, onAplicar }) {
           />
           <p className="mt-1.5 px-1 text-[11px] text-ink-mute">
             Generado el {new Date(cap.generated_at).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-            {cap.voice_used && cap.voice_used !== ab.voice && ' · con la otra voz'}
+            {cap.voice_used && cap.voice_used !== ab.voice && ' · con otra voz'}
+            {cap.engine_used && ` · ${MOTORES[cap.engine_used]?.nombre || cap.engine_used}`}
           </p>
         </div>
       )}

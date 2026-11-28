@@ -64,7 +64,11 @@ MAX_EPUB = 60 * 1024 * 1024
 # Velocidad de lectura de Higgs con la receta de Kokito, pausas incluidas:
 # medida con "5. Instrucciones sangrientas" (3.130 palabras en 23,9 min).
 PALABRAS_POR_MINUTO = 131
-VOCES = ("voz_femenina_suave", "voz_masculina_media")
+# voz_masculina_expresiva es la de las pruebas de FireRed (#116); sirve para los dos motores.
+VOCES = ("voz_femenina_suave", "voz_masculina_media", "voz_masculina_expresiva")
+# Los motores del sobremesa (#116). Higgs es el de siempre; FireRed (FireRedTTS3-Base con
+# audio.cpp) va unas 2 veces más rápido, sin emociones.
+MOTORES = ("higgs", "firered")
 
 # Lo que casi nunca es parte de la historia. Salen desmarcados para que el
 # admin los vea y decida, no se borran.
@@ -98,6 +102,8 @@ def migrar(engine) -> None:
         for col, tipo in _COLUMNAS_FASE_2.items():
             con.execute(sql(f"ALTER TABLE audiobook_chapters ADD COLUMN IF NOT EXISTS {col} {tipo}"))
         con.execute(sql("ALTER TABLE audiobooks ADD COLUMN IF NOT EXISTS queue_hold BOOLEAN NOT NULL DEFAULT false"))
+        # #116: motor elegido por audiolibro.
+        con.execute(sql("ALTER TABLE audiobooks ADD COLUMN IF NOT EXISTS engine VARCHAR NOT NULL DEFAULT 'higgs'"))
         # Fase 9 (#71): retocar trozos sueltos.
         con.execute(sql("ALTER TABLE audiobook_chapters ADD COLUMN IF NOT EXISTS retoques JSON"))
         con.execute(sql("ALTER TABLE audiobook_chapters ADD COLUMN IF NOT EXISTS retoque_lease TIMESTAMP"))
@@ -297,7 +303,7 @@ def _resumen(ab: Audiobook, caps: list[AudiobookChapter], enlaces: list[dict]) -
     return {
         "id": ab.id, "title": ab.title, "author": ab.author, "isbn": ab.isbn,
         "cover_url": ab.cover_url or next((l["cover_url"] for l in enlaces if l["cover_url"]), None),
-        "voice": ab.voice, "status": estado, "on_hold": bool(ab.queue_hold),
+        "voice": ab.voice, "engine": ab.engine or "higgs", "status": estado, "on_hold": bool(ab.queue_hold),
         "created_at": ab.created_at.isoformat() if ab.created_at else None,
         "chapters_total": len(caps), "chapters_included": len(incluidos),
         "chapters_ready": len(listos),
@@ -313,6 +319,7 @@ def _detalle(db: Session, ab: Audiobook) -> dict:
             .order_by(AudiobookChapter.position).all())
     out = _resumen(ab, caps, _enlaces(db, [ab.id]).get(ab.id, []))
     out["voices"] = list(VOCES)
+    out["engines"] = list(MOTORES)
     # Quién podrá escucharlo: todos los que tienen alguno de los libros
     # enlazados, una vez cada uno aunque tenga dos ediciones.
     oyentes: dict[int, dict] = {}
@@ -337,6 +344,7 @@ def _detalle(db: Session, ab: Audiobook) -> dict:
         "status": c.status, "progress": c.progress, "progress_note": c.progress_note,
         "started_at": _iso(c.started_at), "error": c.error, "priority": c.priority,
         "duration_s": c.duration_s, "generated_at": _iso(c.generated_at), "voice_used": c.voice_used,
+        "engine_used": _motor_de(c.recipe) if c.recipe else None,
         "has_audio": bool(c.audio_path),
         "pieces": bool(c.audio_path and isinstance(c.recipe, dict) and c.recipe.get("mapa")),
         "retouches": len(c.retoques or []),
@@ -473,6 +481,7 @@ class CambiosAudiolibro(BaseModel):
     title: Optional[str] = None
     author: Optional[str] = None
     voice: Optional[str] = None
+    engine: Optional[str] = None
 
 
 @router.patch("/{ab_id}")
@@ -489,6 +498,10 @@ def editar(ab_id: int, cambios: CambiosAudiolibro, db: Session = Depends(get_db)
         if cambios.voice not in VOCES:
             raise HTTPException(status_code=422, detail="Esa voz no existe")
         ab.voice = cambios.voice
+    if cambios.engine is not None:
+        if cambios.engine not in MOTORES:
+            raise HTTPException(status_code=422, detail="Ese motor no existe")
+        ab.engine = cambios.engine
     db.commit()
     return _detalle(db, ab)
 
@@ -924,6 +937,11 @@ class Pedir(BaseModel):
     higgs_ok: bool = True
 
 
+def _motor_de(receta: Optional[dict]) -> str:
+    """El motor con el que se generó un capítulo, por su receta (#116)."""
+    return "firered" if str((receta or {}).get("motor", "")).startswith("firered") else "higgs"
+
+
 def _dar_retoque(db: Session, nombre: str, ahora: datetime) -> Optional[dict]:
     """Un capítulo con retoques pendientes, reservado para el sobremesa, o
     None si no hay ninguno."""
@@ -940,7 +958,7 @@ def _dar_retoque(db: Session, nombre: str, ahora: datetime) -> Optional[dict]:
     return {
         "tipo": "retoque", "chapter_id": r.id, "audiobook_id": ab.id, "audiobook_title": ab.title,
         "title": r.title, "position": r.position, "voice": r.voice_used or ab.voice,
-        "mapa": _mapa(r), "retoques": r.retoques,
+        "engine": _motor_de(r.recipe), "mapa": _mapa(r), "retoques": r.retoques,
         "pausa_ms": (r.recipe or {}).get("pausa_ms", 350),
         "lease_seconds": int(RESERVA.total_seconds()),
     }
@@ -991,7 +1009,7 @@ def pedir_trabajo(cuerpo: Pedir, db: Session = Depends(get_db), _=Depends(_solo_
     return {
         "chapter_id": c.id, "audiobook_id": ab.id, "audiobook_title": ab.title,
         "title": c.title, "position": c.position, "text": c.text, "voice": ab.voice,
-        "lease_seconds": int(RESERVA.total_seconds()),
+        "engine": ab.engine or "higgs", "lease_seconds": int(RESERVA.total_seconds()),
     }
 
 

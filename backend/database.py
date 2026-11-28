@@ -387,6 +387,8 @@ class Audiobook(Base):
     epub_hash   = Column(String, nullable=False, unique=True)
     epub_size   = Column(Integer, nullable=True)
     voice       = Column(String, nullable=False, default="voz_femenina_suave")
+    # Con qué motor lo genera el sobremesa (#116): "higgs" o "firered".
+    engine      = Column(String, nullable=False, default="higgs")
     # borrador → (fase 2) en_cola / generando / listo
     status      = Column(String, nullable=False, default="borrador")
     # Pausado "al acabar el capítulo": el que se está generando termina, pero
