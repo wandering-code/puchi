@@ -557,6 +557,17 @@ class AnnouncementAck(Base):
     accepted_at     = Column(DateTime, nullable=False)
 
 
+class GlobalSetting(Base):
+    """Ajustes de toda la app que decide el admin, uno por clave (valor JSON).
+    El primero: qué eventos de temporada están puestos para todos (eventos.py).
+    Que no exista la fila es lo mismo que el valor por defecto."""
+    __tablename__ = "global_settings"
+
+    key        = Column(String, primary_key=True)
+    value      = Column(JSON, nullable=False, default=dict)
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+
 def crear_tablas():
     Base.metadata.create_all(bind=engine)
 

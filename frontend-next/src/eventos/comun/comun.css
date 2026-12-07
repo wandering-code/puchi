@@ -1,0 +1,41 @@
+/* ── Lo común a los eventos (comun/piezas.jsx) ───────────────────────────
+   El movimiento de la vela, su luz y su humo. Los colores no van aquí: los
+   pone cada evento con sus --ev-*. Solo transform y opacity. */
+
+/* La llama de una vela: se estira y se ladea un poco desde su base. */
+@keyframes ev-llama {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); }
+  25%      { transform: scale(0.92, 1.08) skewX(-3deg); }
+  50%      { transform: scale(1.04, 0.94) skewX(2deg); }
+  75%      { transform: scale(0.96, 1.05) skewX(-1deg); }
+}
+.ev-llama {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: ev-llama 1.7s ease-in-out infinite;
+}
+
+/* El resplandor alrededor de una llama o de algo encendido. */
+@keyframes ev-halo {
+  0%, 100% { opacity: 0.9; }
+  30%      { opacity: 0.65; }
+  45%      { opacity: 1; }
+  70%      { opacity: 0.75; }
+}
+.ev-halo { animation: ev-halo 2.8s ease-in-out infinite; }
+
+/* El humo al apagar una vela: cada bocanada sube serpenteando, crece y se
+   deshace. Sin borde: es un degradado (ver Humo en piezas.jsx). */
+@keyframes ev-bocanada {
+  0%   { opacity: 0;    transform: translate(0, 0) scale(0.5); }
+  12%  { opacity: 0.8; }
+  40%  { transform: translate(var(--ev-deriva), -20px) scale(1.7); }
+  70%  { transform: translate(calc(var(--ev-deriva) * -0.7), -40px) scale(2.5); }
+  100% { opacity: 0;    transform: translate(calc(var(--ev-deriva) * 0.4), -58px) scale(3.4); }
+}
+.ev-bocanada { animation: ev-bocanada 1.7s cubic-bezier(0.25, 0.6, 0.4, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ev-llama, .ev-halo { animation: none !important; }
+  .ev-bocanada { display: none; }
+}

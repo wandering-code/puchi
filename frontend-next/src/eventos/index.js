@@ -1,5 +1,7 @@
 import { ponerBarraDelEvento } from '../platform/tema'
 import halloween from './halloween'
+import navidad from './navidad'
+import { api } from '../platform/api'
 
 // Eventos de temporada: Halloween, y los que vengan (Navidad, el aniversario
 // del club…). Cada uno es una carpeta aquí al lado con tres cosas:
@@ -12,9 +14,12 @@ import halloween from './halloween'
 //              Así el evento se adapta al tema elegido en vez de sustituirlo.
 //   piezas     los dibujos (SVG) que pone en cada sitio de la app.
 //
-// Para añadir uno: copiar la carpeta de halloween, cambiarle id, fechas,
-// paleta y piezas, e importarlo en EVENTOS. Nada más: Ajustes, el interruptor,
-// la paleta y los sitios donde se cuelgan los adornos ya lo recogen solos.
+// Para añadir uno: copiar la carpeta de navidad (o la de halloween), cambiarle
+// id, fechas, paleta y piezas, e importarlo en EVENTOS. Lo que sirve para
+// más de uno (la vela, su luz, encender y apagar con un toque, lo de la balda)
+// está en comun/. Nada más: Ajustes, el interruptor,
+// la paleta, los sitios donde se cuelgan los adornos y la Administración ya
+// lo recogen solos.
 //
 // Los sitios donde un evento puede colgar algo (ver <Adorno sitio="…">):
 //   fondo      capa fija a la pantalla, por encima del contenido y sin
@@ -31,7 +36,7 @@ import halloween from './halloween'
 //              solo en los sitios que quiera (velas cada tantos libros…).
 //              Detrás del último libro no se llama: ese sitio es de `balda`.
 // Un evento no tiene por qué llenarlos todos: el que no traiga, no se pinta.
-export const EVENTOS = [halloween]
+export const EVENTOS = [halloween, navidad]
 
 // "MM-DD" → número comparable (1031 para el 31 de octubre).
 const dia = mmdd => Number(mmdd.replace('-', ''))
@@ -59,16 +64,87 @@ function forzado() {
   }
 }
 
-// El evento de ahora, se haya apagado o no su decoración (eso es cosa de cada
-// uno, ver usarEvento). Se calcula una vez al abrir la app: que cambie a
-// medianoche con la app abierta no merece la pena.
-function deTemporada() {
-  const f = forzado()
-  if (f === 'ninguno') return null
-  if (f) return EVENTOS.find(e => e.id === f) || null
-  return EVENTOS.find(e => enTemporada(e)) || null
+// ── Cuál es el evento de ahora ─────────────────────────────────────────
+// Por orden, manda lo primero que diga algo:
+//   1. `?evento=` en la URL (para probar; dura lo que la pestaña).
+//   2. Lo que el admin ha elegido ver SOLO ÉL (`evento_propio`, en su
+//      cuenta): un evento, o "ninguno". Para mirarlo fuera de fecha sin que
+//      les salga a los demás.
+//   3. Lo que el admin ha puesto PARA TODOS (backend, /eventos): cada evento
+//      en "calendario" (por defecto), "siempre" (ya, sea la fecha que sea) o
+//      "nunca" (ni en sus fechas).
+// Encima de eso, cada uno puede quitarse la decoración en Ajustes.
+//
+// Las dos últimas tardan en llegar del servidor, así que se arranca con una
+// copia local (como el tema) y se corrige al llegar: el splash y el login ya
+// salen bien. Quien quiera enterarse de los cambios usa usarEventoDeTemporada.
+const CLAVE_MODOS = 'puchi_eventos_modos'
+const CLAVE_PROPIO = 'puchi_evento_propio'
+const leer = (clave, pordefecto) => {
+  try { return JSON.parse(localStorage.getItem(clave)) ?? pordefecto } catch { return pordefecto }
 }
-export const EVENTO_DE_TEMPORADA = deTemporada()
+const escribir = (clave, valor) => {
+  try { localStorage.setItem(clave, JSON.stringify(valor)) } catch { /* Safari privado */ }
+}
+
+let modos = leer(CLAVE_MODOS, {})
+let propio = leer(CLAVE_PROPIO, null)
+
+function resolver() {
+  const f = forzado()
+  if (f === 'ninguno') return { evento: null, motivo: 'url' }
+  if (f) return { evento: EVENTOS.find(e => e.id === f) || null, motivo: 'url' }
+  if (propio === 'ninguno') return { evento: null, motivo: 'propio' }
+  if (propio) {
+    const e = EVENTOS.find(x => x.id === propio)
+    if (e) return { evento: e, motivo: 'propio' }
+  }
+  const siempre = EVENTOS.find(e => modos[e.id] === 'siempre')
+  if (siempre) return { evento: siempre, motivo: 'siempre' }
+  return { evento: EVENTOS.find(e => modos[e.id] !== 'nunca' && enTemporada(e)) || null, motivo: 'calendario' }
+}
+
+let actual = resolver()
+const oyentes = new Set()
+function recalcular() {
+  const nuevo = resolver()
+  if (nuevo.evento === actual.evento && nuevo.motivo === actual.motivo) return
+  actual = nuevo
+  oyentes.forEach(f => f())
+}
+
+// { evento, motivo }: el evento de ahora (o null) y por qué está puesto
+// ('calendario', 'siempre', 'propio' o 'url'). Se haya apagado o no su
+// decoración: eso es cosa de cada uno (ver usarEvento).
+export const eventoActual = () => actual
+export function suscribirEvento(f) {
+  oyentes.add(f)
+  return () => oyentes.delete(f)
+}
+
+export const modosDeEventos = () => modos
+export const eventoPropioGuardado = () => propio
+
+// Lo que el admin ha puesto para todos. Se pide al abrir la app (main.jsx);
+// si falla, se queda la copia de la última vez.
+export async function cargarModos() {
+  try {
+    const r = await api('/eventos')
+    ponerModos(r?.modos || {})
+  } catch { /* sin red: la copia */ }
+}
+export function ponerModos(nuevos) {
+  modos = nuevos || {}
+  escribir(CLAVE_MODOS, modos)
+  recalcular()
+}
+
+// El de ver solo uno mismo. Viene de la cuenta (usarEventoEnDocumento).
+export function ponerEventoPropio(id) {
+  propio = id || null
+  escribir(CLAVE_PROPIO, propio)
+  recalcular()
+}
 
 // Si cada uno quiere la decoración o no va con la cuenta (usarPreferencia),
 // pero la cuenta tarda en llegar. Esta copia local es solo para acertar en el

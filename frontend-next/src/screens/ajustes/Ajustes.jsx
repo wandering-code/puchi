@@ -7,8 +7,7 @@ import { isIOS, isStandalone, safeInsets } from '../../platform/pwa'
 import { usarAspecto, usarPreferencia, usarTema } from '../../platform/preferencias'
 import { ACENTOS, COLORES_SECCION, cambiarDeTema, conCirculo } from '../../platform/tema'
 import { CON_AUDIOLIBROS } from '../../platform/variante'
-import { EVENTO_DE_TEMPORADA } from '../../eventos'
-import { usarDecoracion } from '../../eventos/usarEvento'
+import { usarDecoracion, usarEventoDeTemporada } from '../../eventos/usarEvento'
 import { AvisosEnAjustes } from '../kokito/avisos/Avisos'
 import { usarCabeceraConPanel } from '../luniteca/panel'
 import { CAJAS, DENSIDADES, SECCIONES_ESTANTERIA, TITULOS, usarOrdenDeSecciones, usarSeparacion } from '../luniteca/separacion'
@@ -77,7 +76,7 @@ export default function Ajustes() {
 
       <Apartado titulo="General">
         <PantallaDeInicio />
-        {EVENTO_DE_TEMPORADA && <DecoracionDeTemporada />}
+        <DecoracionDeTemporada />
         {CON_AUDIOLIBROS && <AvisosEnAjustes />}
       </Apartado>
 
@@ -464,11 +463,16 @@ function BotonFila({ onClick, desactivado = false, activo = false, etiqueta, chi
 // cuenta, como el resto. Al cambiarla, la app se repinta con el mismo círculo
 // que el tema, abierto desde el interruptor.
 function DecoracionDeTemporada() {
-  const evento = EVENTO_DE_TEMPORADA
+  const { evento, motivo } = usarEventoDeTemporada()
   const [puesta, poner] = usarDecoracion(evento)
   const dedo = useRef(null)
+  if (!evento) return null
   const [d, m] = evento.hasta.split('-').map(Number).reverse()
   const hasta = new Date(2000, m - 1, d).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })
+  // Si el admin lo ha puesto fuera de su fecha, no se quita solo en ninguna.
+  const pie = motivo === 'calendario' ? `Se quita sola después del ${hasta}.`
+    : motivo === 'propio' ? 'Puesta solo para ti desde Administración.'
+    : 'Puesta desde Administración, fuera de su fecha.'
   const cambiar = v => conCirculo(dedo.current, 'encendiendo', () => flushSync(() => poner(v)))
   return (
     <div className="mt-3 overflow-hidden rounded-xl2 border border-line bg-surface">
@@ -487,7 +491,7 @@ function DecoracionDeTemporada() {
         />
       </div>
       <p className="border-t border-line px-4 py-2.5 text-xs text-ink-mute">
-        Se quita sola después del {hasta}.
+        {pie}
       </p>
     </div>
   )

@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../platform/auth'
-import { usarPreferencia } from '../../platform/preferencias'
 import { IconArrow } from '../../ui/icons'
-import { memo, useLayoutEffect, useRef, useState } from 'react'
-import { Arana, Calabaza, Humo, Luz, Murcielago, Sombrero, Telarana, Vela } from './piezas'
+import { memo } from 'react'
+import { Arana, Calabaza, Murcielago, Sombrero, Telarana } from './piezas'
+import { Hueco, LuzQueSeApaga, SoloSiCabe, VelaEncendible, fogonazo, tocable, usarEncendida } from '../comun/encendibles'
 import './halloween.css'
 
 // Halloween: del 1 de octubre al 2 de noviembre (Difuntos), cada año.
@@ -139,105 +139,29 @@ function Inicio() {
 }
 
 // ── Encender y apagar con un toque ──────────────────────────────────────
-// Cada vela y cada calabaza encendida se apaga y se enciende tocándola, y se
-// queda como la dejaste: va con la cuenta (una lista de las apagadas, en las
-// preferencias), así que también se ve igual en el móvil y en el ordenador.
-//
-// Cada pieza tiene una `clave` fija: la del libro detrás del que está (o la
-// estantería, o "inicio"/"menu"). Si ese libro se quita, su vela se va con él.
-//
-// Vela — al apagar, la llama se recoge, la luz se va y sube humo; al
-// encender, la llama prende con un estirón. Con un leve balanceo.
-// Calabaza — al apagar, un escalofrío y la cara se oscurece; al encender, da
-// un saltito y la luz hace un fogonazo antes de quedarse. Sin humo.
-// Todo con Web Animations: solo transform y opacity.
-const CLAVE_APAGADAS = 'apagadas_halloween'
-
-const MOVIMIENTO = {
-  vela: {
-    apagar: [{ transform: 'rotate(0deg)' }, { transform: 'rotate(-5deg)' }, { transform: 'rotate(3deg)' }, { transform: 'rotate(-1.5deg)' }, { transform: 'rotate(0deg)' }],
-    encender: [{ transform: 'rotate(0deg)' }, { transform: 'rotate(3deg)' }, { transform: 'rotate(-2deg)' }, { transform: 'rotate(0deg)' }],
-    dura: 520,
-  },
-  calabaza: {
-    // Un escalofrío: tiembla de lado a lado, cada vez menos, y se encoge un poco.
-    apagar: [
-      { transform: 'translateX(0) scale(1)' }, { transform: 'translateX(-2px) scale(0.97, 0.95)' },
-      { transform: 'translateX(2px) scale(0.97, 0.95)' }, { transform: 'translateX(-1.5px) scale(0.98, 0.96)' },
-      { transform: 'translateX(1px) scale(0.99)' }, { transform: 'translateX(0) scale(1)' },
-    ],
-    // Un saltito: se agacha, sale estirada, cae y se aplasta al tocar la balda.
-    encender: [
-      { transform: 'translateY(0) scale(1, 1)' }, { transform: 'translateY(0) scale(1.08, 0.88)', offset: 0.15 },
-      { transform: 'translateY(-14px) scale(0.94, 1.08)', offset: 0.45 }, { transform: 'translateY(0) scale(1.1, 0.9)', offset: 0.72 },
-      { transform: 'translateY(0) scale(1, 1)' },
-    ],
-    dura: 600,
-  },
-}
-
-function usarEncendida(tipo, clave) {
-  const [apagadas, ponerApagadas] = usarPreferencia(CLAVE_APAGADAS, [])
-  const encendida = !apagadas.includes(clave)
-  const [humos, setHumos] = useState([])
-  const pieza = useRef(null)
-  const luz = useRef(null)
-  const alternar = () => {
-    const sigue = !encendida
-    ponerApagadas(sigue ? apagadas.filter(c => c !== clave) : [...apagadas, clave])
-    const m = MOVIMIENTO[tipo]
-    pieza.current?.animate(sigue ? m.encender : m.apagar, { duration: m.dura, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
-    if (tipo === 'vela' && !sigue) setHumos(h => [...h, Date.now()])
-    // El fogonazo de la calabaza al encenderse: la luz sale más grande y
-    // más fuerte y se asienta.
-    if (tipo === 'calabaza' && sigue) {
-      luz.current?.animate(
-        [{ transform: 'scale(0.4)', opacity: 0 }, { transform: 'scale(1.35)', opacity: 1, offset: 0.4 }, { transform: 'scale(1)', opacity: 1 }],
-        { duration: 700, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
-      )
-    }
-  }
-  const quitarHumo = id => setHumos(h => h.filter(x => x !== id))
-  return { encendida, alternar, humos, quitarHumo, pieza, luz }
-}
-
-// La luz, que entra y sale con un fundido por encima de su propio parpadeo.
-// Ocupa la caja de la pieza para que el fogonazo crezca desde su centro.
-function LuzQueSeApaga({ encendida, capa, ...props }) {
-  return (
-    <span
-      ref={capa}
-      className="pointer-events-none absolute inset-0"
-      style={{ opacity: encendida ? 1 : 0, transition: `opacity ${encendida ? 520 : 260}ms ease-out` }}
-    >
-      <Luz {...props} />
-    </span>
-  )
-}
-
-const tocable = 'pointer-events-auto relative block h-full w-full origin-bottom [touch-action:manipulation]'
-
-// `cera`: alto de la cera en unidades del dibujo (40 de alto); `h`/`w`, px.
-function VelaEncendible({ clave, cera = 26, h = 52, w = 21, retraso = 0 }) {
-  const { encendida, alternar, humos, quitarHumo, pieza, luz } = usarEncendida('vela', clave)
-  const arriba = 40 - cera
-  const llama = Math.round(((arriba - 6) / 40) * h)   // centro de la llama, desde arriba
-  const mecha = Math.round(((arriba - 2) / 40) * h)
-  return (
-    <span className="relative inline-block shrink-0" style={{ width: w, height: h }}>
-      <LuzQueSeApaga capa={luz} encendida={encendida} x="50%" y={llama} tam={h * 2.4} retraso={retraso} />
-      <button ref={pieza} type="button" onClick={alternar} aria-label={encendida ? 'Apagar la vela' : 'Encender la vela'} className={tocable}>
-        <Vela alto={cera} encendida={encendida} className="h-full w-full" />
-      </button>
-      {humos.map(id => (
-        <Humo key={id} onFin={() => quitarHumo(id)} className="left-1/2" style={{ top: mecha }} />
-      ))}
-    </span>
-  )
+// Las velas y las calabazas encendidas se apagan y se encienden tocándolas
+// (comun/encendibles.jsx). La calabaza, al apagarse, da un escalofrío y la
+// cara se oscurece; al encenderse, un saltito y la luz hace un fogonazo.
+const MOVIMIENTO_CALABAZA = {
+  // Un escalofrío: tiembla de lado a lado, cada vez menos, y se encoge un poco.
+  apagar: [
+    { transform: 'translateX(0) scale(1)' }, { transform: 'translateX(-2px) scale(0.97, 0.95)' },
+    { transform: 'translateX(2px) scale(0.97, 0.95)' }, { transform: 'translateX(-1.5px) scale(0.98, 0.96)' },
+    { transform: 'translateX(1px) scale(0.99)' }, { transform: 'translateX(0) scale(1)' },
+  ],
+  // Un saltito: se agacha, sale estirada, cae y se aplasta al tocar la balda.
+  encender: [
+    { transform: 'translateY(0) scale(1, 1)' }, { transform: 'translateY(0) scale(1.08, 0.88)', offset: 0.15 },
+    { transform: 'translateY(-14px) scale(0.94, 1.08)', offset: 0.45 }, { transform: 'translateY(0) scale(1.1, 0.9)', offset: 0.72 },
+    { transform: 'translateY(0) scale(1, 1)' },
+  ],
+  dura: 600,
 }
 
 function CalabazaEncendible({ clave, ancho = 56, retraso = 0, luz: cuanta = 2.6 }) {
-  const { encendida, alternar, pieza, luz } = usarEncendida('calabaza', clave)
+  const { encendida, alternar, pieza, luz } = usarEncendida(clave, MOVIMIENTO_CALABAZA, (sigue, refs) => {
+    if (sigue) fogonazo(refs.luz)
+  })
   const h = Math.round(ancho * 40 / 48)
   return (
     <span className="relative inline-block shrink-0" style={{ width: ancho, height: h }}>
@@ -246,21 +170,6 @@ function CalabazaEncendible({ clave, ancho = 56, retraso = 0, luz: cuanta = 2.6 
         <Calabaza encendida={encendida} className="h-full w-full" />
       </button>
     </span>
-  )
-}
-
-// Lo que se apoya en la balda de la vista de lomos. `alto` es el de la fila
-// (ALTO_FILA de Lomos.jsx): cada pieza ocupa una fila entera y se asienta
-// abajo, como un libro más.
-//
-// La caja lleva z-index propio para que la luz se pinte por encima de los
-// lomos de alrededor: es lo que hace que se vea que los ilumina. Ella misma no
-// se puede tocar; las velas y calabazas sí.
-function Hueco({ alto, children }) {
-  return (
-    <div className="pointer-events-none relative z-[1] flex items-end gap-0.5 px-1" style={{ height: alto }}>
-      {children}
-    </div>
   )
 }
 
@@ -289,55 +198,16 @@ function CalabazaEnLaBalda({ alto, clave, retraso = 0, ancho = 56 }) {
   )
 }
 
-// Al final de cada estantería, la calabaza grande con una vela al lado.
-//
-// Solo si cabe detrás del último libro: si no, abriría una balda nueva solo
-// para ella, y una balda vacía con una calabaza se ve como un hueco raro.
-// Cuando no cabe se saca del reparto (absolute) y no se ve; se vuelve a mirar
-// si cambia el ancho.
+// Al final de cada estantería, la calabaza grande con una vela al lado, si
+// cabe detrás del último libro (SoloSiCabe).
 function Balda({ alto, clave }) {
-  const caja = useRef(null)
-  const [cabe, setCabe] = useState(true)
-  useLayoutEffect(() => {
-    const el = caja.current
-    const padre = el?.parentElement
-    if (!padre) return
-    const medir = () => {
-      const anterior = el.previousElementSibling
-      if (!anterior) return setCabe(true)
-      const estilo = getComputedStyle(padre)
-      const hueco = parseFloat(estilo.columnGap) || 0
-      const p = padre.getBoundingClientRect()
-      const fin = anterior.getBoundingClientRect().right - p.left
-      const libre = p.width - parseFloat(estilo.paddingRight || 0) - fin - hueco
-      setCabe(libre >= el.offsetWidth)
-    }
-    medir()
-    // No basta con vigilar la estantería: los lomos cambian de ancho cuando
-    // llega su imagen, y la estantería puede seguir midiendo lo mismo. Pasaba
-    // al abrir: con los anchos provisionales los libros ocupaban dos filas y
-    // la calabaza cabía en la segunda; al llegar las imágenes cabían todos en
-    // la primera y ella se quedaba sola abajo, sin que nada avisara (mismo
-    // alto, mismo ancho). Así que se vigila también cada libro, y se vuelven
-    // a vigilar si cambian (filtros, libros nuevos).
-    const ro = new ResizeObserver(medir)
-    const vigilar = () => {
-      ro.disconnect()
-      ro.observe(padre)
-      for (const hijo of padre.children) if (hijo !== el) ro.observe(hijo)
-    }
-    vigilar()
-    const mo = new MutationObserver(() => { vigilar(); medir() })
-    mo.observe(padre, { childList: true })
-    return () => { ro.disconnect(); mo.disconnect() }
-  }, [])
   return (
-    <div ref={caja} style={cabe ? undefined : { position: 'absolute', visibility: 'hidden' }}>
+    <SoloSiCabe>
       <Hueco alto={alto}>
         <CalabazaEncendible clave={`${clave}-calabaza`} ancho={56} />
         <span className="-ml-1"><VelaEncendible clave={`${clave}-vela`} cera={22} h={44} w={18} retraso={-1.3} /></span>
       </Hueco>
-    </div>
+    </SoloSiCabe>
   )
 }
 
