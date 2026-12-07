@@ -15,12 +15,14 @@ import './navidad.css'
 // Sitio `fondo`: pegada a la pantalla, cae por encima de todo sin poder
 // tocarse. Pocos copos y pequeños, para que no estorben al leer. Siempre los
 // mismos (salen de su número, no del azar).
-const COPOS = Array.from({ length: 28 }, (_, i) => ({
+// Una sola animación por copo (cae y se mece a la vez, navidad.css): cada
+// capa animada cuesta memoria de la GPU, y en iOS, si se acaba, Safari deja de
+// pintar capas a ratos (pasó con la guirnalda al volver de un libro).
+const COPOS = Array.from({ length: 20 }, (_, i) => ({
   left: `${(i * 37 + 11) % 100}%`,
   tam: 2.5 + (i % 4) * 1.1,
   dura: `${10 + (i % 5) * 2.2}s`,
   espera: `${-((i * 3.7) % 20)}s`,
-  vaiven: `${2.6 + (i % 3) * 0.9}s`,
   mece: `${8 + (i % 4) * 4}px`,
   opacidad: 0.55 + (i % 3) * 0.2,
 }))
@@ -31,14 +33,12 @@ function Fondo() {
       {COPOS.map((c, i) => (
         <span
           key={i}
-          className="nv-cae absolute top-0"
-          style={{ left: c.left, '--nv-dura': c.dura, '--nv-espera': c.espera }}
-        >
-          <span
-            className="nv-mece block rounded-full"
-            style={{ width: c.tam, height: c.tam, background: 'var(--nv-nieve)', opacity: c.opacidad, '--nv-vaiven': c.vaiven, '--nv-mece': c.mece }}
-          />
-        </span>
+          className="nv-cae absolute top-0 block rounded-full"
+          style={{
+            left: c.left, width: c.tam, height: c.tam, background: 'var(--nv-nieve)', opacity: c.opacidad,
+            '--nv-dura': c.dura, '--nv-espera': c.espera, '--nv-mece': c.mece,
+          }}
+        />
       ))}
     </div>
   )
@@ -62,6 +62,14 @@ function usarAncho() {
   return ancho
 }
 
+// Las bombillas no se mueven: van quietas (apagadas) y la luz encima, en
+// tres capas que titilan solo con opacidad, cada una con un tercio de las
+// bombillas. Antes cada bombilla se balanceaba y titilaba por su cuenta: unas
+// cuarenta capas animadas encima de toda la pantalla, y en iOS, al abrir un
+// libro, Safari se quedaba sin memoria y las bombillas parpadeaban y
+// desaparecían.
+const CAPAS_LUZ = 3
+
 function Cabecera() {
   const ancho = usarAncho()
   const tramos = Math.max(3, Math.min(12, Math.round(ancho / 130)))
@@ -77,15 +85,15 @@ function Cabecera() {
       // un poco con la pendiente del cable, como si colgara de él.
       const pendiente = (4 * COMBA * (1 - 2 * p)) / ((ancho * w) / 100)
       bombillas.push({
+        n,
         left: `${x0 + p * w}%`,
         top: 4 * COMBA * p * (1 - p),
-        giro: `${(Math.atan(pendiente) * 180 / Math.PI) * 0.6}deg`,
+        giro: `rotate(${(Math.atan(pendiente) * 180 / Math.PI) * 0.6}deg)`,
         color: COLORES_LUZ[n % COLORES_LUZ.length],
-        retraso: -((n * 0.61) % 2.4),
-        espera: `${-((n * 0.9) % 4.2)}s`,
       })
     })
   }
+  const colocar = b => ({ left: b.left, top: b.top, marginLeft: -4, width: 8, height: 13, transform: b.giro, transformOrigin: '50% 0' })
   return (
     <div
       aria-hidden
@@ -95,14 +103,15 @@ function Cabecera() {
       <svg viewBox={`0 0 100 ${COMBA + 2}`} preserveAspectRatio="none" className="absolute inset-x-0 top-0 w-full" style={{ height: COMBA + 2 }}>
         <path d={cable} fill="none" stroke="var(--nv-cable)" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
       </svg>
-      {bombillas.map((b, i) => (
-        <span
-          key={i}
-          className="nv-columpio absolute"
-          style={{ left: b.left, top: b.top, marginLeft: -4, '--nv-giro': b.giro, '--nv-espera': b.espera }}
-        >
-          <Bombilla color={b.color} retraso={b.retraso} style={{ width: 8, height: 13, display: 'block' }} />
-        </span>
+      {bombillas.map(b => (
+        <Bombilla key={b.n} className="absolute block" style={colocar(b)} />
+      ))}
+      {Array.from({ length: CAPAS_LUZ }, (_, g) => (
+        <div key={g} className="nv-titila absolute inset-0" style={{ animationDelay: `${-g * 0.8}s` }}>
+          {bombillas.filter(b => b.n % CAPAS_LUZ === g).map(b => (
+            <Bombilla key={b.n} luz color={b.color} className="absolute block" style={colocar(b)} />
+          ))}
+        </div>
       ))}
     </div>
   )

@@ -149,23 +149,20 @@
 /* ── Movimiento ──────────────────────────────────────────────────────────
    Solo transform y opacity. */
 
-/* La nieve: cada copo cae (la capa de fuera) y se mece de lado (la de
-   dentro), cada uno a su ritmo. La capa del fondo mide lo que la pantalla. */
+/* La nieve: cada copo cae y se mece de lado con UNA sola animación (cada
+   capa animada de más cuesta memoria de la GPU en iOS). */
 @keyframes nv-cae {
-  from { transform: translateY(-16px); }
-  to   { transform: translateY(calc(100vh + 16px)); }
+  0%   { transform: translate(0, -16px); }
+  25%  { transform: translate(var(--nv-mece, 14px), 25vh); }
+  50%  { transform: translate(calc(var(--nv-mece, 14px) * -1), 50vh); }
+  75%  { transform: translate(var(--nv-mece, 14px), 75vh); }
+  100% { transform: translate(0, calc(100vh + 16px)); }
 }
-@keyframes nv-mece {
-  from { transform: translateX(calc(var(--nv-mece, 14px) * -1)); }
-  to   { transform: translateX(var(--nv-mece, 14px)); }
-}
-.nv-cae {
-  will-change: transform;
-  animation: nv-cae var(--nv-dura, 12s) linear var(--nv-espera, 0s) infinite;
-}
-.nv-mece { animation: nv-mece var(--nv-vaiven, 3s) ease-in-out var(--nv-espera, 0s) infinite alternate; }
+.nv-cae { animation: nv-cae var(--nv-dura, 12s) ease-in-out var(--nv-espera, 0s) infinite; }
 
-/* Las bombillas encendidas titilan, cada una con su retraso. */
+/* Las luces encendidas titilan. Va siempre en capas HTML con un grupo de
+   bombillas dentro (nunca en elementos sueltos de un SVG): solo opacidad de
+   una capa ya pintada, sin repintar nada. */
 @keyframes nv-titila {
   0%, 100% { opacity: 1; }
   45%      { opacity: 0.45; }
@@ -173,26 +170,9 @@
 }
 .nv-titila { animation: nv-titila 2.4s ease-in-out infinite; }
 
-/* La estrella del árbol late despacio. */
-@keyframes nv-brilla {
-  0%, 100% { opacity: 1; }
-  50%      { opacity: 0.72; }
-}
-.nv-brilla { animation: nv-brilla 3.2s ease-in-out infinite; }
-
-/* La guirnalda de la barra de arriba se balancea un pelín, desde el cable. */
-@keyframes nv-columpio {
-  0%, 100% { transform: rotate(var(--nv-giro, 0deg)); }
-  50%      { transform: rotate(calc(var(--nv-giro, 0deg) + 6deg)); }
-}
-.nv-columpio {
-  transform-origin: 50% 0;
-  animation: nv-columpio 4.2s ease-in-out var(--nv-espera, 0s) infinite;
-}
-
 /* Quien pide menos movimiento ve la decoración quieta y sin nieve (la regla
    global de index.css la dejaría dando tirones). */
 @media (prefers-reduced-motion: reduce) {
-  .nv-titila, .nv-brilla, .nv-columpio { animation: none !important; }
+  .nv-titila { animation: none !important; }
   .nv-cae { display: none; }
 }
