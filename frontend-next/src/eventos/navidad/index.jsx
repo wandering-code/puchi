@@ -337,7 +337,7 @@ function CuencoDeBolas({ ancho = 34 }) {
 }
 
 // ── En la estantería ────────────────────────────────────────────────────
-const PAPELES = ['a', 'b', 'c', 'd']
+const PAPELES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
 
 // Al final de cada estantería, el árbol grande con los regalos a sus pies, si
 // cabe detrás del último libro (SoloSiCabe).
@@ -346,8 +346,8 @@ function Balda({ alto, clave }) {
     <SoloSiCabe>
       <Hueco alto={alto}>
         <ArbolEncendible clave={`${clave}-arbol`} alto={104} />
-        <RegaloQueSalta papel="a" ancho={30} style={{ marginLeft: -8 }} />
-        <RegaloQueSalta papel="b" ancho={22} />
+        <RegaloQueSalta papel="e" ancho={30} style={{ marginLeft: -8 }} />
+        <RegaloQueSalta papel="f" ancho={22} />
       </Hueco>
     </SoloSiCabe>
   )
@@ -373,12 +373,15 @@ const EntreLibros = memo(function EntreLibros({ indice, alto, clave }) {
   if (indice % SEPARACION !== 3) return null
   const n = Math.floor(indice / SEPARACION)
   const Cosa = COSAS[n % COSAS.length]
+  // Los regalos caen siempre en la misma casilla de COSAS: el color se
+  // desplaza en cada vuelta para que no salgan siempre los mismos papeles.
+  const k = n + Math.floor(n / COSAS.length) * 3
   return (
     <Hueco alto={alto}>
       <Cosa
         clave={clave}
-        papel={PAPELES[n % PAPELES.length]}
-        otro={PAPELES[(n + 1) % PAPELES.length]}
+        papel={PAPELES[k % PAPELES.length]}
+        otro={PAPELES[(k + 3) % PAPELES.length]}
         retraso={-((indice * 0.37) % 2.8)}
       />
     </Hueco>
