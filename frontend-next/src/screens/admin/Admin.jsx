@@ -9,6 +9,7 @@ import BotonPeligro from '../../ui/BotonPeligro'
 import Interruptor from '../../ui/Interruptor'
 import { IconCheck, IconX } from '../../ui/icons'
 import Novedades from './Novedades'
+import Temporada from './Temporada'
 
 // Administración: quién entra en Puchi y quién está en el club de lectura.
 //
@@ -23,9 +24,11 @@ import Novedades from './Novedades'
 const PESTANAS = [
   { id: 'pendientes',   label: 'Pendientes' },
   { id: 'miembros',     label: 'Cuentas' },
-  { id: 'desactivados', label: 'Desactivadas' },
+  { id: 'desactivados', label: 'Inactivas' },
   // Avisos de novedades para todos o para algunos (#72).
   { id: 'novedades',    label: 'Novedades' },
+  // Los eventos de temporada fuera de su fecha, para todos o solo para mí.
+  { id: 'temporada',    label: 'Temporada' },
 ]
 
 export default function Admin() {
@@ -104,7 +107,7 @@ export default function Admin() {
     <div className="py-6">
       <header className="mb-4">
         <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Administración</h2>
-        <p className="mt-1 text-sm text-ink-dim">Quién entra en Puchi, quién está en el club y los avisos de novedades.</p>
+        <p className="mt-1 text-sm text-ink-dim">Quién entra en Puchi, quién está en el club, los avisos de novedades y la decoración de temporada.</p>
       </header>
 
       {/* Pegada arriba, como la barra de herramientas de la estantería: con
@@ -132,7 +135,7 @@ export default function Admin() {
                 key={id}
                 onClick={() => setPestana(id)}
                 aria-pressed={activa}
-                className={`relative flex-1 rounded-xl2 py-2.5 text-[13px] font-semibold transition-colors ${
+                className={`relative min-w-0 flex-1 rounded-xl2 py-2.5 text-[12px] font-semibold tracking-[-0.01em] transition-colors ${
                   activa ? 'text-accent' : 'text-ink-dim'
                 }`}
               >
@@ -154,7 +157,7 @@ export default function Admin() {
 
       {error && <p className="mt-4 text-sm text-danger">{error}</p>}
 
-      {jugadores === null && (
+      {ESTADO_DE[pestana] && jugadores === null && (
         <div className="mt-5 space-y-2">
           {Array.from({ length: 3 }).map((_, i) => (
             <div key={i} className="h-20 animate-pulse rounded-xl2 bg-surface-2" />
@@ -163,8 +166,9 @@ export default function Admin() {
       )}
 
       {pestana === 'novedades' && <Novedades />}
+      {pestana === 'temporada' && <Temporada />}
 
-      {pestana !== 'novedades' && jugadores !== null && visibles.length === 0 && (
+      {ESTADO_DE[pestana] && jugadores !== null && visibles.length === 0 && (
         <p className="mt-10 text-center text-sm text-ink-mute">{VACIO[pestana]}</p>
       )}
 
@@ -173,7 +177,7 @@ export default function Admin() {
           animan en su sitio en vez de desaparecer de golpe. */}
       {/* Todo en CSS (la entrada con .entra, la salida plegándose con
           Desplegable): lo hace el navegador a la frecuencia de la pantalla. */}
-      {pestana !== 'novedades' && (
+      {ESTADO_DE[pestana] && (
         <div
           key={pestana}
           className="entra mt-5"

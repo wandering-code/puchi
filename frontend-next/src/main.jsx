@@ -6,7 +6,7 @@ import App from './App'
 import { AuthProvider } from './platform/auth'
 import { PreferenciasProvider } from './platform/preferencias'
 import { ASPECTO, aplicarAspecto, aplicarTema, aspectoGuardado, temaGuardado } from './platform/tema'
-import { EVENTO_DE_TEMPORADA, aplicarEvento, decoracionGuardada } from './eventos'
+import { aplicarEvento, cargarModos, decoracionGuardada, eventoActual } from './eventos'
 import { puedeVer } from './screens/secciones'
 
 // Antes de montar nada: el tema tiene que estar puesto en el primer pintado.
@@ -17,7 +17,13 @@ aplicarTema(temaGuardado())
 for (const que of Object.keys(ASPECTO)) aplicarAspecto(que, aspectoGuardado(que))
 // Y la decoración de temporada (Halloween…), por lo mismo: que el splash y el
 // login ya salgan disfrazados, o sin disfrazar si alguien la apagó.
-if (EVENTO_DE_TEMPORADA) aplicarEvento(EVENTO_DE_TEMPORADA, decoracionGuardada(EVENTO_DE_TEMPORADA))
+// Con la copia de lo que el admin tenía puesto; lo de ahora se pide ya y, si
+// ha cambiado, la app se corrige sola (usarEventoEnDocumento).
+{
+  const { evento } = eventoActual()
+  if (evento) aplicarEvento(evento, decoracionGuardada(evento))
+  cargarModos()
+}
 
 // La pantalla de arranque (Ajustes), puesta en la URL ANTES del primer render.
 // La colocaba un efecto del Shell después de pintar, así que al abrir la app

@@ -1,0 +1,156 @@
+/* ── Navidad ─────────────────────────────────────────────────────────────
+   Una capa encima del tema de cada uno, como Halloween (ver halloween.css):
+   con el claro, papel crema frío con rojo de lazo y verde de abeto; con el
+   oscuro, una noche azul verdosa con el rojo encendido y el dorado. Mismos
+   tokens que index.css, así que botones, pastillas e interruptores se visten
+   solos. Dos atributos en el selector para ganar por especificidad. */
+
+:root[data-evento="navidad"]:not([data-tema="oscuro"]) {
+  --color-bg:        #f3efe7;
+  --color-surface:   #fffdf9;
+  --color-surface-2: #e5ddd0;
+  --color-line:      #d8cebd;
+  --color-ink:       #1f2420;   /* tinta con un punto de abeto */
+  --color-ink-dim:   #5f6962;
+  --color-ink-mute:  #7d8680;
+  --color-accent:    #b02a2f;   /* rojo de lazo */
+  --color-accent-soft: rgba(176,42,47,0.11);
+  --color-accent-line: rgba(176,42,47,0.34);
+  --color-on-accent: #fffdf9;
+  --color-accent-2:  #2e6a48;   /* abeto */
+  --color-read:      #3b7442;
+  --color-danger:    #a3362b;
+  --color-velo: rgba(18,28,22,0.28);
+
+  --balda-cara: #ddd2bf;
+
+  /* Los de las piezas (piezas.jsx). */
+  --nv-abeto:          #2f6b47;
+  --nv-abeto-sombra:   #255a3b;
+  --nv-tronco:         #7a4e2d;
+  --nv-estrella:       #e9b23a;
+  --nv-estrella-apagada: #b8a57a;
+  --nv-luz-1:          #e0403b;
+  --nv-luz-2:          #f0b73a;
+  --nv-luz-3:          #3d93d6;
+  --nv-luz-4:          #5db760;
+  --nv-luz-apagada:    rgba(40,45,42,0.35);
+  --nv-cable:          rgba(45,60,50,0.55);
+  --nv-casquillo:      #6b6d64;
+  --nv-nieve:          rgba(140,160,186,0.55);
+  --nv-gorro:          #c3302f;
+  --nv-borde:          #fbf8f2;   /* el pelo blanco del gorro */
+  --nv-hoja:           #2f6b47;
+  --nv-baya:           #c3302f;
+  --nv-regalo-a:       #c3302f;
+  --nv-cinta-a:        #f0c35a;
+  --nv-regalo-b:       #2f6b47;
+  --nv-cinta-b:        #f3ece0;
+  --nv-regalo-c:       #e2b04a;
+  --nv-cinta-c:        #b02a2f;
+  --nv-regalo-d:       #4d7fb5;
+  --nv-cinta-d:        #f3ece0;
+  /* La luz del árbol encendido: un velo cálido, no un foco (de día). */
+  --ev-halo:           rgba(255,200,110,0.42);
+  --ev-halo-medio:     rgba(255,190,90,0.16);
+}
+
+:root[data-evento="navidad"][data-tema="oscuro"] {
+  --color-bg:        #0d1517;   /* noche de invierno */
+  --color-surface:   #16221f;
+  --color-surface-2: #21302c;
+  --color-line:      #30423d;
+  --color-ink:       #f1efe8;
+  --color-ink-dim:   #b2bcb5;
+  --color-ink-mute:  #83908a;
+  --color-accent:    #ea5a51;   /* rojo encendido */
+  --color-accent-soft: rgba(234,90,81,0.16);
+  --color-accent-line: rgba(234,90,81,0.44);
+  --color-on-accent: #1c0807;
+  --color-accent-2:  #e3b75a;   /* dorado */
+  --color-read:      #7fc48a;
+  --color-want:      #83908a;
+  --color-danger:    #ef6f5f;
+  --color-velo: rgba(0,6,5,0.6);
+
+  --balda-cara: #1f2b28;
+
+  --nv-abeto:          #2e7a50;
+  --nv-abeto-sombra:   #225f3e;
+  --nv-tronco:         #6e4527;
+  --nv-estrella:       #ffd062;
+  --nv-estrella-apagada: #6c6244;
+  --nv-luz-1:          #ff5a50;
+  --nv-luz-2:          #ffd062;
+  --nv-luz-3:          #5fb4ff;
+  --nv-luz-4:          #79d67c;
+  --nv-luz-apagada:    rgba(255,255,255,0.16);
+  --nv-cable:          rgba(200,215,205,0.35);
+  --nv-casquillo:      #8b8f86;
+  --nv-nieve:          rgba(255,255,255,0.5);
+  --nv-gorro:          #d9403b;
+  --nv-borde:          #f4f1ea;
+  --nv-hoja:           #3a8a5c;
+  --nv-baya:           #ef4c43;
+  --nv-regalo-a:       #c9393a;
+  --nv-cinta-a:        #f2c75e;
+  --nv-regalo-b:       #2e7a50;
+  --nv-cinta-b:        #efe8da;
+  --nv-regalo-c:       #d9a948;
+  --nv-cinta-c:        #c9393a;
+  --nv-regalo-d:       #4d82bd;
+  --nv-cinta-d:        #efe8da;
+  --ev-halo:           rgba(255,200,110,0.4);
+  --ev-halo-medio:     rgba(255,180,80,0.15);
+}
+
+/* ── Movimiento ──────────────────────────────────────────────────────────
+   Solo transform y opacity. */
+
+/* La nieve: cada copo cae (la capa de fuera) y se mece de lado (la de
+   dentro), cada uno a su ritmo. La capa del fondo mide lo que la pantalla. */
+@keyframes nv-cae {
+  from { transform: translateY(-16px); }
+  to   { transform: translateY(calc(100vh + 16px)); }
+}
+@keyframes nv-mece {
+  from { transform: translateX(calc(var(--nv-mece, 14px) * -1)); }
+  to   { transform: translateX(var(--nv-mece, 14px)); }
+}
+.nv-cae {
+  will-change: transform;
+  animation: nv-cae var(--nv-dura, 12s) linear var(--nv-espera, 0s) infinite;
+}
+.nv-mece { animation: nv-mece var(--nv-vaiven, 3s) ease-in-out var(--nv-espera, 0s) infinite alternate; }
+
+/* Las bombillas encendidas titilan, cada una con su retraso. */
+@keyframes nv-titila {
+  0%, 100% { opacity: 1; }
+  45%      { opacity: 0.45; }
+  60%      { opacity: 0.95; }
+}
+.nv-titila { animation: nv-titila 2.4s ease-in-out infinite; }
+
+/* La estrella del árbol late despacio. */
+@keyframes nv-brilla {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.72; }
+}
+.nv-brilla { animation: nv-brilla 3.2s ease-in-out infinite; }
+
+/* La guirnalda de la barra de arriba se balancea un pelín, desde el cable. */
+@keyframes nv-columpio {
+  0%, 100% { transform: rotate(var(--nv-giro, 0deg)); }
+  50%      { transform: rotate(calc(var(--nv-giro, 0deg) + 6deg)); }
+}
+.nv-columpio {
+  transform-origin: 50% 0;
+  animation: nv-columpio 4.2s ease-in-out var(--nv-espera, 0s) infinite;
+}
+
+/* Quien pide menos movimiento ve la decoración quieta y sin nieve (la regla
+   global de index.css la dejaría dando tirones). */
+@media (prefers-reduced-motion: reduce) {
+  .nv-titila, .nv-brilla, .nv-columpio { animation: none !important; }
+  .nv-cae { display: none; }
+}
