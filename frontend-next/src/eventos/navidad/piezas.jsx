@@ -71,16 +71,19 @@ export function Arbol({ className = '', style, encendida = true }) {
 // Caja, tapa un poco más ancha, la cinta y el lazo. `papel` y `cinta` son
 // colores (normalmente var(--nv-regalo-*)), para tener regalos distintos con
 // el mismo dibujo.
-export function Regalo({ className = '', style, papel = 'var(--nv-regalo-a)', cinta = 'var(--nv-cinta-a)' }) {
+// Sin `lazo`, para el de abajo de una pila: el de encima se apoya en la tapa.
+export function Regalo({ className = '', style, papel = 'var(--nv-regalo-a)', cinta = 'var(--nv-cinta-a)', lazo = true }) {
   return (
     <svg {...deco} viewBox="0 0 30 30" className={className} style={style}>
       <rect x="3" y="13" width="24" height="17" rx="1" fill={papel} />
       <rect x="1.5" y="9" width="27" height="5.5" rx="1" fill={papel} />
       <rect x="1.5" y="9" width="27" height="5.5" rx="1" fill="rgba(0,0,0,0.12)" />
       <rect x="13" y="9" width="4" height="21" fill={cinta} />
-      <path d="M15 9.2C12 3.5 6 3.6 7.6 7.4C8.6 9.2 12.4 9.6 15 9.2Z" fill={cinta} />
-      <path d="M15 9.2C18 3.5 24 3.6 22.4 7.4C21.4 9.2 17.6 9.6 15 9.2Z" fill={cinta} />
-      <circle cx="15" cy="9" r="1.8" fill={cinta} />
+      {lazo && <>
+        <path d="M15 9.2C12 3.5 6 3.6 7.6 7.4C8.6 9.2 12.4 9.6 15 9.2Z" fill={cinta} />
+        <path d="M15 9.2C18 3.5 24 3.6 22.4 7.4C21.4 9.2 17.6 9.6 15 9.2Z" fill={cinta} />
+        <circle cx="15" cy="9" r="1.8" fill={cinta} />
+      </>}
     </svg>
   )
 }
@@ -123,6 +126,116 @@ export function Bombilla({ className = '', style, color, retraso = 0 }) {
       <path d={cristal} fill="var(--nv-luz-apagada)" />
       <path d={cristal} fill={color} className="nv-titila" style={{ animationDelay: `${retraso}s` }} />
       <rect x="2.4" y="0.5" width="3.2" height="3.4" rx="0.7" fill="var(--nv-casquillo)" />
+    </svg>
+  )
+}
+
+// ── Muñeco de nieve ─────────────────────────────────────────────────────
+// Dos bolas, la bufanda, la nariz de zanahoria y los botones de carbón. Cada
+// bola lleva su sombra a la derecha, que en el tema claro es lo que lo separa
+// del fondo crema.
+export function Muneco({ className = '', style }) {
+  return (
+    <svg {...deco} viewBox="0 0 30 44" className={className} style={style}>
+      <circle cx="15" cy="32" r="11.5" fill="var(--nv-muneco)" />
+      <path d="M15 20.5A11.5 11.5 0 0 1 15 43.5A9 11.5 0 0 0 15 20.5Z" fill="var(--nv-muneco-sombra)" />
+      <circle cx="15" cy="13" r="8" fill="var(--nv-muneco)" />
+      <path d="M15 5A8 8 0 0 1 15 21A6 8 0 0 0 15 5Z" fill="var(--nv-muneco-sombra)" />
+      <rect x="7" y="18.6" width="16" height="3.6" rx="1.8" fill="var(--nv-regalo-a)" />
+      <path d="M18 20.5L21 28.5L17.6 28.8L16 21Z" fill="var(--nv-regalo-a)" />
+      <path d="M15 13.6L21.5 15L15 15.8Z" fill="var(--nv-zanahoria)" />
+      <circle cx="12.4" cy="11" r="1" fill="var(--nv-carbon)" />
+      <circle cx="17" cy="11" r="1" fill="var(--nv-carbon)" />
+      <circle cx="15" cy="27" r="1.1" fill="var(--nv-carbon)" />
+      <circle cx="15" cy="31.5" r="1.1" fill="var(--nv-carbon)" />
+      <circle cx="15" cy="36" r="1.1" fill="var(--nv-carbon)" />
+    </svg>
+  )
+}
+
+// ── Bola de nieve ───────────────────────────────────────────────────────
+// La esfera de cristal con un abeto y una casita dentro, sobre su peana de
+// madera. Los copos de dentro van aparte (`copos`, el ref de su grupo) para
+// que al agitarla vuelvan a caer (index.jsx).
+export const COPOS_BOLA = [[9, 9], [14, 6.5], [20, 8.5], [11, 14], [18, 13], [22, 16], [8, 18], [15, 11]]
+export function BolaNieve({ className = '', style, copos }) {
+  return (
+    <svg {...deco} viewBox="0 0 30 36" className={className} style={style}>
+      <circle cx="15" cy="14.5" r="13" fill="var(--nv-cristal)" />
+      <path d="M3.2 20Q15 16.5 26.8 20A13 13 0 0 1 3.2 20Z" fill="var(--nv-muneco)" />
+      <path d="M10 20L13 12.5L16 20Z" fill="var(--nv-abeto)" />
+      <path d="M11 16.5L13 10L15 16.5Z" fill="var(--nv-abeto)" />
+      <rect x="17" y="16" width="5" height="4" fill="var(--nv-jengibre)" />
+      <path d="M16.2 16.2L19.5 13.4L22.8 16.2Z" fill="var(--nv-regalo-a)" />
+      <g ref={copos}>
+        {COPOS_BOLA.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="0.9" fill="var(--nv-borde)" />)}
+      </g>
+      <path d="M8 6.5A9.5 9.5 0 0 1 13 4" fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M5 28.5H25L27 35.5H3Z" fill="var(--nv-madera)" />
+      <rect x="4.5" y="27" width="21" height="2.4" rx="1" fill="var(--nv-madera-oscura)" />
+    </svg>
+  )
+}
+
+// ── Casita de jengibre ──────────────────────────────────────────────────
+// El tejado lleva el glaseado en el borde, y las ventanas y la puerta se
+// encienden y se apagan (como el árbol: la luz encendida encima de la apagada).
+export function Casita({ className = '', style, encendida = true }) {
+  const ventanas = [[8.5, 19], [23.5, 19]]
+  return (
+    <svg {...deco} viewBox="0 0 36 34" className={className} style={style}>
+      <rect x="5" y="15" width="26" height="19" fill="var(--nv-jengibre)" />
+      <path d="M2 16.5L18 3L34 16.5Z" fill="var(--nv-jengibre-oscuro)" />
+      <path d="M1 17L18 2.5L35 17" fill="none" stroke="var(--nv-glaseado)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="25" y="5" width="4" height="7" fill="var(--nv-jengibre-oscuro)" />
+      {ventanas.map(([x, y], i) => <rect key={i} x={x - 3} y={y} width="6" height="6" rx="1" fill="var(--nv-ventana-apagada)" />)}
+      <path d="M15 34V26.5A3 3 0 0 1 21 26.5V34Z" fill="var(--nv-ventana-apagada)" />
+      <g style={{ ...fundido, opacity: encendida ? 1 : 0 }}>
+        {ventanas.map(([x, y], i) => <rect key={i} x={x - 3} y={y} width="6" height="6" rx="1" fill="var(--nv-ventana)" />)}
+        <path d="M15 34V26.5A3 3 0 0 1 21 26.5V34Z" fill="var(--nv-ventana)" />
+      </g>
+      {ventanas.map(([x, y], i) => <path key={i} d={`M${x} ${y}V${y + 6}M${x - 3} ${y + 3}H${x + 3}`} stroke="var(--nv-glaseado)" strokeWidth="0.9" />)}
+      <circle cx="10" cy="29.5" r="1.3" fill="var(--nv-regalo-a)" />
+      <circle cx="26" cy="29.5" r="1.3" fill="var(--nv-luz-4)" />
+    </svg>
+  )
+}
+
+// ── Tarro de bastones ───────────────────────────────────────────────────
+// Tres bastones de caramelo (blanco con la raya roja a trazos) en un tarro de
+// cristal con un lazo.
+export function Bastones({ className = '', style }) {
+  const bastones = ['M9 30V11Q9 6 12.5 6Q16 6 16 10', 'M14.5 30V8Q14.5 3 18 3Q21.5 3 21.5 7', 'M19 30V12.5Q19 8 15.6 8.2']
+  return (
+    <svg {...deco} viewBox="0 0 28 40" className={className} style={style}>
+      {bastones.map((d, i) => (
+        <g key={i}>
+          <path d={d} fill="none" stroke="var(--nv-borde)" strokeWidth="2.8" strokeLinecap="round" />
+          <path d={d} fill="none" stroke="var(--nv-regalo-a)" strokeWidth="2.8" strokeDasharray="2 2.4" />
+        </g>
+      ))}
+      <path d="M5 18H23V36.5Q23 39.5 20 39.5H8Q5 39.5 5 36.5Z" fill="var(--nv-cristal)" />
+      <path d="M5 18H23V36.5Q23 39.5 20 39.5H8Q5 39.5 5 36.5Z" fill="none" stroke="var(--nv-cristal-borde)" strokeWidth="1" />
+      <rect x="4" y="16.5" width="20" height="3" rx="1.2" fill="var(--nv-cristal-borde)" />
+      <rect x="5" y="25" width="18" height="3" fill="var(--nv-regalo-b)" />
+      <path d="M8 22V34" stroke="rgba(255,255,255,0.6)" strokeWidth="1.2" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+// ── Bolas de Navidad ────────────────────────────────────────────────────
+// Tres bolas de árbol amontonadas, cada una con su casquillo y un brillo.
+export function Bolas({ className = '', style }) {
+  const bolas = [[9, 23, 7.5, 'var(--nv-regalo-a)'], [22, 24, 6.5, 'var(--nv-regalo-c)'], [15.5, 13.5, 6, 'var(--nv-regalo-b)']]
+  return (
+    <svg {...deco} viewBox="0 0 30 31" className={className} style={style}>
+      {bolas.map(([cx, cy, r, color], i) => (
+        <g key={i}>
+          <rect x={cx - 1.8} y={cy - r - 2} width="3.6" height="3" rx="0.6" fill="var(--nv-casquillo)" />
+          <circle cx={cx} cy={cy} r={r} fill={color} />
+          <path d={`M${cx - r * 0.55} ${cy - r * 0.2}A${r * 0.6} ${r * 0.6} 0 0 1 ${cx - r * 0.1} ${cy - r * 0.62}`} fill="none" stroke="rgba(255,255,255,0.55)" strokeWidth="1.3" strokeLinecap="round" />
+        </g>
+      ))}
     </svg>
   )
 }

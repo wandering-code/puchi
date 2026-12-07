@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../../platform/auth'
 import { IconArrow } from '../../ui/icons'
 import { Hueco, LuzQueSeApaga, SoloSiCabe, fogonazo, tocable, usarEncendida } from '../comun/encendibles'
-import { Acebo, Arbol, Bombilla, COLORES_LUZ, Gorro, Regalo } from './piezas'
+import { Acebo, Arbol, Bastones, BolaNieve, Bolas, Bombilla, Casita, COLORES_LUZ, COPOS_BOLA, Gorro, Muneco, Regalo } from './piezas'
 import './navidad.css'
 
 // Navidad: del 1 de diciembre a Reyes, cada año. Misma forma que Halloween
@@ -180,7 +180,7 @@ function Inicio() {
       <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Temporada</p>
       <h3 className="mt-1 font-display text-[19px] font-bold leading-tight tracking-[-0.01em]">{siguienteFiesta()}</h3>
       <p className="mt-1.5 text-[13px] leading-relaxed text-ink-dim">
-        {`Puchi se ha puesto el gorro, ${player?.name}: está nevando y hay árboles y regalos en tu estantería. Los árboles se encienden y se apagan tocándolos.`}
+        {`Puchi se ha puesto el gorro, ${player?.name}: está nevando y tu estantería se ha llenado de adornos. Los árboles y las casitas se encienden y se apagan tocándolos.`}
       </p>
       <Link to="/ajustes" className="mt-2.5 inline-flex items-center gap-1.5 text-[12px] font-semibold text-accent">
         Se puede quitar en Ajustes
@@ -213,7 +213,7 @@ function ArbolEncendible({ clave, alto = 80, retraso = 0 }) {
   })
   const ancho = Math.round(alto * 40 / 56)
   return (
-    <span className="relative inline-block shrink-0" style={{ width: ancho, height: alto }}>
+    <span className="relative block shrink-0" style={{ width: ancho, height: alto }}>
       <LuzQueSeApaga capa={luz} encendida={encendida} y="52%" tam={alto * 1.9} retraso={retraso} />
       <button ref={pieza} type="button" onClick={alternar} aria-label={encendida ? 'Apagar el árbol' : 'Encender el árbol'} className={tocable}>
         <Arbol encendida={encendida} className="h-full w-full" />
@@ -230,15 +230,109 @@ const SALTITO = [
   { transform: 'translateY(0) scale(1.08, 0.92)', offset: 0.75 }, { transform: 'translateY(0) scale(1, 1)' },
 ]
 
-function RegaloQueSalta({ papel = 'a', ancho = 30 }) {
+// Lo que no se enciende: al tocarlo hace su movimiento y ya. `style` es para
+// la caja de fuera (márgenes); tamaño en px.
+function Tocable({ ancho, alto = ancho, etiqueta, movimiento, dura = 560, alTocar, style, children }) {
   const caja = useRef(null)
-  const saltar = () => caja.current?.animate(SALTITO, { duration: 560, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
+  const tocar = () => {
+    caja.current?.animate(movimiento, { duration: dura, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
+    alTocar?.()
+  }
   return (
-    <span className="relative inline-block shrink-0" style={{ width: ancho, height: ancho }}>
-      <button ref={caja} type="button" onClick={saltar} aria-label="Agitar el regalo" className={tocable}>
-        <Regalo papel={`var(--nv-regalo-${papel})`} cinta={`var(--nv-cinta-${papel})`} className="h-full w-full" />
+    <span className="relative block shrink-0" style={{ width: ancho, height: alto, ...style }}>
+      <button ref={caja} type="button" onClick={tocar} aria-label={etiqueta} className={tocable}>
+        {children}
       </button>
     </span>
+  )
+}
+
+function RegaloQueSalta({ papel = 'a', ancho = 30, lazo = true, style }) {
+  return (
+    <Tocable ancho={ancho} etiqueta="Agitar el regalo" movimiento={SALTITO} style={style}>
+      <Regalo papel={`var(--nv-regalo-${papel})`} cinta={`var(--nv-cinta-${papel})`} lazo={lazo} className="h-full w-full" />
+    </Tocable>
+  )
+}
+
+// Dos regalos apilados: el de abajo sin lazo y el pequeño apoyado en su tapa
+// (la tapa empieza a 9/30 del alto del dibujo; lo de encima es aire).
+function Pila({ abajo, arriba, grande = 34, pequeno = 22 }) {
+  return (
+    <span className="flex flex-col items-center">
+      <RegaloQueSalta papel={arriba} ancho={pequeno} style={{ marginBottom: -Math.round(grande * 9 / 30) }} />
+      <RegaloQueSalta papel={abajo} ancho={grande} lazo={false} />
+    </span>
+  )
+}
+
+// Muñeco de nieve — se bambolea sobre su base.
+const BAMBOLEO = [
+  { transform: 'rotate(0deg)' }, { transform: 'rotate(-7deg)' }, { transform: 'rotate(5deg)' },
+  { transform: 'rotate(-2.5deg)' }, { transform: 'rotate(0deg)' },
+]
+function MunecoQueSeMece({ alto = 60 }) {
+  return (
+    <Tocable ancho={Math.round(alto * 30 / 44)} alto={alto} etiqueta="Mover el muñeco de nieve" movimiento={BAMBOLEO} dura={700}>
+      <Muneco className="h-full w-full" />
+    </Tocable>
+  )
+}
+
+// Bola de nieve — se agita y los copos de dentro suben y vuelven a caer.
+const AGITAR = [
+  { transform: 'translateX(0) rotate(0deg)' }, { transform: 'translateX(-3px) rotate(-6deg)', offset: 0.2 },
+  { transform: 'translateX(3px) rotate(6deg)', offset: 0.45 }, { transform: 'translateX(-1.5px) rotate(-2deg)', offset: 0.7 },
+  { transform: 'translateX(0) rotate(0deg)' },
+]
+function BolaQueNieva({ alto = 48 }) {
+  const copos = useRef(null)
+  const nevar = () => {
+    const hijos = copos.current?.children ?? []
+    Array.from(hijos).forEach((c, i) => {
+      const dx = ((i * 5) % 7) - 3
+      c.animate(
+        [{ transform: 'translate(0, 0)' }, { transform: `translate(${dx}px, -6px)`, offset: 0.3 }, { transform: 'translate(0, 0)' }],
+        { duration: 1600 + (i % 3) * 300, delay: 120 + i * 40, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      )
+    })
+  }
+  return (
+    <Tocable ancho={Math.round(alto * 30 / 36)} alto={alto} etiqueta="Agitar la bola de nieve" movimiento={AGITAR} dura={520} alTocar={nevar}>
+      <BolaNieve copos={copos} className="h-full w-full" />
+    </Tocable>
+  )
+}
+
+// Casita de jengibre — como el árbol: las ventanas se encienden y se apagan.
+function CasitaEncendible({ clave, alto = 44, retraso = 0 }) {
+  const { encendida, alternar, pieza, luz } = usarEncendida(clave, MOVIMIENTO_ARBOL, (sigue, refs) => {
+    if (sigue) fogonazo(refs.luz)
+  })
+  const ancho = Math.round(alto * 36 / 34)
+  return (
+    <span className="relative block shrink-0" style={{ width: ancho, height: alto }}>
+      <LuzQueSeApaga capa={luz} encendida={encendida} y="70%" tam={alto * 1.8} retraso={retraso} />
+      <button ref={pieza} type="button" onClick={alternar} aria-label={encendida ? 'Apagar la casita' : 'Encender la casita'} className={tocable}>
+        <Casita encendida={encendida} className="h-full w-full" />
+      </button>
+    </span>
+  )
+}
+
+function TarroDeBastones({ alto = 50 }) {
+  return (
+    <Tocable ancho={Math.round(alto * 28 / 40)} alto={alto} etiqueta="Mover el tarro" movimiento={BAMBOLEO}>
+      <Bastones className="h-full w-full" />
+    </Tocable>
+  )
+}
+
+function CuencoDeBolas({ ancho = 34 }) {
+  return (
+    <Tocable ancho={ancho} alto={Math.round(ancho * 31 / 30)} etiqueta="Mover las bolas" movimiento={SALTITO}>
+      <Bolas className="h-full w-full" />
+    </Tocable>
   )
 }
 
@@ -252,47 +346,43 @@ function Balda({ alto, clave }) {
     <SoloSiCabe>
       <Hueco alto={alto}>
         <ArbolEncendible clave={`${clave}-arbol`} alto={104} />
-        <span className="-ml-2"><RegaloQueSalta papel="a" ancho={30} /></span>
+        <RegaloQueSalta papel="a" ancho={30} style={{ marginLeft: -8 }} />
         <RegaloQueSalta papel="b" ancho={22} />
       </Hueco>
     </SoloSiCabe>
   )
 }
 
-// Entre los libros, de vez en cuando, algo apoyado. Siempre en los mismos
-// sitios (sale de la posición del libro, no del azar), y pocos, para que no se
-// coman la estantería. Memo: hay uno por libro y casi todos no pintan nada.
+// Entre los libros, de vez en cuando, algo apoyado: uno cada SEPARACION
+// libros, y cada vez una cosa distinta, en este orden, para que no salgan dos
+// árboles seguidos. Siempre en los mismos sitios (sale de la posición del
+// libro, no del azar). Memo: hay uno por libro y casi todos no pintan nada.
+const SEPARACION = 7
+const COSAS = [
+  ({ papel, otro }) => <><RegaloQueSalta papel={papel} ancho={32} /><RegaloQueSalta papel={otro} ancho={22} /></>,
+  () => <MunecoQueSeMece alto={62} />,
+  ({ clave, retraso }) => <ArbolEncendible clave={`libro-${clave}`} alto={72} retraso={retraso} />,
+  () => <BolaQueNieva alto={46} />,
+  ({ papel, otro }) => <Pila abajo={papel} arriba={otro} />,
+  ({ clave, retraso }) => <CasitaEncendible clave={`casita-${clave}`} alto={46} retraso={retraso} />,
+  () => <TarroDeBastones alto={52} />,
+  () => <CuencoDeBolas ancho={34} />,
+]
+
 const EntreLibros = memo(function EntreLibros({ indice, alto, clave }) {
-  if (indice === 0) return null
-  const papel = PAPELES[indice % PAPELES.length]
-  const otro = PAPELES[(indice + 1) % PAPELES.length]
-  if (indice % 29 === 17) {
-    return (
-      <Hueco alto={alto}>
-        <ArbolEncendible clave={`libro-${clave}`} alto={72} retraso={-((indice * 0.37) % 2.8)} />
-      </Hueco>
-    )
-  }
-  if (indice % 13 === 6) {
-    return (
-      <Hueco alto={alto}>
-        <RegaloQueSalta papel={papel} ancho={32} />
-        <RegaloQueSalta papel={otro} ancho={22} />
-      </Hueco>
-    )
-  }
-  if (indice % 23 === 11) {
-    // Dos apilados, el pequeño encima.
-    return (
-      <Hueco alto={alto}>
-        <span className="flex flex-col items-center">
-          <RegaloQueSalta papel={otro} ancho={22} />
-          <RegaloQueSalta papel={papel} ancho={34} />
-        </span>
-      </Hueco>
-    )
-  }
-  return null
+  if (indice % SEPARACION !== 3) return null
+  const n = Math.floor(indice / SEPARACION)
+  const Cosa = COSAS[n % COSAS.length]
+  return (
+    <Hueco alto={alto}>
+      <Cosa
+        clave={clave}
+        papel={PAPELES[n % PAPELES.length]}
+        otro={PAPELES[(n + 1) % PAPELES.length]}
+        retraso={-((indice * 0.37) % 2.8)}
+      />
+    </Hueco>
+  )
 })
 
 export default {
