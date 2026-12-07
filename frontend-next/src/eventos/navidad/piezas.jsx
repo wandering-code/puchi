@@ -41,29 +41,40 @@ const BOMBILLAS = [
 ]
 const ESTRELLA = estrella(20, 7.5, 4.6)
 
+// Las bombillas encendidas van en dos capas aparte (pares e impares) que
+// titilan solo con opacidad: así Safari mueve dos capas ya pintadas en vez de
+// repintar el árbol en cada fotograma (ver .nv-titila en navidad.css).
+function LucesArbol({ grupo, retraso }) {
+  return (
+    <span className="nv-titila absolute inset-0 block" style={{ animationDelay: `${retraso}s` }}>
+      <svg {...deco} viewBox="0 0 40 56" className="block h-full w-full">
+        {BOMBILLAS.map(([x, y], i) => i % 2 === grupo && (
+          <circle key={i} cx={x} cy={y} r="1.6" fill={COLORES_LUZ[i % COLORES_LUZ.length]} />
+        ))}
+        {grupo === 0 && <path d={ESTRELLA} fill="var(--nv-estrella)" />}
+      </svg>
+    </span>
+  )
+}
+
 export function Arbol({ className = '', style, encendida = true }) {
   return (
-    <svg {...deco} viewBox="0 0 40 56" className={className} style={style}>
-      <rect x="17" y="45" width="6" height="10" rx="1" fill="var(--nv-tronco)" />
-      {PISOS.map((d, i) => <path key={i} d={d} fill="var(--nv-abeto)" />)}
-      {/* La sombra del lado derecho de cada piso, para que no sea un recorte plano. */}
-      <path d="M20 29H24.5L36 46.5Q28 48.5 20 48.8Z" fill="var(--nv-abeto-sombra)" />
-      <path d="M20 18.5H23.5L32 34Q26 35.8 20 35.9Z" fill="var(--nv-abeto-sombra)" />
-      <path d="M20 8L28 22.5Q24 23.8 20 23.9Z" fill="var(--nv-abeto-sombra)" />
-      {BOMBILLAS.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.5" fill="var(--nv-luz-apagada)" />)}
-      <path d={ESTRELLA} fill="var(--nv-estrella-apagada)" />
-      <g style={{ ...fundido, opacity: encendida ? 1 : 0 }}>
-        {BOMBILLAS.map(([x, y], i) => (
-          <circle
-            key={i} cx={x} cy={y} r="1.6"
-            className="nv-titila"
-            fill={COLORES_LUZ[i % COLORES_LUZ.length]}
-            style={{ animationDelay: `${-((i * 0.53) % 2.4)}s` }}
-          />
-        ))}
-        <path d={ESTRELLA} fill="var(--nv-estrella)" className="nv-brilla" />
-      </g>
-    </svg>
+    <span className={`relative block ${className}`} style={style}>
+      <svg {...deco} viewBox="0 0 40 56" className="absolute inset-0 block h-full w-full">
+        <rect x="17" y="45" width="6" height="10" rx="1" fill="var(--nv-tronco)" />
+        {PISOS.map((d, i) => <path key={i} d={d} fill="var(--nv-abeto)" />)}
+        {/* La sombra del lado derecho de cada piso, para que no sea un recorte plano. */}
+        <path d="M20 29H24.5L36 46.5Q28 48.5 20 48.8Z" fill="var(--nv-abeto-sombra)" />
+        <path d="M20 18.5H23.5L32 34Q26 35.8 20 35.9Z" fill="var(--nv-abeto-sombra)" />
+        <path d="M20 8L28 22.5Q24 23.8 20 23.9Z" fill="var(--nv-abeto-sombra)" />
+        {BOMBILLAS.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.5" fill="var(--nv-luz-apagada)" />)}
+        <path d={ESTRELLA} fill="var(--nv-estrella-apagada)" />
+      </svg>
+      <span className="absolute inset-0 block" style={{ ...fundido, opacity: encendida ? 1 : 0 }}>
+        <LucesArbol grupo={0} retraso={0} />
+        <LucesArbol grupo={1} retraso={-1.2} />
+      </span>
+    </span>
   )
 }
 
@@ -117,15 +128,19 @@ export function Acebo({ className = '', style }) {
 }
 
 // ── Bombilla ────────────────────────────────────────────────────────────
-// Una de las de la guirnalda: el casquillo arriba y la bombilla colgando. Con
-// el color encendido encima del apagado, que titila (.nv-titila).
-export function Bombilla({ className = '', style, color, retraso = 0 }) {
-  const cristal = 'M4 3C1.6 3 1 6.2 1.5 8.6C2 11 3 12.6 4 12.6C5 12.6 6 11 6.5 8.6C7 6.2 6.4 3 4 3Z'
+// Una de las de la guirnalda: el casquillo arriba y la bombilla colgando.
+// `luz`: solo el cristal encendido, para pintarlo en la capa que titila (la
+// guirnalda pone las bombillas apagadas quietas y la luz encima).
+const CRISTAL = 'M4 3C1.6 3 1 6.2 1.5 8.6C2 11 3 12.6 4 12.6C5 12.6 6 11 6.5 8.6C7 6.2 6.4 3 4 3Z'
+export function Bombilla({ className = '', style, color, luz = false }) {
   return (
     <svg {...deco} viewBox="0 0 8 13" className={className} style={style}>
-      <path d={cristal} fill="var(--nv-luz-apagada)" />
-      <path d={cristal} fill={color} className="nv-titila" style={{ animationDelay: `${retraso}s` }} />
-      <rect x="2.4" y="0.5" width="3.2" height="3.4" rx="0.7" fill="var(--nv-casquillo)" />
+      {luz
+        ? <path d={CRISTAL} fill={color} />
+        : <>
+            <path d={CRISTAL} fill="var(--nv-luz-apagada)" />
+            <rect x="2.4" y="0.5" width="3.2" height="3.4" rx="0.7" fill="var(--nv-casquillo)" />
+          </>}
     </svg>
   )
 }
