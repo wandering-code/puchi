@@ -10,3 +10,4 @@ para usarlas en `background-blend-mode: overlay` sobre los colores del tema.
 | `veta-vertical.jpg` | Poly Haven, «Natural Walnut Veneer» (`natural_walnut_veneer`), 1K difusa, girada 90° y a 512 px en grises | CC0 |
 
 https://polyhaven.com/license — CC0, dominio público, sin atribución obligatoria.
+| `cuero.jpg` | Poly Haven, «Brown Leather» (`brown_leather`), 1K difusa, a 256 px en grises | CC0 |

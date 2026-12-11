@@ -297,6 +297,8 @@
   --laton-claro:          #f3dc9e;
   --laton-oscuro:         #8c6a2f;
   --placa-carton:         #f4e8cc;
+  --cuero:                #5b2e1f;
+  --cuero-costura:        rgba(236, 210, 165, 0.55);
   --grabado-tinta:        rgba(48, 26, 10, 0.82);
   --grabado-luz:          rgba(255, 228, 185, 0.38);
 
@@ -366,6 +368,8 @@
   --laton-claro:          #ead08f;
   --laton-oscuro:         #7a5b27;
   --placa-carton:         #e9dbbd;
+  --cuero:                #3b1d13;
+  --cuero-costura:        rgba(214, 163, 92, 0.45);
   --grabado-tinta:        rgba(12, 6, 2, 0.85);
   --grabado-luz:          rgba(255, 220, 170, 0.16);
 
@@ -867,21 +871,31 @@
   gap: 7px;
   margin-top: 4px;            /* centrado en el canto, no en el tablero */
   padding: 3px 17px 2px;
-  border: 2px solid transparent;
+  /* El marco, de 3px: un bisel (luz arriba, sombra abajo) sobre un latón con
+     brillos en diagonal. La cartulina, con fibra y hundida bajo el marco
+     (la sombra de dentro). */
+  border: 3px solid transparent;
   border-radius: 3px;
   background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .22 0 0 0 0 .1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23n)' opacity='0.35'/%3E%3C/svg%3E") padding-box,
+    linear-gradient(to bottom, rgba(255,255,255,.3), transparent 45%, rgba(90,60,25,.1)) padding-box,
     linear-gradient(var(--placa-carton), var(--placa-carton)) padding-box,
-    linear-gradient(135deg, var(--laton-claro), var(--laton) 35%, var(--laton-oscuro) 50%, var(--laton) 65%, var(--laton-claro)) border-box;
-  box-shadow: 0 1px 2px rgba(20,10,4,.45), inset 0 1px 2px rgba(60,35,15,.18);
+    linear-gradient(to bottom, rgba(255,250,225,.75), transparent 35%, transparent 65%, rgba(40,25,5,.5)) border-box,
+    linear-gradient(110deg, var(--laton-claro), var(--laton) 28%, var(--laton-oscuro) 46%, var(--laton-claro) 55%, var(--laton) 74%, var(--laton-oscuro)) border-box;
+  box-shadow: 0 2px 3px rgba(20,10,4,.5), 0 0 0 1px rgba(40,22,6,.35), inset 0 1px 3px rgba(60,35,15,.4);
   color: #2a1d13;
 }
 .placa::before, .placa::after {
   content: '';
   position: absolute;
   top: 50%;
-  width: 5px; height: 5px;
+  width: 6px; height: 6px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, var(--laton-claro), var(--laton-oscuro));
+  /* Tornillo de cabeza ranurada */
+  background:
+    linear-gradient(60deg, transparent 42%, rgba(55,32,8,.75) 42% 60%, transparent 60%),
+    radial-gradient(circle at 35% 30%, #fff3d0, var(--laton) 55%, var(--laton-oscuro));
+  box-shadow: 0 .5px 0 rgba(255,255,255,.5), inset 0 0 0 .5px rgba(60,35,10,.5);
   transform: translateY(-50%);
 }
 .placa::before { left: 4px; }
@@ -933,8 +947,10 @@
   width: 22px; height: 22px;
   border-radius: 50%;
   transform: translateY(-50%);
-  background: radial-gradient(circle at 38% 32%, var(--laton-claro), var(--laton) 45%, var(--laton-oscuro));
-  box-shadow: 0 2px 3px rgba(20,10,4,.5), inset 0 -1px 1px rgba(0,0,0,.25);
+  background:
+    radial-gradient(circle at 36% 28%, rgba(255,252,235,.95) 0 1.5px, transparent 4px),
+    radial-gradient(circle at 38% 32%, var(--laton-claro), var(--laton) 45%, var(--laton-oscuro));
+  box-shadow: 0 2px 3px rgba(20,10,4,.55), inset 0 0 0 1px rgba(90,58,18,.45), inset 0 -2px 2px rgba(0,0,0,.25);
   color: #3a2614;
 }
 .tablon-fino .tirador { width: 18px; height: 18px; }
@@ -967,7 +983,7 @@
 .corona [data-pulsa].rounded-full {
   border-radius: 2px;
   border-color: rgba(80,50,20,.35);
-  background: var(--placa-carton);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .22 0 0 0 0 .1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23n)' opacity='0.35'/%3E%3C/svg%3E"), linear-gradient(to bottom, rgba(255,255,255,.3), transparent 50%), var(--placa-carton);
   color: #6b5643;
   -webkit-mask: radial-gradient(circle 4px at 0 50%, transparent 97%, #000) left / 51% 100% no-repeat,
                 radial-gradient(circle 4px at 100% 50%, transparent 97%, #000) right / 51% 100% no-repeat;
@@ -975,6 +991,55 @@
                 radial-gradient(circle 4px at 100% 50%, transparent 97%, #000) right / 51% 100% no-repeat;
 }
 .corona [data-pulsa].rounded-full .text-ink { color: #2a1d13; }
+
+/* La barra en cuero y latón (ronda 2). Las dos pastillas son fundas de cuero
+   granulado (CC0, Poly Haven brown_leather) con su costura; la vista elegida
+   y el botón de añadir, de latón. */
+.corona-barra [data-pieza="funda"] {
+  border: 1px solid rgba(15,6,2,.6);
+  background-color: var(--cuero);
+  background-image:
+    url('/texturas/cuero.jpg'),
+    linear-gradient(to bottom, rgba(255,225,190,.12), transparent 50%, rgba(0,0,0,.18));
+  background-size: 128px 128px, 100% 100%;
+  background-blend-mode: overlay, normal;
+  box-shadow:
+    inset 0 1px 0 rgba(255,220,170,.2),
+    inset 0 -2px 3px rgba(0,0,0,.35),
+    0 1px 0 rgba(255,220,170,.1),
+    0 2px 4px rgba(0,0,0,.45);
+  /* La costura: por dentro del borde y por fuera de la selección (que va a
+     5px), para no cruzarse con ella. */
+  outline: 1px dashed var(--cuero-costura);
+  outline-offset: -3px;
+}
+.corona-barra .text-ink-dim { color: #ecd9b4; }
+.corona-barra .text-accent { color: #3a2410; }
+.corona-barra [data-pieza="seleccion"] {
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 18%, rgba(255,250,225,.75), transparent 70%),
+    linear-gradient(to bottom, var(--laton-claro), var(--laton) 50%, var(--laton-oscuro));
+  box-shadow: inset 0 0 0 1px rgba(80,50,15,.45), inset 0 -1px 1px rgba(0,0,0,.25), 0 1px 2px rgba(0,0,0,.5);
+}
+.corona-barra [data-pieza="laton"] {
+  background:
+    radial-gradient(circle at 36% 26%, rgba(255,252,235,.9) 0 2px, transparent 9px),
+    radial-gradient(circle at 40% 32%, var(--laton-claro), var(--laton) 48%, var(--laton-oscuro));
+  box-shadow:
+    inset 0 0 0 1px rgba(90,58,18,.5),
+    inset 0 -3px 4px rgba(60,30,5,.35),
+    0 2px 4px rgba(0,0,0,.5);
+  color: #3a2410;
+}
+.corona-barra [data-pieza="laton"]:active { filter: brightness(.92); }
+/* El campo de búsqueda, de papel con filo de latón. El texto heredaba el
+   crema de la corona y no se leía sobre el papel. */
+.corona-barra input { color: #2a1d13; }
+.corona-barra input::placeholder { color: #8a7560; }
+.corona-barra .bg-surface:not([data-pieza]) { border-color: var(--laton-oscuro); background-color: var(--placa-carton); }
+/* El puntito de «hay filtros» se perdía en granate sobre el cuero. */
+.corona-barra [data-pieza="funda"] ~ button .bg-accent,
+.corona-barra button .bg-accent { background: var(--laton-claro); }
 
 /* ── Aspecto: acento, textura y portadas ────────────────────────────────
    Los elige cada uno en Ajustes y van con su cuenta; los pone platform/tema.js

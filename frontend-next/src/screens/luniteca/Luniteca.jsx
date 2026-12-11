@@ -710,6 +710,7 @@ export function Herramientas({
             buscar se apaga, y la lupa se queda sola con su color de activa. */}
         <motion.span
           aria-hidden
+          data-pieza="funda"
           className="pointer-events-none absolute left-0 top-1/2 h-10 w-[84px] -translate-y-1/2 rounded-full border border-line bg-surface sombra-pastilla"
           initial={false}
           animate={{ opacity: buscando ? 0 : 1 }}
@@ -842,6 +843,7 @@ export function Herramientas({
               propio se quedaba del color de la página y no destacaba al lado
               de los botones de la izquierda, que sí llevan el suyo. */}
           <motion.div
+            data-pieza="funda"
             className="relative flex shrink-0 items-center rounded-full border border-line bg-surface p-1 sombra-pastilla"
           initial={false}
           animate={{ opacity: buscando ? 0 : 1 }}
@@ -857,6 +859,7 @@ export function Herramientas({
               clara se quedaba en un beige que apenas se distinguía. */}
           <span
             aria-hidden
+            data-pieza="seleccion"
             className="absolute left-1 top-1 h-8 w-9 rounded-full bg-accent/25"
             style={{
               transform: `translateX(${Math.max(0, VISTAS.findIndex(([m]) => m === vista)) * 100}%)`,
@@ -936,6 +939,9 @@ function BotonHerramienta({ activo, principal, agrupado, onClick, etiqueta, clas
       onClick={onClick}
       aria-label={etiqueta}
       aria-pressed={activo}
+      // Solo para el estilo «Biblioteca» (PRUEBA): el principal es un botón de
+      // latón y el activo un disco de latón sobre el cuero. Ver .corona-barra.
+      data-pieza={principal ? 'laton' : agrupado && activo ? 'seleccion' : undefined}
       className={`relative flex items-center justify-center rounded-full transition-colors ${className} ${
         agrupado
           ? `h-8 w-9 ${activo ? 'bg-accent/25 text-accent' : 'text-ink-dim active:bg-accent/10'}`
