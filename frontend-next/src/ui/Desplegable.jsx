@@ -45,7 +45,13 @@ export const ENCOGE = 'puchi:encoge'
 // plegarse lo de debajo sube justo lo que mide esto más ese extra (lo que
 // encoja además a la vez, como la franja de una sección), y el telón se
 // ahorra medirlo plegando de mentira (ver `encoge` en ui/telon.js).
-export default function Desplegable({ abierto = true, children, className = '', onTelon = null, extraAlPlegar = null }) {
+// `tapado` (la estantería del estilo Biblioteca, de PRUEBA): el contenido no
+// se funde. Se queda quieto y lo de debajo, que es opaco, sube tapándolo (o
+// baja descubriéndolo), como una persiana. Sin el hueco vacío que deja el
+// fundido. Mover el propio contenido (lo primero que se probó) obligaba a
+// Safari a pintar entera una sección de cientos de lomos: medido en el
+// simulador, 4-7 fotogramas por segundo.
+export default function Desplegable({ abierto = true, children, className = '', onTelon = null, extraAlPlegar = null, tapado = false }) {
   const raiz = useRef(null)
   const [visible, setVisible] = useState(abierto)
   if (abierto && !visible) setVisible(true)
@@ -77,6 +83,7 @@ export default function Desplegable({ abierto = true, children, className = '', 
       abriendo: abierto,
       t: abierto ? LLEGADA : SALIDA,
       encoge: extraAlPlegar == null ? null : el.offsetHeight + extraAlPlegar,
+      desdeElBorde: tapado,
       // El atributo también: la tarjeta de una sección cambia de forma al
       // quedarse plegada (ver .titulo-banda en index.css), y el telón tiene
       // que medir ese final para llevar ahí lo de debajo.
@@ -86,9 +93,12 @@ export default function Desplegable({ abierto = true, children, className = '', 
     // debajo ya casi ha pasado, y cerrando se va antes de que lo tape. Así no
     // se ve un texto encima de otro mientras se cruzan.
     const fundido = el.animate(
-      abierto
-        ? [{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 1 }]
-        : [{ opacity: 1 }, { opacity: 0, offset: 0.45 }, { opacity: 0 }],
+      tapado
+        // Nada que fundir: es solo el reloj (para saber cuándo acaba).
+        ? [{ opacity: 1 }, { opacity: 1 }]
+        : abierto
+          ? [{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 1 }]
+          : [{ opacity: 1 }, { opacity: 0, offset: 0.45 }, { opacity: 0 }],
       opciones,
     )
     const delMarco = onTelon?.({ abriendo: abierto, delta: el.offsetHeight, opciones }) || []

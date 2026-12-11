@@ -11,3 +11,4 @@ para usarlas en `background-blend-mode: overlay` sobre los colores del tema.
 
 https://polyhaven.com/license — CC0, dominio público, sin atribución obligatoria.
 | `cuero.jpg` | Poly Haven, «Brown Leather» (`brown_leather`), 1K difusa, a 256 px en grises | CC0 |
+| `balda.png` | La misma `veta-horizontal.jpg`, recortada a una tira de 18 px abajo de un lienzo transparente de 360×204 (una fila de lomos con su balda) | CC0 |

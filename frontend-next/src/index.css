@@ -830,7 +830,7 @@
      (px-5) y aquí se recuperan. Con margen, a los lados asomaba la pared y
      el mueble parecía un recuadro suelto bajo una cabecera que sí llega. */
   margin: 0 -1.25rem;
-  padding: 0 var(--lateral) 16px;
+  padding: 0 var(--lateral);
   background-color: var(--mueble-fondo);
   background-image:
     /* La veta de verdad (CC0, Poly Haven: natural_walnut_veneer, en grises
@@ -840,18 +840,58 @@
     /* Costados */
     linear-gradient(to right, var(--mueble-canto-oscuro) 0, var(--mueble-canto) 2px, var(--mueble-canto-luz) 4px, var(--mueble-canto) 7px, var(--mueble-canto-oscuro) 100%),
     linear-gradient(to left, var(--mueble-canto-oscuro) 0, var(--mueble-canto) 2px, var(--mueble-canto-luz) 4px, var(--mueble-canto) 7px, var(--mueble-canto-oscuro) 100%),
-    /* Zócalo: la tabla de abajo, de frente */
-    linear-gradient(to bottom, var(--mueble-tablero) 0 3px, var(--mueble-canto-luz) 3px 4px, var(--mueble-canto) 4px 13px, var(--mueble-canto-oscuro) 13px),
     /* Las paredes de dentro de los costados, en sombra: lo que da fondo al
        mueble (como en Delicious Library, que se ven en perspectiva). */
     linear-gradient(to right, var(--mueble-sombra-lado) 0 5px, color-mix(in srgb, var(--mueble-sombra-lado) 60%, transparent) 5px, transparent 22px, transparent calc(100% - 22px), color-mix(in srgb, var(--mueble-sombra-lado) 60%, transparent) calc(100% - 5px), var(--mueble-sombra-lado) calc(100% - 5px)),
     /* La luz cae en el centro y se apaga hacia los lados. */
     linear-gradient(to right, rgba(0,0,0,.18), transparent 32%, transparent 68%, rgba(0,0,0,.18));
-  background-size: 420px 420px, var(--lateral) 100%, var(--lateral) 100%, 100% 16px, calc(100% - 2 * var(--lateral)) 100%, 100% 100%;
-  background-position: 0 0, left top, right top, left bottom, var(--lateral) 0, 0 0;
-  background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
-  background-blend-mode: overlay, normal, normal, normal, normal, normal;
+  background-size: 420px 420px, var(--lateral) 100%, var(--lateral) 100%, calc(100% - 2 * var(--lateral)) 100%, 100% 100%;
+  background-position: 0 0, left top, right top, var(--lateral) 0, 0 0;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+  background-blend-mode: overlay, normal, normal, normal, normal;
 }
+/* El zócalo, la tabla de abajo de frente, de lado a lado. Lleva pegada por
+   debajo la madera oscura de la corona: mientras sube al plegar, tapa el
+   fondo del mueble que se queda atrás hasta que el mueble encoge (al final).
+   La raíz de la Luniteca recorta esa prolongación (overflow-clip). */
+.zocalo {
+  position: relative;
+  height: 16px;
+  margin: 0 calc(-1 * var(--lateral));
+  background-image:
+    url('/texturas/veta-horizontal.jpg'),
+    linear-gradient(to bottom, var(--mueble-tablero) 0 3px, var(--mueble-canto-luz) 3px 4px, var(--mueble-canto) 4px 13px, var(--mueble-canto-oscuro) 13px);
+  background-size: 360px 360px, 100% 100%;
+  background-blend-mode: overlay, normal;
+}
+.zocalo::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: 100%;
+  height: 100vh;
+  background-color: var(--corona-madera);
+  background-image: url('/texturas/veta-horizontal.jpg');
+  background-size: 420px 420px;
+  background-blend-mode: overlay;
+}
+/* Cada sección, y cada año dentro de Leídos, lleva su trozo de fondo del
+   mueble, opaco, y va por encima de lo anterior: al plegar, lo de debajo sube
+   tapando el contenido como una persiana (ver `tapado` en ui/Desplegable). Las
+   juntas de la veta quedan bajo el tablón con el que empieza cada una. */
+.mueble-entero > section,
+.mueble-entero [data-hueco-anos] > div {
+  position: relative;
+  z-index: 1;
+  background-color: var(--mueble-fondo);
+  background-image:
+    url('/texturas/veta-vertical.jpg'),
+    linear-gradient(to right, var(--mueble-sombra-lado) 0 5px, color-mix(in srgb, var(--mueble-sombra-lado) 60%, transparent) 5px, transparent 22px, transparent calc(100% - 22px), color-mix(in srgb, var(--mueble-sombra-lado) 60%, transparent) calc(100% - 5px), var(--mueble-sombra-lado) calc(100% - 5px)),
+    linear-gradient(to right, rgba(0,0,0,.18), transparent 32%, transparent 68%, rgba(0,0,0,.18));
+  background-size: 420px 420px, 100% 100%, 100% 100%;
+  background-blend-mode: overlay, normal, normal;
+}
+.mueble-entero > .zocalo { z-index: 1; }
+
 /* Dentro del mueble nada separa los libros del tablón de arriba ni del de
    abajo: con un margen, los libros flotarían sobre la balda. */
 .mueble-entero [data-hueco-libros] { margin-top: 0; padding-top: 0; }
@@ -1123,11 +1163,34 @@
 }
 .corona-barra .text-ink-dim { color: #ecd9b4; }
 .corona-barra .text-accent { color: #3a2410; }
-.corona-barra [data-pieza="seleccion"] {
+/* La vista elegida, un disco de latón. */
+.corona-barra span[data-pieza="seleccion"] {
   background:
     radial-gradient(ellipse 70% 55% at 50% 18%, rgba(255,250,225,.75), transparent 70%),
     linear-gradient(to bottom, var(--laton-claro), var(--laton) 50%, var(--laton-oscuro));
   box-shadow: inset 0 0 0 1px rgba(80,50,15,.45), inset 0 -1px 1px rgba(0,0,0,.25), 0 1px 2px rgba(0,0,0,.5);
+}
+/* La lupa activa (buscando) sigue siendo de cuero: un disco de la misma funda,
+   debajo de ella. Al buscar, la funda se funde y deja ver el disco, así que
+   se ve encoger la funda hasta la lupa en vez de cambiar de material. */
+.corona-barra button[data-pieza="seleccion"] { background: none; color: #ecd9b4; }
+.corona-barra button[data-pieza="seleccion"]::before {
+  content: '';
+  position: absolute;
+  top: -4px; bottom: -4px; left: -4px;
+  width: 40px;
+  border-radius: 9999px;
+  z-index: -1;
+  border: 1px solid rgba(15,6,2,.6);
+  background-color: var(--cuero);
+  background-image:
+    url('/texturas/cuero.jpg'),
+    linear-gradient(to bottom, rgba(255,225,190,.12), transparent 50%, rgba(0,0,0,.18));
+  background-size: 128px 128px, 100% 100%;
+  background-blend-mode: overlay, normal;
+  box-shadow: inset 0 1px 0 rgba(255,220,170,.2), inset 0 -2px 3px rgba(0,0,0,.35), 0 2px 4px rgba(0,0,0,.45);
+  outline: 1px dashed var(--cuero-costura);
+  outline-offset: -3px;
 }
 .corona-barra [data-pieza="laton"] {
   background:
@@ -1145,6 +1208,9 @@
 .corona-barra input { color: #2a1d13; }
 .corona-barra input::placeholder { color: #8a7560; }
 .corona-barra .bg-surface:not([data-pieza]) { border-color: var(--laton-oscuro); background-color: var(--placa-carton); }
+/* El tramo de en medio del campo se solapa 1px con la punta de la derecha:
+   con el papel y el filo de latón se veía la junta como una raya. */
+.corona-barra span.origin-left.bg-surface { right: calc(1.25rem - 1px); }
 /* El puntito de «hay filtros» se perdía en granate sobre el cuero. */
 .corona-barra [data-pieza="funda"] ~ button .bg-accent,
 .corona-barra button .bg-accent { background: var(--laton-claro); }

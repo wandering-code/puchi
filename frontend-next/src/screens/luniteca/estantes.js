@@ -47,6 +47,12 @@ export function estiloMueble(altoFila) {
   const capas = []
   const capa = imagen => capas.push(imagen.replace(/\s+/g, ' '))
 
+  // La veta de la balda, como la de los tablones: una tira transparente del
+  // alto de una fila con la madera solo abajo, en la franja de la balda
+  // (public/texturas/balda.png, hecha para P = 204). En overlay sobre el
+  // degradado de debajo.
+  capa("url('/texturas/balda.png')")
+
   // La balda: el tablero visto un poco desde arriba (más claro, donde
   // apoyan), el filo que coge la luz, el canto de frente y su borde de abajo.
   capa(`linear-gradient(to bottom,
@@ -72,8 +78,9 @@ export function estiloMueble(altoFila) {
     rowGap: GRUESO,
     padding: '0 4px',
     backgroundImage: capas.join(', '),
-    backgroundSize: `100% ${P}px`,
+    backgroundSize: `360px ${P}px, 100% ${P}px, 100% ${P}px, 100% ${P}px`,
     backgroundPosition: '0 0',
-    backgroundRepeat: 'repeat-y',
+    backgroundRepeat: 'repeat, repeat-y, repeat-y, repeat-y',
+    backgroundBlendMode: 'overlay, normal, normal, normal',
   }
 }

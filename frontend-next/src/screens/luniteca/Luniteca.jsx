@@ -16,7 +16,7 @@ import {
 import HojaFiltros from './HojaFiltros'
 import AnadirLibro from './AnadirLibro'
 import Lomos, { ALTO_FILA as ALTO_BALDA } from './Lomos'
-import { EstiloContext, usarEstilo } from './estantes'
+import { EstiloContext, usarEstante, usarEstilo } from './estantes'
 import { precargarColores } from './colorPortada'
 import { precargarProporciones } from './proporcionLomo'
 import { generarYSubirLomo } from './generarLomo'
@@ -340,7 +340,7 @@ export default function Luniteca() {
       <div
         ref={panel.raiz}
         data-estilo={estilo === 'biblioteca' ? 'biblioteca' : undefined}
-        className={estilo === 'biblioteca' ? `-mx-5 min-h-full px-5 py-6 ${enMueble ? 'fondo-corona' : ''}` : panel.claseRaiz}
+        className={estilo === 'biblioteca' ? `-mx-5 min-h-full px-5 py-6 ${enMueble ? 'fondo-corona overflow-clip' : ''}` : panel.claseRaiz}
       >
         <header className={estilo === 'biblioteca' ? 'corona relative -mx-5 -mt-6 px-5 pb-3 pt-6' : panel.claseCabecera}>
           {estilo !== 'biblioteca' && <LunaDelPanel conPanel={panel.conPanel} />}
@@ -391,6 +391,7 @@ export default function Luniteca() {
                 label={SECCIONES_ESTANTERIA.find(x => x.id === secciones.visibles[0]).nombre}
               />
             )}
+            {enMueble && <div className="zocalo" aria-hidden />}
           </div>
         ) : (
         <div
@@ -476,6 +477,10 @@ export default function Luniteca() {
           />
           ),
           }[id]}</Fragment>)}
+          {/* PRUEBA: el zócalo del mueble es una pieza y no el fondo del
+              mueble, para que suba y baje con el telón al plegar (si no,
+              se quedaba quieto y saltaba al final). */}
+          {enMueble && <div className="zocalo" aria-hidden />}
         </div>
         )}
         </ZonaDeVista>
@@ -673,6 +678,21 @@ function Girando({ className }) {
   )
 }
 
+// Llama a `seguir` cuando el navegador da tres fotogramas cortos seguidos
+// (menos de ~2 a 60Hz), sin esperar nunca más de 700ms.
+function trasElTiron(seguir) {
+  const limite = performance.now() + 700
+  let antes = null
+  let cortos = 0
+  const mirar = ahora => {
+    if (antes != null) cortos = ahora - antes < 34 ? cortos + 1 : 0
+    if (cortos >= 3 || ahora > limite) return seguir()
+    antes = ahora
+    requestAnimationFrame(mirar)
+  }
+  requestAnimationFrame(mirar)
+}
+
 export function Herramientas({
   vista, onVista, query, onQuery,
   onAbrirHoja, onAnadir, etiquetaAnadir = 'Añadir libro', ordenActivo, filtrosActivos,
@@ -693,6 +713,24 @@ export function Herramientas({
   const campo = useRef(null)
   useEffect(() => {
     if (buscando) campo.current?.focus()
+  }, [buscando])
+
+  // Lo que se VE abrirse va un poco detrás de `buscando`. Al dar el foco sale
+  // el teclado, la pantalla encoge (interactive-widget=resizes-content) y
+  // Safari la recoloca y repinta entera en un solo fotograma: medido en el
+  // simulador, 140-170ms con la estantería de siempre y 300-330 con la de
+  // madera. El campo empezaba a crecer justo ahí, con el reloj ya corriendo,
+  // y se veía a saltos. Así que el foco va al momento (con el teclado dentro
+  // del mismo toque) y el campo crece cuando vuelven los fotogramas fluidos,
+  // como el plegado de las secciones (ver ui/Desplegable). Al cerrar, al
+  // momento: el teclado se va después y su tirón llega con todo ya quieto.
+  const [listo, setListo] = useState(false)
+  const visto = buscando && listo
+  useEffect(() => {
+    if (!buscando) { setListo(false); return }
+    let vivo = true
+    trasElTiron(() => { if (vivo) setListo(true) })
+    return () => { vivo = false }
   }, [buscando])
 
   // Se queda pegada arriba al bajar por una estantería larga: con 300 libros,
@@ -717,7 +755,7 @@ export function Herramientas({
           data-pieza="funda"
           className="pointer-events-none absolute left-0 top-1/2 h-10 w-[84px] -translate-y-1/2 rounded-full border border-line bg-surface sombra-pastilla"
           initial={false}
-          animate={{ opacity: buscando ? 0 : 1 }}
+          animate={{ opacity: visto ? 0 : 1 }}
           transition={{ duration: 0.14, ease: [0.32, 0.72, 0, 1] }}
         />
         <BotonHerramienta
@@ -739,7 +777,7 @@ export function Herramientas({
           <motion.div
             className="flex items-center gap-1"
             initial={false}
-            animate={{ opacity: buscando ? 0 : 1 }}
+            animate={{ opacity: visto ? 0 : 1 }}
             transition={{ duration: 0.14, ease: [0.32, 0.72, 0, 1] }}
             style={{ pointerEvents: buscando ? 'none' : 'auto' }}
             inert={buscando}
@@ -786,8 +824,8 @@ export function Herramientas({
               pointerEvents: buscando ? 'auto' : 'none',
               // La opacidad va por delante al abrir y por detrás al cerrar,
               // para que no se vea la caja vacía ni al empezar ni al acabar.
-              opacity: buscando ? 1 : 0,
-              transition: `opacity 0.14s ease ${buscando ? '0s' : '0.08s'}`,
+              opacity: visto ? 1 : 0,
+              transition: `opacity 0.14s ease ${visto ? '0s' : '0.08s'}`,
             }}
             inert={!buscando}
           >
@@ -795,17 +833,17 @@ export function Herramientas({
             <span
               aria-hidden
               className="absolute inset-y-0 left-5 right-5 origin-left border-y border-line bg-surface"
-              style={{ transform: buscando ? 'none' : 'scaleX(0)', transition: `transform 0.24s ${CURVA_BUSCAR}` }}
+              style={{ transform: visto ? 'none' : 'scaleX(0)', transition: `transform 0.24s ${CURVA_BUSCAR}` }}
             />
             <span
               aria-hidden
               className="absolute inset-y-0 right-0 w-5 rounded-r-xl2 border border-l-0 border-line bg-surface"
-              style={{ transform: buscando ? 'none' : 'translateX(calc(40px - 100cqw))', transition: `transform 0.24s ${CURVA_BUSCAR}` }}
+              style={{ transform: visto ? 'none' : 'translateX(calc(40px - 100cqw))', transition: `transform 0.24s ${CURVA_BUSCAR}` }}
             />
             <div
               className="relative flex h-full min-w-0 items-center gap-2 px-3"
               style={{
-                transform: buscando ? 'none' : 'translateX(-10px)',
+                transform: visto ? 'none' : 'translateX(-10px)',
                 transition: `transform 0.24s ${CURVA_BUSCAR}`,
               }}
             >
@@ -850,7 +888,7 @@ export function Herramientas({
             data-pieza="funda"
             className="relative flex shrink-0 items-center rounded-full border border-line bg-surface p-1 sombra-pastilla"
           initial={false}
-          animate={{ opacity: buscando ? 0 : 1 }}
+          animate={{ opacity: visto ? 0 : 1 }}
           transition={{ duration: 0.14, ease: [0.32, 0.72, 0, 1] }}
           style={{ pointerEvents: buscando ? 'none' : 'auto' }}
           inert={buscando}
@@ -977,6 +1015,9 @@ const DentroDePlegable = createContext(false)
 
 export function Plegable({ abierta, children }) {
   const caja = useContext(MarcoDeSeccion)
+  // PRUEBA: en el mueble, lo de debajo tapa el contenido en vez de fundirlo
+  // (ver ui/Desplegable y .mueble-entero > section en index.css).
+  const tapado = usarEstante() === 'mueble' && !caja
   const anidada = useContext(DentroDePlegable)
   const extra = caja && !anidada ? caja.extra : 0
   const onTelon = useMemo(() => (caja
@@ -985,7 +1026,7 @@ export function Plegable({ abierta, children }) {
   // Lo de debajo sube lo que mide el contenido más la franja (si la hay): se
   // le dice al telón para que no tenga que medirlo (ver ui/telon.js).
   return (
-    <Desplegable abierto={!!abierta} onTelon={onTelon} extraAlPlegar={extra}>
+    <Desplegable abierto={!!abierta} onTelon={onTelon} extraAlPlegar={extra} tapado={tapado}>
       <DentroDePlegable.Provider value={true}>{children}</DentroDePlegable.Provider>
     </Desplegable>
   )

@@ -105,7 +105,15 @@ export function fotografiar(nodo) {
 // plegado parecía instantáneo. Solo vale dentro de una pantalla que hace
 // scroll (la capa que lo contiene no cambia de tamaño); en una hoja que se
 // ajusta a su contenido se sigue midiendo.
-export function deslizar(foto, { abriendo, plegar, t, encoge = null }) {
+const deAdorno = n => n.hasAttribute('data-fuera-del-alto') || getComputedStyle(n).position === 'fixed'
+
+//
+// `desdeElBorde` (al cerrar; el modo `tapado` de ui/Desplegable): si todo lo
+// que sube empieza por debajo de la pantalla (lo que se pliega es más alto que
+// ella), arranca desde el borde de abajo, todo junto. Si no, con una sección
+// de 2.000px, lo de debajo no asomaba hasta el último cuarto de la animación y
+// casi todo el plegado parecía que no pasaba nada.
+export function deslizar(foto, { abriendo, plegar, t, encoge = null, desdeElBorde = false }) {
   const { zona, contenido } = foto
   const ahora = posiciones(foto)
   let plegado = null
@@ -129,6 +137,19 @@ export function deslizar(foto, { abriendo, plegar, t, encoge = null }) {
   const opciones = { duration: t.duration * 1000, easing: curva(t), fill: 'both' }
   const hechas = []
   const alto = window.innerHeight
+  // Lo que va subiendo empieza, como muy abajo, en el borde de la pantalla.
+  let atajo = 0
+  if (desdeElBorde && !abriendo) {
+    let primero = Infinity
+    foto.lista.forEach((n, i) => {
+      // La capa fija de los adornos (empieza arriba del todo) no cuenta.
+      if (!n.isConnected || deAdorno(n)) return
+      const hasta = plegado.tops[i] - ahora.tops[i]
+      if (hasta > -0.5) return
+      primero = Math.min(primero, n.getBoundingClientRect().top + foto.antes.tops[i] - ahora.tops[i])
+    })
+    if (primero > alto && primero !== Infinity) atajo = primero - alto
+  }
   const mover = (n, desde, hasta) => {
     if (Math.abs(desde) < 0.5 && Math.abs(hasta) < 0.5) return
     // Lo que no se ve ni al empezar ni al acabar no hace falta moverlo (con
@@ -167,7 +188,8 @@ export function deslizar(foto, { abriendo, plegar, t, encoge = null }) {
     // Lo de dentro del contenido ya baja con él; lo demás de la zona baja
     // por su cuenta, sumado a lo suyo.
     const extra = bajada > 0.5 && zona.contains(n) && !contenido?.contains(n) ? bajada : 0
-    mover(n, foto.antes.tops[i] - ahora.tops[i], abriendo ? 0 : plegado.tops[i] - ahora.tops[i] + extra)
+    const hasta = abriendo ? 0 : plegado.tops[i] - ahora.tops[i] + extra
+    mover(n, foto.antes.tops[i] - ahora.tops[i] - (hasta < -0.5 && !deAdorno(n) ? atajo : 0), hasta)
   })
   return { animaciones: hechas, opciones }
 }
