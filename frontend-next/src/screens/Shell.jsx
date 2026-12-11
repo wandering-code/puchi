@@ -198,7 +198,12 @@ function Pantalla({ entra, children }) {
       // scroll por su cuenta al desplegar una sección y se peleaba con el
       // telón (ui/telon.js), que ya coloca lo de debajo: lo de abajo salía
       // disparado hacia arriba y volvía. Safari no lo tiene; así van igual.
-      className={`absolute inset-0 overflow-y-auto overflow-x-hidden overscroll-contain [overflow-anchor:none] px-5 pb-kb ${entra ? 'entra' : ''}`}
+      // pb-kb-fijo y no pb-kb: lo del teclado lo pone el hueco de abajo
+      // (hueco-kb). Cambiar el padding de este scroller al abrir el teclado
+      // obligaba a repintar entera la parte visible de la pantalla: con el
+      // estilo Biblioteca, 100-150 ms justo al tocar la lupa. Cambiar el
+      // alto de un hueco al final no repinta nada que se vea.
+      className={`absolute inset-0 overflow-y-auto overflow-x-hidden overscroll-contain [overflow-anchor:none] px-5 pb-kb-fijo ${entra ? 'entra' : ''}`}
       // Un fundido con un pelín de subida, como el de antes: solo con
       // opacidad se veía demasiado seco. Ahora que la pantalla llega ya con
       // su contenido (platform/memoria) se lee como una transición, no como
@@ -206,6 +211,7 @@ function Pantalla({ entra, children }) {
       style={{ '--entra-desde': 'translateY(8px)', '--entra-dura': '220ms', visibility: presente ? undefined : 'hidden' }}
     >
       {children}
+      <div aria-hidden className="hueco-kb" />
     </div>
   )
 }

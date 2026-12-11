@@ -588,6 +588,5 @@ function snapshot() {
     pantalla:   `${screen.width}×${screen.height}`,
     dpr:        window.devicePixelRatio,
     '--kb':     cs.getPropertyValue('--kb').trim() || '0px',
-    '--vvh':    cs.getPropertyValue('--vvh').trim() || '—',
   }
 }

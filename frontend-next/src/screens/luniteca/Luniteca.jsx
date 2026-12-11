@@ -1,5 +1,6 @@
 import { Fragment, createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { recordado, recordar } from '../../platform/memoria'
+import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { useAuth } from '../../platform/auth'
@@ -18,7 +19,6 @@ import AnadirLibro from './AnadirLibro'
 import Lomos, { ALTO_FILA as ALTO_BALDA } from './Lomos'
 import { EstiloContext, usarEstante, usarEstilo } from './estantes'
 import { Expositor, Fichero } from './expositor'
-import { empezarMedida, marcar, montarPanel, sinTeclado } from './medirLupa'
 import { precargarColores } from './colorPortada'
 import { precargarProporciones } from './proporcionLomo'
 import { generarYSubirLomo } from './generarLomo'
@@ -352,7 +352,16 @@ export default function Luniteca() {
       <div
         ref={panel.raiz}
         data-estilo={estilo === 'biblioteca' ? 'biblioteca' : undefined}
-        className={estilo === 'biblioteca' ? `-mx-5 min-h-full px-5 py-6 ${enMueble ? 'fondo-corona overflow-clip' : ''}` : panel.claseRaiz}
+        // [contain:paint] aísla el pintado de la Luniteca: sin él, cualquier
+        // cambio de alto del contenido desplazable (el hueco del teclado al
+        // tocar la lupa, ver hueco-kb en Shell.jsx) obligaba a Safari a
+        // repintar entera la parte visible, y con la madera, las sombras y
+        // los textos con sombra eran 100-150 ms (medido en el simulador:
+        // de 24 teselas repintadas a 2). Recorta como overflow-clip, que se
+        // queda para la prolongación del zócalo. Ojo: hace de contenedor de
+        // cualquier position:fixed de dentro (el indicador de ZonaDeVista va
+        // por eso en un portal).
+        className={estilo === 'biblioteca' ? `-mx-5 min-h-full px-5 py-6 [contain:paint] ${enMueble ? 'fondo-corona overflow-clip' : ''}` : panel.claseRaiz}
       >
         <header className={estilo === 'biblioteca' ? 'corona relative -mx-5 -mt-6 px-5 pb-3 pt-6' : panel.claseCabecera}>
           {estilo !== 'biblioteca' && <LunaDelPanel conPanel={panel.conPanel} />}
@@ -667,16 +676,23 @@ export function ZonaDeVista({ vista, cambiando, children }) {
       <div ref={zona} data-zona-vista={cambiando ? 'cambiando' : 'lista'} className={`transition-opacity ${cambiando ? 'opacity-40 delay-100 duration-150' : 'opacity-100 duration-200'}`}>
         {children}
       </div>
-      <div
-        aria-hidden={!cambiando}
-        role={cambiando ? 'status' : undefined}
-        className={`pointer-events-none fixed inset-x-0 top-[42%] z-30 flex justify-center transition-opacity ${cambiando ? 'opacity-100 delay-300 duration-200' : 'opacity-0 duration-100'}`}
-      >
-        <span className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface sombra-pastilla text-accent">
-          <Girando className="h-5 w-5" />
-          <span className="sr-only">Cambiando de vista</span>
-        </span>
-      </div>
+      {/* En <body>, no aquí dentro: la raíz de la Luniteca con el estilo
+          Biblioteca lleva contain:paint (ver Luniteca), y eso convierte a
+          cualquier position:fixed de dentro en relativo a ella, y recortado.
+          Siendo fijo, desde <body> se ve en el mismo sitio. */}
+      {createPortal(
+        <div
+          aria-hidden={!cambiando}
+          role={cambiando ? 'status' : undefined}
+          className={`pointer-events-none fixed inset-x-0 top-[42%] z-30 flex justify-center transition-opacity ${cambiando ? 'opacity-100 delay-300 duration-200' : 'opacity-0 duration-100'}`}
+        >
+          <span className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface sombra-pastilla text-accent">
+            <Girando className="h-5 w-5" />
+            <span className="sr-only">Cambiando de vista</span>
+          </span>
+        </div>,
+        document.body,
+      )}
     </div>
   )
 }
@@ -688,56 +704,6 @@ function Girando({ className }) {
       <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
     </svg>
   )
-}
-
-// Llama a `seguir` cuando el navegador da tres fotogramas cortos seguidos
-// (menos de ~2 a 60Hz), sin esperar nunca más de 700ms.
-function trasElTiron(seguir) {
-  const limite = performance.now() + 700
-  let antes = null
-  let cortos = 0
-  const mirar = ahora => {
-    if (antes != null) cortos = ahora - antes < 34 ? cortos + 1 : 0
-    if (cortos >= 3 || ahora > limite) return seguir()
-    antes = ahora
-    requestAnimationFrame(mirar)
-  }
-  requestAnimationFrame(mirar)
-}
-
-// Lo mismo, pero esperando antes a que el teclado haya subido. En el iPhone
-// de verdad el teclado arranca un poco después del foco: los tres fotogramas
-// cortos de trasElTiron llegaban ANTES, el campo empezaba a crecer, y a mitad
-// entraba el teclado con la pantalla recolocándose entera (300 ms en un
-// fotograma con la madera): se veía cortado. En el simulador no pasaba porque
-// con el teclado del Mac no sale el de la pantalla.
-// Se sabe que ha subido porque el alto visible baja (visualViewport). Sin
-// pantalla táctil no hay teclado que esperar; y si no llega (teclado físico
-// en un iPad), a los 600 ms se sigue igual.
-function trasElTeclado(seguir) {
-  const vv = window.visualViewport
-  if (!vv || sinTeclado() || !window.matchMedia('(pointer: coarse)').matches) { trasElTiron(seguir); return () => {} }
-  const alto = vv.height
-  let hecho = false
-  const fin = () => {
-    if (hecho) return
-    hecho = true
-    vv.removeEventListener('resize', alCambiar)
-    clearTimeout(reloj)
-    // PRUEBA (medir la lupa): con ?espera=N, además, N ms fijos después del
-    // teclado, para dar tiempo a que Safari acabe de pintar la madera.
-    const espera = Number(new URLSearchParams(window.location.search).get('espera')) || 0
-    if (espera) setTimeout(() => trasElTiron(seguir), espera)
-    else trasElTiron(seguir)
-  }
-  const alCambiar = () => { if (alto - vv.height > 100) fin() }
-  vv.addEventListener('resize', alCambiar)
-  const reloj = setTimeout(fin, 600)
-  return () => {
-    hecho = true
-    vv.removeEventListener('resize', alCambiar)
-    clearTimeout(reloj)
-  }
 }
 
 export function Herramientas({
@@ -753,33 +719,55 @@ export function Herramientas({
   // el texto, que ese sí filtra.
   const [buscando, setBuscando] = useState(false)
   const onBuscando = setBuscando
-  useEffect(montarPanel, [])
 
   // El campo vive montado, así que el foco hay que darlo a mano al abrirse.
   // Va dentro del mismo gesto que lo abre: en el móvil, un focus() que llega
   // más tarde puede no levantar el teclado.
   const campo = useRef(null)
   useEffect(() => {
-    if (buscando && !sinTeclado()) { campo.current?.focus(); marcar('foco') }
+    if (buscando) campo.current?.focus()
   }, [buscando])
 
-  // Lo que se VE abrirse va un poco detrás de `buscando`. Al dar el foco sale
-  // el teclado, la pantalla encoge (interactive-widget=resizes-content) y
-  // Safari la recoloca y repinta entera en un solo fotograma: medido en el
-  // simulador, 140-170ms con la estantería de siempre y 300-330 con la de
-  // madera. El campo empezaba a crecer justo ahí, con el reloj ya corriendo,
-  // y se veía a saltos. Así que el foco va al momento (con el teclado dentro
-  // del mismo toque) y el campo crece cuando vuelven los fotogramas fluidos,
-  // como el plegado de las secciones (ver ui/Desplegable). Al cerrar, al
-  // momento: el teclado se va después y su tirón llega con todo ya quieto.
-  const [listo, setListo] = useState(false)
-  const visto = buscando && listo
-  useEffect(() => {
-    if (!buscando) { setListo(false); return }
-    let vivo = true
-    const cancelar = trasElTeclado(() => { if (vivo) { marcar('crece'); setListo(true) } })
-    return () => { vivo = false; cancelar() }
-  }, [buscando])
+  // Lo que se VE abrirse empieza al APOYAR el dedo en la lupa, no al
+  // soltarlo. Al dar el foco (tiene que ir dentro del gesto para que salga el
+  // teclado), Safari se queda ~150-200 ms montando el teclado sin dibujar
+  // nada; una transición que arrancaba en ese mismo toque ya había terminado
+  // cuando volvía a dibujar, y el campo saltaba de cerrado a abierto de un
+  // fotograma al siguiente (visto en vídeo del simulador). Arrancando en
+  // pointerdown, la animación llega al compositor antes que el foco: es
+  // transform/opacity, la sigue moviendo el sistema aunque Safari esté
+  // ocupado, y el teclado sale igual de pronto.
+  // Abrir y dar el foco va en pointerup y no en click: si al apoyar el dedo
+  // cambia algo en pantalla, iOS toma el toque por un «hover» y no manda el
+  // click. El click queda para el teclado físico y los lectores de pantalla.
+  // (Issue #129: antes se probó a esperar al teclado para crecer, y llegaba
+  // tarde; y lo que hacía caro ese momento era viewport.js y el padding del
+  // scroller, ya arreglados.)
+  const [apoyado, setApoyado] = useState(false)
+  const visto = buscando || apoyado
+  // Cuándo se soltó el dedo: el click que llegue justo detrás es el mismo
+  // toque y ya está hecho (si iOS no lo manda, no se queda nada pendiente).
+  const porPuntero = useRef(0)
+  const lupa = {
+    onPointerDown: e => {
+      if (buscando || e.button > 0) return
+      setApoyado(true)
+    },
+    onPointerUp: e => {
+      porPuntero.current = performance.now()
+      const r = e.currentTarget.getBoundingClientRect()
+      const dentro = e.clientX >= r.left - 12 && e.clientX <= r.right + 12 && e.clientY >= r.top - 12 && e.clientY <= r.bottom + 12
+      if (buscando) { onBuscando(false); setApoyado(false); onQuery('') }
+      else if (dentro) onBuscando(true)
+      else setApoyado(false)
+    },
+    onPointerCancel: () => { if (!buscando) setApoyado(false) },
+    onClick: () => {
+      if (performance.now() - porPuntero.current < 1000) return
+      if (buscando) { setApoyado(false); onQuery('') }
+      onBuscando(!buscando)
+    },
+  }
 
   // Se queda pegada arriba al bajar por una estantería larga: con 300 libros,
   // volver arriba solo para filtrar es la diferencia entre usarlo y no usarlo.
@@ -812,7 +800,7 @@ export function Herramientas({
           agrupado
           className="ml-1"
           activo={buscando}
-          onClick={() => { if (!buscando) empezarMedida(); onBuscando(!buscando); if (buscando) onQuery('') }}
+          {...lupa}
           etiqueta={buscando ? 'Cerrar búsqueda' : 'Buscar'}
         >
           <IconSearch className="h-[18px] w-[18px]" />
@@ -1021,10 +1009,11 @@ export function Cifras({ shelf, onIr, ocultas = [] }) {
 // `agrupado`: dentro de la píldora de lupa y filtros, del tamaño de los del
 // selector de vista. Sin fondo propio (lo pone la píldora) y en gris, como los
 // iconos de la vista que no está elegida; encendido, en el color de la app.
-function BotonHerramienta({ activo, principal, agrupado, onClick, etiqueta, className = '', children }) {
+function BotonHerramienta({ activo, principal, agrupado, onClick, etiqueta, className = '', children, ...resto }) {
   return (
     <button
       onClick={onClick}
+      {...resto}
       aria-label={etiqueta}
       aria-pressed={activo}
       // Solo para el estilo «Biblioteca» (PRUEBA): el principal es un botón de

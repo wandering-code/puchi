@@ -614,10 +614,30 @@
 }
 /* Aparta el CONTENIDO del teclado sin encoger su caja (--kb lo publica
    platform/viewport.js). Encogiendo la caja el fondo se corta y asoma lo de
-   detrás — eso ya se probó en la Puchi actual y se descartó. */
+   detrás — eso ya se probó en la Puchi actual y se descartó.
+   --kb NO se hereda: viewport.js la escribe en cada elemento .pb-kb y
+   .pb-escritura (y en <html>, solo para quien la lee desde JavaScript). Una
+   variable heredable cambiada en <html> obliga a Safari a recalcular el estilo
+   de TODA la página: medido en el simulador con la Luniteca de 300 libros,
+   35-70 ms por escritura con el estilo de siempre y el doble con Biblioteca,
+   más 150 ms de composición, justo al abrir el teclado. No heredable cuesta
+   ~0: solo se recalcula el elemento que la usa. */
+@property --kb {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
 /* --mini: lo que ocupa el mini reproductor de audiolibros cuando está a la
    vista (lo pone MiniReproductor.jsx); 0 si no hay. */
 @utility pb-kb { padding-bottom: calc(var(--kb, 0px) + env(safe-area-inset-bottom, 0px) + var(--mini, 0px)); }
+
+/* Lo mismo repartido en dos, para los scrollers de pantalla entera (Pantalla,
+   en Shell.jsx): el padding sin el teclado, y el teclado como un hueco al
+   final del contenido. Cambiar el padding de un scroller repinta toda su
+   parte visible (medido en el Safari del simulador: 100-150 ms con el estilo
+   Biblioteca al abrir el teclado); cambiar el alto del hueco, nada. */
+@utility pb-kb-fijo { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--mini, 0px)); }
+.hueco-kb { height: var(--kb, 0px); }
 
 /* Igual que pb-kb pero con un respiro propio: para lo que se queda PEGADO
    abajo del todo, como el campo de escribir del chat. Con pb-kb a secas, sin
@@ -1497,16 +1517,3 @@
 :root[data-color-dropped="verde"] { --color-seccion-dropped: var(--paleta-verde); }
 :root[data-color-dropped="gris"] { --color-seccion-dropped: var(--paleta-gris); }
 :root[data-color-dropped="rojo"] { --color-seccion-dropped: var(--paleta-rojo); }
-
-/* PRUEBA (medir la lupa, screens/luniteca/medirLupa.js): interruptores para
-   buscar en el iPhone qué hace caro el foco. Temporal. */
-:root[data-sin-madera] [data-estilo="biblioteca"],
-:root[data-sin-madera] [data-estilo="biblioteca"] :not(button),
-:root[data-sin-madera] [data-estilo="biblioteca"] :not(button)::before,
-:root[data-sin-madera] [data-estilo="biblioteca"] :not(button)::after,
-:root[data-sin-madera] [data-scroll="pantalla"] {
-  background-image: none !important;
-}
-:root[data-sin-navidad] .nv-cae { display: none !important; }
-:root[data-sin-navidad] .nv-titila,
-:root[data-sin-navidad] .ev-halo { animation: none !important; }

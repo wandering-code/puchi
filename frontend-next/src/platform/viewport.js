@@ -9,8 +9,9 @@
 //      dos mecanismos moviendo lo mismo en sentidos opuestos, y de ahí salían
 //      el doble salto al enfocar y las franjas de fondo entre contenido y
 //      teclado. Lo que sube con el teclado, se oculta; no se pelea.
-//   2. Solo se publican medidas (--vvh, --vvtop, --kb); nadie las usa para
-//      contrarrestar al navegador.
+//   2. Solo se publica una medida (--kb); nadie la usa para contrarrestar al
+//      navegador. (Antes también --vvh y --vvtop, que ningún CSS leía: ver
+//      setKb.)
 //   3. El contenido se aparta del teclado con padding-bottom, nunca
 //      encogiendo la caja: encogiéndola el fondo se corta y asoma lo que hay
 //      detrás.
@@ -45,18 +46,32 @@ export function useLockBackgroundScroll() {
   }, [])
 }
 
-// Escribir una variable CSS en la raíz invalida el estilo de TODA la página,
-// así que solo se escribe la que de verdad cambia. Sin esta guarda, cada
-// evento del teclado reescribía las tres.
-const ultimos = {}
-function poner(nombre, valor) {
-  if (ultimos[nombre] === valor) return
-  ultimos[nombre] = valor
-  document.documentElement.style.setProperty(nombre, valor)
+// Cuánto tapa el teclado, como --kb. Antes se escribía en <html> junto con
+// --vvh y --vvtop, y una variable heredable cambiada en la raíz obliga a
+// Safari a recalcular el estilo de TODA la página: con la Luniteca de 300
+// libros eran 35-70 ms por escritura (el doble con el estilo Biblioteca, más
+// 150 ms de composición), y llegaban justo al tocar la lupa, con el teclado
+// subiendo y el campo creciendo. Era el tirón del buscador.
+// Ahora --kb está registrada como NO heredable (@property en index.css) y se
+// escribe en los únicos elementos que la usan (.pb-kb, .pb-escritura y el
+// hueco-kb de las pantallas, ver Shell.jsx): solo se recalculan ellos. En <html> también, que ahí ya no cuesta nada, para
+// quien la lee desde JavaScript (MiniReproductor, useScrollFocusedIntoView).
+// --vvh y --vvtop ya no se publican: no las leía ningún CSS.
+const CONSUMIDORES = '.pb-kb, .pb-escritura, .hueco-kb'
+let kbActual = '0px'
+
+function aplicarKb(raiz = document) {
+  for (const el of raiz.querySelectorAll(CONSUMIDORES)) {
+    if (el.style.getPropertyValue('--kb') !== kbActual) el.style.setProperty('--kb', kbActual)
+  }
 }
 
 function setKb(px) {
-  poner('--kb', `${px}px`)
+  const valor = `${px}px`
+  if (valor === kbActual) return
+  kbActual = valor
+  document.documentElement.style.setProperty('--kb', valor)
+  aplicarKb()
 }
 
 // Cuánto tapa el teclado, contado desde el borde inferior de #root. El umbral
@@ -84,22 +99,19 @@ export function usePublishViewportVars() {
     // aquí ya no se compensa nada, solo se conserva esa propiedad.
     root.style.transform = 'translateY(0px)'
     // Al subir el teclado, visualViewport dispara resize y scroll a la vez, y
-    // encima el ResizeObserver de abajo avisa por su cuenta: hasta tres
-    // publicaciones en el mismo fotograma, cada una invalidando el estilo de
-    // la página entera. Se agrupan en una por fotograma.
+    // encima el ResizeObserver de abajo avisa por su cuenta: se agrupan en una
+    // publicación por fotograma.
+    // aplicarKb también en cada vuelta, aunque --kb no cambie: así un
+    // .pb-kb que se monte con el teclado ya fuera recibe el valor en la
+    // siguiente (solo escribe en los que no lo tienen).
     let pedido = false
     function publish() {
       if (pedido) return
       pedido = true
       requestAnimationFrame(() => {
         pedido = false
-        // PRUEBA temporal (rama prueba/estanteria-cozy, medir la lupa): con
-        // ?medir&sinvars (o el interruptor «medidas» del medidor) no se publica nada, para ver si escribir en la raíz
-        // es lo que hace repintar la estantería de madera al subir el teclado.
-        if (/[?&]sinvars\b/.test(window.location.search) || document.documentElement.hasAttribute('data-sin-medidas')) return
-        poner('--vvh', `${vv.height}px`)
-        poner('--vvtop', `${vv.offsetTop}px`)
         setKb(measureKb())
+        aplicarKb()
       })
     }
     publish()
@@ -116,14 +128,9 @@ export function usePublishViewportVars() {
       vv.removeEventListener('resize', publish)
       vv.removeEventListener('scroll', publish)
       root.style.transform = ''
-      document.documentElement.style.removeProperty('--vvh')
-      document.documentElement.style.removeProperty('--vvtop')
-      document.documentElement.style.removeProperty('--kb')
-      // Se olvida lo último escrito, que si no la guarda de "solo si cambia"
-      // creería que sigue puesto lo que se acaba de quitar.
-      delete ultimos['--vvh']
-      delete ultimos['--vvtop']
-      delete ultimos['--kb']
+      // Vuelta a 0 en todos (y se olvida lo último escrito, que si no la
+      // guarda de "solo si cambia" creería que sigue puesto).
+      setKb(0)
     }
   }, [])
 }
