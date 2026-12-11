@@ -1497,3 +1497,16 @@
 :root[data-color-dropped="verde"] { --color-seccion-dropped: var(--paleta-verde); }
 :root[data-color-dropped="gris"] { --color-seccion-dropped: var(--paleta-gris); }
 :root[data-color-dropped="rojo"] { --color-seccion-dropped: var(--paleta-rojo); }
+
+/* PRUEBA (medir la lupa, screens/luniteca/medirLupa.js): interruptores para
+   buscar en el iPhone qué hace caro el foco. Temporal. */
+:root[data-sin-madera] [data-estilo="biblioteca"],
+:root[data-sin-madera] [data-estilo="biblioteca"] :not(button),
+:root[data-sin-madera] [data-estilo="biblioteca"] :not(button)::before,
+:root[data-sin-madera] [data-estilo="biblioteca"] :not(button)::after,
+:root[data-sin-madera] [data-scroll="pantalla"] {
+  background-image: none !important;
+}
+:root[data-sin-navidad] .nv-cae { display: none !important; }
+:root[data-sin-navidad] .nv-titila,
+:root[data-sin-navidad] .ev-halo { animation: none !important; }

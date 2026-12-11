@@ -94,9 +94,9 @@ export function usePublishViewportVars() {
       requestAnimationFrame(() => {
         pedido = false
         // PRUEBA temporal (rama prueba/estanteria-cozy, medir la lupa): con
-        // ?medir&sinvars no se publica nada, para ver si escribir en la raíz
+        // ?medir&sinvars (o el interruptor «medidas» del medidor) no se publica nada, para ver si escribir en la raíz
         // es lo que hace repintar la estantería de madera al subir el teclado.
-        if (/[?&]sinvars\b/.test(window.location.search)) return
+        if (/[?&]sinvars\b/.test(window.location.search) || document.documentElement.hasAttribute('data-sin-medidas')) return
         poner('--vvh', `${vv.height}px`)
         poner('--vvtop', `${vv.offsetTop}px`)
         setKb(measureKb())

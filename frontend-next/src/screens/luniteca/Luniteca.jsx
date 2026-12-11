@@ -18,7 +18,7 @@ import AnadirLibro from './AnadirLibro'
 import Lomos, { ALTO_FILA as ALTO_BALDA } from './Lomos'
 import { EstiloContext, usarEstante, usarEstilo } from './estantes'
 import { Expositor, Fichero } from './expositor'
-import { empezarMedida, marcar, sinTeclado } from './medirLupa'
+import { empezarMedida, marcar, montarPanel, sinTeclado } from './medirLupa'
 import { precargarColores } from './colorPortada'
 import { precargarProporciones } from './proporcionLomo'
 import { generarYSubirLomo } from './generarLomo'
@@ -753,6 +753,7 @@ export function Herramientas({
   // el texto, que ese sí filtra.
   const [buscando, setBuscando] = useState(false)
   const onBuscando = setBuscando
+  useEffect(montarPanel, [])
 
   // El campo vive montado, así que el foco hay que darlo a mano al abrirse.
   // Va dentro del mismo gesto que lo abre: en el móvil, un focus() que llega

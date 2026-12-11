@@ -8,7 +8,45 @@
 
 const params = () => new URLSearchParams(window.location.search)
 export const midiendo = () => params().has('medir')
-export const sinTeclado = () => params().has('medir') && params().has('sinteclado')
+export const sinTeclado = () => params().has('medir') && (params().has('sinteclado') || apagado('teclado'))
+
+// ── Interruptores ─────────────────────────────────────────────────────────
+// Para buscar en el iPhone qué hace caro el foco: cada uno apaga una cosa en
+// vivo (un atributo en <html>, data-sin-*), sin recargar. Ver el bloque
+// [data-sin-*] al final de index.css y el de viewport.js para «medidas».
+const INTERRUPTORES = [
+  ['madera', 'madera'],
+  ['navidad', 'Navidad'],
+  ['medidas', 'medidas'],
+  ['teclado', 'teclado'],
+]
+const apagado = que => document.documentElement.hasAttribute(`data-sin-${que}`)
+
+export function montarPanel() {
+  if (!midiendo() || document.getElementById('medir-panel')) return
+  const panel = document.createElement('div')
+  panel.id = 'medir-panel'
+  Object.assign(panel.style, {
+    position: 'fixed', left: '8px', right: '8px', top: 'calc(env(safe-area-inset-top) + 64px)', zIndex: 99999,
+    display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'center',
+  })
+  for (const [que, nombre] of INTERRUPTORES) {
+    const b = document.createElement('button')
+    const pintar = () => {
+      const off = apagado(que)
+      b.textContent = `${off ? 'sin' : 'con'} ${nombre}`
+      Object.assign(b.style, {
+        font: '600 12px/1 ui-monospace, Menlo, monospace', padding: '8px 10px', borderRadius: '999px',
+        border: '1px solid rgba(255,255,255,.4)', color: '#fff',
+        background: off ? 'rgba(170,30,30,.9)' : 'rgba(0,0,0,.75)',
+      })
+    }
+    b.onclick = () => { document.documentElement.toggleAttribute(`data-sin-${que}`); pintar() }
+    pintar()
+    panel.appendChild(b)
+  }
+  document.body.appendChild(panel)
+}
 
 let actual = null
 
@@ -57,7 +95,7 @@ function pintar(m) {
   const lentos = m.fotos.filter(f => f > 20).length
   const peor = Math.max(...m.fotos)
   caja.textContent =
-    `${sinTeclado() ? 'SIN teclado' : 'con teclado'}${params().has('sinvars') ? ' · SIN vars' : ''} · ${m.fotos.length} fotogramas en 1,5 s · ${lentos} de más de 20 ms · peor ${peor} ms\n` +
+    `${INTERRUPTORES.filter(([q]) => apagado(q)).map(([, n]) => `SIN ${n}`).join(' · ') || 'todo puesto'} · ${m.fotos.length} fotogramas en 1,5 s · ${lentos} de más de 20 ms · peor ${peor} ms\n` +
     `${m.marcas.join(' · ')}\n` +
     m.fotos.join(' ')
 }
