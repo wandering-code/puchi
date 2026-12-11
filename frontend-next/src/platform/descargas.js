@@ -7,6 +7,8 @@
 // regenera un capítulo, la descarga vieja ya no coincide y se usa la red
 // hasta volver a descargarlo.
 
+import { mientras } from './actualizar'
+
 const CACHE = 'kokito-audio-v1'
 
 export const hayDescargas = typeof caches !== 'undefined'
@@ -38,7 +40,12 @@ export async function ocupado(libro) {
   return total
 }
 
-export async function descargarCapitulo(abId, c) {
+export function descargarCapitulo(abId, c) {
+  // Que una actualización no recargue la app a mitad de la descarga.
+  return mientras('descarga', () => descargar(abId, c))
+}
+
+async function descargar(abId, c) {
   const cache = await caches.open(CACHE)
   const url = urlAudio(abId, c)
   const r = await fetch(url, { credentials: 'include' })

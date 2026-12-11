@@ -33,6 +33,12 @@ function asegurarListener() {
   })
 }
 
+// ¿Hay alguna capa abierta (menú, ficha, hoja…)? Para no recargar la app
+// por una actualización con algo a medias (platform/actualizar.js).
+export function hayCapasAbiertas() {
+  return pila.length > 0
+}
+
 export function useCapa(valorCerrado = false) {
   const [abierta, setAbierta] = useState(valorCerrado)
   const cerrando = useRef(false)

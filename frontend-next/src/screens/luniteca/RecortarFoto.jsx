@@ -720,7 +720,7 @@ export default function RecortarFoto({
       //
       // pt-safe/pb-safe: sin esto el título quedaba pegado contra el notch o
       // la isla dinámica — el resto de overlays a pantalla completa de la
-      // app (HojaInferior, Shell, UpdatePrompt…) ya los llevan, a este se le
+      // app (HojaInferior, Shell…) ya los llevan, a este se le
       // había olvidado.
       className="fixed inset-0 z-[80] flex items-center justify-center bg-velo p-4 pt-safe pb-safe"
     >

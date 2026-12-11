@@ -30,11 +30,14 @@ import { SECCIONES, puedeVer, seccionesDe } from './secciones'
 import { useChat } from '../platform/chat'
 import { usePendientes } from '../platform/pendientes'
 import IndicadorDeScroll from '../ui/IndicadorDeScroll'
+import { useActualizarAlNavegar } from '../platform/actualizar'
 
 export default function Shell() {
   const location = useLocation()
   const menu = useCapa()
   usarPantallaDeArranque(location)
+  // Si hay una versión nueva esperando, se carga al cambiar de sección.
+  useActualizarAlNavegar(location.pathname)
 
   // El botón atrás de Android (y el gesto de volver) cierra el menú en vez de
   // salir de la app: instalada no hay barra de navegador que deshaga nada, y

@@ -8,6 +8,7 @@ import { PreferenciasProvider } from './platform/preferencias'
 import { ASPECTO, aplicarAspecto, aplicarTema, aspectoGuardado, temaGuardado } from './platform/tema'
 import { aplicarEvento, cargarModos, decoracionGuardada, eventoActual } from './eventos'
 import { puedeVer } from './screens/secciones'
+import { iniciarActualizacion } from './platform/actualizar'
 
 // Antes de montar nada: el tema tiene que estar puesto en el primer pintado.
 // El que manda es el de la cuenta, pero esa tarda en llegar del servidor, así
@@ -62,6 +63,9 @@ if (import.meta.env.DEV && 'serviceWorker' in navigator) {
     location.reload()
   }).catch(() => {})
 }
+
+// Las versiones nuevas se instalan y se cargan solas (platform/actualizar.js).
+iniciarActualizacion()
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
