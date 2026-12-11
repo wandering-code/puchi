@@ -860,7 +860,21 @@
 }
 .tablon-fino { height: 30px; }
 .tablon > button, .tablon > div { position: relative; padding: 0 10px; }
-.tablon-accion { display: flex; align-items: center; padding-right: 6px; }
+/* El botón extra del tablón (plegar todos los años) va encima, a la
+   derecha, sin ocupar sitio: si ocupaba, la placa se iba del centro al
+   aparecer él (al desplegar Leídos). El tirador se aparta para dejarle hueco. */
+.tablon-accion {
+  position: absolute;
+  right: 6px;
+  top: calc(50% + 2px);
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  color: var(--grabado-tinta);
+  filter: drop-shadow(0 1px 0 var(--grabado-luz));
+}
+.tablon-accion .text-ink-mute { color: inherit; }
+.tablon:has(> .tablon-accion) .tirador { right: 44px; }
 
 /* El portaetiquetas: una tarjeta de cartulina en un marco de latón con dos
    tornillos, como en los ficheros y las librerías de antes. */
