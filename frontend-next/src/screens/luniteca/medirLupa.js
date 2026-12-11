@@ -19,7 +19,9 @@ export function empezarMedida() {
   const m = { t0, fotos: [], marcas: [], alto0: vv?.height }
   actual = m
   const alCambiar = () => marcar(`vv ${Math.round(vv.height)}`)
+  const alMover = () => marcar(`pan ${Math.round(vv.offsetTop)}`)
   vv?.addEventListener('resize', alCambiar)
+  vv?.addEventListener('scroll', alMover)
   let antes = t0
   const paso = t => {
     m.fotos.push(Math.round(t - antes))
@@ -27,6 +29,7 @@ export function empezarMedida() {
     if (t - t0 < 1500) requestAnimationFrame(paso)
     else {
       vv?.removeEventListener('resize', alCambiar)
+      vv?.removeEventListener('scroll', alMover)
       pintar(m)
     }
   }
@@ -54,7 +57,7 @@ function pintar(m) {
   const lentos = m.fotos.filter(f => f > 20).length
   const peor = Math.max(...m.fotos)
   caja.textContent =
-    `${sinTeclado() ? 'SIN teclado' : 'con teclado'} · ${m.fotos.length} fotogramas en 1,5 s · ${lentos} de más de 20 ms · peor ${peor} ms\n` +
+    `${sinTeclado() ? 'SIN teclado' : 'con teclado'}${params().has('sinvars') ? ' · SIN vars' : ''} · ${m.fotos.length} fotogramas en 1,5 s · ${lentos} de más de 20 ms · peor ${peor} ms\n` +
     `${m.marcas.join(' · ')}\n` +
     m.fotos.join(' ')
 }
