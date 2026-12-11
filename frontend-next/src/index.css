@@ -1095,6 +1095,175 @@
   color: rgba(43,29,16,.65);
 }
 
+/* ── PRUEBA, ronda 3: el expositor (la cuadrícula con el estilo Biblioteca).
+   Repisas con un listón de madera delante; las portadas, de frente, apoyan
+   dentro y el listón les tapa el pie. Todo es fondo que se repite cada fila
+   (--alto-fila, medido en expositor.jsx), igual que las baldas de los lomos:
+   ni una sombra por portada. Coordenadas de cada periodo: 0 es lo alto de la
+   portada, H su pie y H + --hueco lo alto de la siguiente. */
+.expositor {
+  --hueco: 30px;
+  --arriba: 16px;
+  --H: var(--alto-fila, 120px);
+  --P: calc(var(--H) + var(--hueco));
+  position: relative;
+  column-gap: 12px;
+  row-gap: var(--hueco);
+  padding: var(--arriba) 14px 16px;
+  background-image:
+    /* La sombra que el listón echa en el fondo, por debajo de él, y la
+       penumbra donde las portadas se juntan con la repisa. */
+    linear-gradient(to bottom,
+      transparent 0,
+      transparent calc(var(--H) - 30px),
+      var(--mueble-sombra-abajo) calc(var(--H) - 6px),
+      var(--mueble-sombra-arriba) calc(var(--H) + 9px),
+      transparent calc(var(--H) + 26px)),
+    /* La luz de cada repisa, desde arriba */
+    radial-gradient(ellipse 75% 70% at 50% 0%, var(--mueble-luz) 0, transparent 100%);
+  background-size: 100% var(--P), 100% var(--P);
+  background-position: 0 var(--arriba), 0 calc(var(--arriba) - 14px);
+  background-repeat: repeat-y;
+}
+/* El listón, por delante de las portadas (sin tapar los toques). La madera
+   va en un fondo entero y una máscara deja solo las franjas de los listones. */
+.expositor::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-image:
+    url('/texturas/veta-horizontal.jpg'),
+    linear-gradient(to bottom,
+      transparent calc(var(--H) - 8px),
+      var(--mueble-canto-luz) calc(var(--H) - 8px) calc(var(--H) - 6px),
+      var(--mueble-canto) calc(var(--H) - 6px) calc(var(--H) + 5px),
+      var(--mueble-canto-oscuro) calc(var(--H) + 5px) calc(var(--H) + 9px),
+      transparent calc(var(--H) + 9px));
+  background-size: 360px 360px, 100% var(--P);
+  background-position: 0 0, 0 var(--arriba);
+  background-repeat: repeat, repeat-y;
+  background-blend-mode: overlay, normal;
+  -webkit-mask-image: linear-gradient(to bottom, transparent calc(var(--H) - 8px), #000 calc(var(--H) - 8px) calc(var(--H) + 9px), transparent calc(var(--H) + 9px));
+          mask-image: linear-gradient(to bottom, transparent calc(var(--H) - 8px), #000 calc(var(--H) - 8px) calc(var(--H) + 9px), transparent calc(var(--H) + 9px));
+  -webkit-mask-size: 100% var(--P);
+          mask-size: 100% var(--P);
+  -webkit-mask-position: 0 var(--arriba);
+          mask-position: 0 var(--arriba);
+  -webkit-mask-repeat: repeat-y;
+          mask-repeat: repeat-y;
+}
+/* La nota y el progreso, por encima del listón si alguna vez llegan a él. */
+.expositor .bg-accent { z-index: 2; }
+
+/* ── PRUEBA, ronda 3: el fichero (la lista con el estilo Biblioteca). Cada
+   libro, una ficha de cartulina: la signatura y el autor arriba, sobre la
+   raya roja; el título a máquina en los renglones azules; la foto de la
+   portada sujeta con un clip, y el agujero de la varilla abajo. */
+.fichero {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 14px 16px 16px;
+  /* Penumbra del cajón: más oscuro arriba, junto al frente. */
+  background: linear-gradient(to bottom, var(--mueble-sombra-arriba), transparent 26px);
+}
+.ficha {
+  --tinta-ficha: #2b2118;
+  --raya-azul: rgba(70, 105, 160, .22);
+  --raya-roja: rgba(176, 48, 40, .6);
+  /* Las estrellas y la barra de progreso, en tinta de ficha también de noche. */
+  --color-accent: #8a2e22;
+  --color-line: rgba(43, 33, 24, .18);
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 7px 12px 15px;
+  text-align: left;
+  color: var(--tinta-ficha);
+  border-radius: 2px;
+  font-family: 'American Typewriter', 'Courier Prime', 'Courier New', Courier, monospace;
+  background:
+    /* el agujero de la varilla, abajo en el centro */
+    radial-gradient(circle at 50% calc(100% - 7px), var(--mueble-canto-oscuro) 0 3.5px, rgba(0,0,0,.25) 4px, transparent 4.5px),
+    /* los renglones, desde debajo de la raya roja */
+    repeating-linear-gradient(to bottom, transparent 0 17px, var(--raya-azul) 17px 18px) 0 26px / 100% calc(100% - 26px) no-repeat,
+    /* papel con algo de fibra y un borde que amarillea */
+    radial-gradient(ellipse 120% 140% at 50% 40%, transparent 60%, rgba(150, 110, 50, .14)),
+    var(--ficha-papel, #f7f0dd);
+  /* Sombra sin difuminar: barata de pintar con cien fichas. */
+  box-shadow: 0 1px 0 rgba(0,0,0,.28), 0 2px 0 rgba(0,0,0,.12);
+}
+:root[data-tema="oscuro"] .ficha { --ficha-papel: #d9ceb4; --raya-azul: rgba(60, 90, 140, .26); }
+.ficha-cabeza {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  height: 19px;
+  border-bottom: 1px solid var(--raya-roja);
+  font-size: 11px;
+  line-height: 19px;
+}
+.ficha-signatura {
+  font-weight: 700;
+  letter-spacing: .08em;
+  color: rgba(43, 33, 24, .7);
+}
+.ficha-autor {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ficha-ano { color: rgba(43, 33, 24, .6); font-variant-numeric: tabular-nums; }
+.ficha-cuerpo {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding-top: 2px;
+}
+.ficha-titulo {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.ficha-nota {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 10.5px;
+  line-height: 18px;
+  color: rgba(43, 33, 24, .7);
+}
+.ficha-estrellas { margin-top: 3px; color: #8a2e22; }
+/* La foto de la portada, sujeta arriba con un clip de alambre. */
+.ficha-foto {
+  position: relative;
+  flex-shrink: 0;
+  width: 34px;
+  margin-top: 4px;
+  transform: rotate(2deg);
+  box-shadow: 0 1px 0 rgba(0,0,0,.25);
+}
+.ficha-foto::after {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: -6px;
+  width: 7px;
+  height: 17px;
+  border: 1.5px solid #9aa0a6;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 .5px rgba(255,255,255,.5);
+}
+
 /* La corona: la cabecera de la Luniteca como el remate del mueble, en un
    nogal más oscuro, con el título en latón y las cifras como etiquetas de
    papel. La barra de herramientas sigue la misma madera y cierra con una

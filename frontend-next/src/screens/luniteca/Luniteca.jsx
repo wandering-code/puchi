@@ -17,6 +17,7 @@ import HojaFiltros from './HojaFiltros'
 import AnadirLibro from './AnadirLibro'
 import Lomos, { ALTO_FILA as ALTO_BALDA } from './Lomos'
 import { EstiloContext, usarEstante, usarEstilo } from './estantes'
+import { Expositor, Fichero } from './expositor'
 import { precargarColores } from './colorPortada'
 import { precargarProporciones } from './proporcionLomo'
 import { generarYSubirLomo } from './generarLomo'
@@ -69,8 +70,9 @@ export default function Luniteca() {
   const [separacionElegida] = usarSeparacion()
   // PRUEBA: con el estilo «Biblioteca» y la estantería, las secciones son
   // compartimentos de un único mueble (FORMA_MUEBLE, en separacion.jsx).
+  // Ronda 3: también con la cuadrícula (expositor) y la lista (fichero).
   const estilo = usarEstilo()
-  const enMueble = estilo === 'biblioteca' && vista === 'lomos'
+  const enMueble = estilo === 'biblioteca'
   const separacion = enMueble ? FORMA_MUEBLE : separacionElegida
   const [secciones] = usarOrdenDeSecciones()
   // La cabecera con panel, si está puesta (prueba, ver panel.jsx).
@@ -1098,7 +1100,16 @@ export const Coleccion = memo(function Coleccion({ entries, vista, onAbrir, fuer
 
   // Vista de estantería: los libros de canto. Es una vista aparte y aislada —
   // si no acaba de convencer se quita ella sola, sin tocar las otras dos.
+  const estante = usarEstante()
   if (vista === 'lomos') return <Lomos entries={entries} onAbrir={onAbrir} fueraId={fueraId} generosDeAutor={generosDeAutor} progreso={progreso} />
+
+  // PRUEBA, estilo «Biblioteca»: la cuadrícula es un expositor con las
+  // portadas de frente y la lista, un fichero de biblioteca (expositor.jsx).
+  if (estante === 'mueble') {
+    return vista === 'list'
+      ? <Fichero entries={entries} onAbrir={onAbrir} fueraId={fueraId} progreso={progreso} />
+      : <Expositor entries={entries} onAbrir={onAbrir} fueraId={fueraId} progreso={progreso} />
+  }
 
   if (vista === 'list') {
     return (
