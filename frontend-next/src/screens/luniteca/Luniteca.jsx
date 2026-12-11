@@ -724,7 +724,11 @@ function trasElTeclado(seguir) {
     hecho = true
     vv.removeEventListener('resize', alCambiar)
     clearTimeout(reloj)
-    trasElTiron(seguir)
+    // PRUEBA (medir la lupa): con ?espera=N, además, N ms fijos después del
+    // teclado, para dar tiempo a que Safari acabe de pintar la madera.
+    const espera = Number(new URLSearchParams(window.location.search).get('espera')) || 0
+    if (espera) setTimeout(() => trasElTiron(seguir), espera)
+    else trasElTiron(seguir)
   }
   const alCambiar = () => { if (alto - vv.height > 100) fin() }
   vv.addEventListener('resize', alCambiar)

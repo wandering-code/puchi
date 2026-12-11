@@ -11,6 +11,13 @@
          aprendido en la Puchi actual (issue #13); no se reabren sin motivo. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="theme-color" content="#f5f0e7" />
+    <!-- La app trae su propio tema oscuro (Ajustes). Esto avisa a las
+         extensiones que oscurecen las webs a la fuerza (Noir, Dark Reader)
+         de que no hace falta: si no, invierten los colores (el papel de las
+         fichas salía negro con letra clara). El color-scheme que manda de
+         verdad lo pone index.css en :root según el tema elegido. -->
+    <meta name="color-scheme" content="light dark" />
+    <meta name="darkreader-lock" />
     <!-- iOS 17.4+ ya respeta el manifest, pero las versiones anteriores solo
          miran estas dos metas para abrir sin barra de navegador. -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
