@@ -116,6 +116,9 @@ export const COLOR_DE_ESTADO = {
 
 // Cuánto separa una sección de la anterior.
 export function huecoEntreSecciones(forma) {
+  // PRUEBA, estilo «Biblioteca»: las secciones son compartimentos del mismo
+  // mueble, una encima de otra, separadas por su tablón (ver FORMA_MUEBLE).
+  if (forma.titulo === 'placa') return ''
   // Escritas enteras: Tailwind solo genera las clases que ve.
   const huecos = conCaja(forma)
     ? { compacta: 'space-y-3', normal: 'space-y-4', amplia: 'space-y-6' }
@@ -130,6 +133,12 @@ export function huecoEntreSecciones(forma) {
 // además encoge la tarjeta cuando se pliega la sección entera (la franja del
 // título baja hasta el borde, ver .titulo-banda en index.css).
 export const MarcoDeSeccion = createContext(null)
+
+// PRUEBA (rama prueba/estanteria-cozy): la forma de las secciones con el
+// estilo «Biblioteca» y la vista de estantería. No es una opción de Ajustes:
+// la pone la Luniteca. El título es un tablón del mueble con un portaetiquetas
+// de latón, y el tablón hace de balda bajo los libros de la sección anterior.
+export const FORMA_MUEBLE = { caja: 'ninguna', titulo: 'placa', pegado: false, densidad: 'normal' }
 
 export function CajaSeccion({ variante: forma, estado = null, children }) {
   const marco = useRef(null)
@@ -162,6 +171,21 @@ export function CajaSeccion({ variante: forma, estado = null, children }) {
 // y no compuestas porque Tailwind solo se queda con las que ve escritas.
 export function TituloSeccion({ variante: forma, label, cuenta, plegada, onAlternar, anidado = false, accion = null, desde = 'top-14', estado = null }) {
   const contenido = <Contenido forma={forma} label={label} cuenta={cuenta} plegada={plegada} hayChevron={!!onAlternar} anidado={anidado} estado={estado} />
+
+  // PRUEBA: el tablón del mueble (ver FORMA_MUEBLE y .tablon en index.css).
+  if (forma.titulo === 'placa') {
+    const ancla = anidado || !estado ? {} : { 'data-seccion': estado, style: { scrollMarginTop: 64 } }
+    const clase = `tablon ${anidado ? 'tablon-fino' : ''} relative flex w-full items-center`
+    const dentro = `flex flex-1 items-center self-stretch ${anidado ? 'justify-start' : 'justify-center'}`
+    return (
+      <div className={clase} {...ancla}>
+        {onAlternar
+          ? <button onClick={onAlternar} className={dentro}>{contenido}</button>
+          : <div className={dentro}>{contenido}</div>}
+        {accion && <span className="tablon-accion">{accion}</span>}
+      </div>
+    )
+  }
 
   // Los títulos que se quedan pegados bajo la barra de herramientas (56px)
   // mientras se recorre su sección. Siempre con fondo propio: si no, los libros
@@ -311,6 +335,22 @@ function Contenido({ forma, label, cuenta, plegada, hayChevron, anidado, estado 
         {hayChevron && (
           <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${anidado ? '' : 'bg-surface/70'}`}>
             <IconChevron className={`h-4 w-4 text-ink-mute transition-transform duration-200 ${plegada ? '' : 'rotate-180'}`} />
+          </span>
+        )}
+      </>
+    )
+  }
+
+  if (forma.titulo === 'placa') {
+    return (
+      <>
+        <span className={`placa ${anidado ? 'placa-pequena' : ''}`}>
+          <span className="placa-texto">{label}</span>
+          <span className="placa-cuenta tabular-nums">{cuenta}</span>
+        </span>
+        {hayChevron && (
+          <span className="tirador" aria-hidden>
+            <IconChevron className={`h-3.5 w-3.5 transition-transform duration-200 ${plegada ? '' : 'rotate-180'}`} />
           </span>
         )}
       </>

@@ -22,7 +22,7 @@ import { precargarProporciones } from './proporcionLomo'
 import { generarYSubirLomo } from './generarLomo'
 import { usarVuelo } from './usarVuelo'
 import { LunaDelPanel, usarPanel } from './panel'
-import { COLOR_DE_ESTADO, CajaSeccion, MarcoDeSeccion, SECCIONES_ESTANTERIA, TituloSeccion, huecoEntreSecciones, usarOrdenDeSecciones, usarSeparacion } from './separacion'
+import { COLOR_DE_ESTADO, CajaSeccion, MarcoDeSeccion, SECCIONES_ESTANTERIA, TituloSeccion, huecoEntreSecciones, usarOrdenDeSecciones, usarSeparacion, FORMA_MUEBLE } from './separacion'
 import { LLEGADA, enCss } from '../../ui/curvas'
 import { useHoja } from './HojaInferior'
 import { useCapa } from '../../platform/capas'
@@ -66,7 +66,12 @@ export default function Luniteca() {
   const [plegadas, setPlegadas] = useState({ want: false, read: false, dropped: true })
   const [anosPlegados, setAnosPlegados] = useState(() => new Set())
   // Cómo se separan las secciones: se está probando cuál gusta (ver separacion.jsx).
-  const [separacion] = usarSeparacion()
+  const [separacionElegida] = usarSeparacion()
+  // PRUEBA: con el estilo «Biblioteca» y la estantería, las secciones son
+  // compartimentos de un único mueble (FORMA_MUEBLE, en separacion.jsx).
+  const estilo = usarEstilo()
+  const enMueble = estilo === 'biblioteca' && vista === 'lomos'
+  const separacion = enMueble ? FORMA_MUEBLE : separacionElegida
   const [secciones] = usarOrdenDeSecciones()
   // La cabecera con panel, si está puesta (prueba, ver panel.jsx).
   // Con `true` desde el primer render: mientras carga se pinta la misma
@@ -314,7 +319,15 @@ export default function Luniteca() {
   // portadas que no se parecía en nada, y al llegar los datos se recolocaba
   // la pantalla entera (medido con capturas, a 440 ms de cada apertura).
   const cargando = shelf === null
-  const estilo = usarEstilo()
+  // PRUEBA: con el estilo «Biblioteca», lo que asoma por arriba al estirar
+  // (el rebote de iOS) es la madera de la corona, no el tinte del panel.
+  useEffect(() => {
+    if (estilo !== 'biblioteca') return
+    const zona = panel.raiz.current?.closest('[data-scroll="pantalla"]')
+    if (!zona) return
+    zona.style.background = 'linear-gradient(to bottom, var(--corona-madera) 50%, var(--color-bg) 50%)'
+    return () => { zona.style.background = '' }
+  }, [estilo, panel.conPanel, panel.raiz])
 
   return (
     // PRUEBA: con el estilo «Biblioteca» (estantes.js) la Luniteca se viste
@@ -323,10 +336,10 @@ export default function Luniteca() {
       <div
         ref={panel.raiz}
         data-estilo={estilo === 'biblioteca' ? 'biblioteca' : undefined}
-        className={estilo === 'biblioteca' && !panel.conPanel ? '-mx-5 min-h-full px-5 py-6' : panel.claseRaiz}
+        className={estilo === 'biblioteca' ? '-mx-5 min-h-full px-5 py-6' : panel.claseRaiz}
       >
-        <header className={panel.claseCabecera}>
-          <LunaDelPanel conPanel={panel.conPanel} />
+        <header className={estilo === 'biblioteca' ? 'corona relative -mx-5 -mt-6 px-5 pb-3 pt-6' : panel.claseCabecera}>
+          {estilo !== 'biblioteca' && <LunaDelPanel conPanel={panel.conPanel} />}
           <h2 className="relative font-display text-[1.75rem] font-bold tracking-[-0.02em]">Luniteca</h2>
           <p className="relative mt-1 text-sm text-ink-dim">
             {cargando
@@ -339,7 +352,7 @@ export default function Luniteca() {
         </header>
 
         <Herramientas
-          panel={panel.barra}
+          panel={estilo === 'biblioteca' ? 'corona-barra' : panel.barra}
           vista={vistaPedida} onVista={cambiarVista}
           query={query} onQuery={setQuery}
           onAbrirHoja={hojaFiltros.abrir}
@@ -366,7 +379,7 @@ export default function Luniteca() {
 
         <ZonaDeVista vista={vista} cambiando={cambiando}>
         {cargando ? (
-          <div className={`mt-5 ${huecoEntreSecciones(separacion)}`}>
+          <div className={`mt-5 ${huecoEntreSecciones(separacion)} ${enMueble ? 'mueble-entero' : ''}`}>
             {secciones.visibles.length > 0 && (
               <SeccionCargando
                 variante={separacion} desde={desdeTitulos} vista={vista}
@@ -377,7 +390,7 @@ export default function Luniteca() {
           </div>
         ) : (
         <div
-          className={`mt-5 ${huecoEntreSecciones(separacion)} ${huboEspera.current ? 'entra' : ''}`}
+          className={`mt-5 ${huecoEntreSecciones(separacion)} ${enMueble ? 'mueble-entero' : ''} ${huboEspera.current ? 'entra' : ''}`}
           style={{ '--entra-desde': 'none', '--entra-dura': '220ms' }}
         >
           {/* En el orden elegido en Ajustes, y sin las que se hayan ocultado. */}
@@ -409,7 +422,7 @@ export default function Luniteca() {
                 )}
               />
               <Plegable abierta={!plegadas.read}>
-                <div className="space-y-5 pt-3">
+                <div className="space-y-5 pt-3" data-hueco-anos>
                   {grupos.readYearGroups.map(({ year, items }) => (
                     <div key={year}>
                       <TituloSeccion
@@ -422,7 +435,7 @@ export default function Luniteca() {
                         onAlternar={() => alternarAno(year)}
                       />
                       <Plegable abierta={!anosPlegados.has(year)}>
-                        <div className="pt-2">
+                        <div className="pt-2" data-hueco-libros>
                           <Coleccion entries={items} vista={vista} onAbrir={abrirLibro} fueraId={fueraId} generosDeAutor={generosDeAutor} />
                         </div>
                       </Plegable>
@@ -540,7 +553,7 @@ export function SeccionCargando({ variante, desde, vista, label = 'Leyendo', est
   return (
     <CajaSeccion variante={variante} estado={estado}>
       <TituloSeccion variante={variante} desde={desde} label={label} cuenta={'\u00a0'} estado={estado} />
-      <div className="mt-3" aria-hidden>
+      <div className="mt-3" aria-hidden data-hueco-libros>
         {forma === 'lomos' ? (
           // Una balda vacía: el mismo alto que una fila de lomos.
           <div style={{ height: ALTO_BALDA }} />
@@ -989,7 +1002,7 @@ const SeccionPlegable = memo(function SeccionPlegable({ variante, desde = 'top-1
     <CajaSeccion variante={variante} estado={estado}>
       <TituloSeccion variante={variante} desde={desde} label={label} cuenta={entries.length} plegada={plegada} onAlternar={onAlternar} estado={estado} />
       <Plegable abierta={!plegada}>
-        <div className="pt-3">
+        <div className="pt-3" data-hueco-libros>
           <Coleccion entries={entries} vista={vista} onAbrir={onAbrir} fueraId={fueraId} generosDeAutor={generosDeAutor} />
         </div>
       </Plegable>
@@ -1008,7 +1021,7 @@ export function LibrosLeyendo({ entries, vista, onAbrir, fueraId = null, generos
   const [comoLaVista] = usarLeyendoComoLaVista()
   if (comoLaVista) {
     return (
-      <div className="mt-3">
+      <div className="mt-3" data-hueco-libros>
         <Coleccion entries={entries} vista={vista} onAbrir={onAbrir} fueraId={fueraId} generosDeAutor={generosDeAutor} conProgreso />
       </div>
     )

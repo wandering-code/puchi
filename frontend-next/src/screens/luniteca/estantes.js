@@ -36,21 +36,16 @@ export function usarEstante() {
 // las filas siguen midiendo lo mismo y los adornos de temporada, que se
 // miden contra ALTO_FILA, no se enteran.
 export const GRUESO = 14     // lo que mide la balda por debajo de los libros
-const LATERAL = 9            // el ancho de cada costado del mueble
-const CORONA = 12            // la tabla de arriba
 
+// Dentro del mueble entero (.mueble-entero en index.css, que pone los
+// costados, el fondo con su veta y el zócalo): aquí solo va lo de cada fila.
+// Sin balda al final: debajo de la última fila va el tablón de la sección
+// siguiente (separacion.jsx, FORMA_MUEBLE) o el zócalo del mueble.
 export function estiloMueble(altoFila) {
   const P = altoFila + GRUESO          // una fila con su balda
   const B = altoFila                   // donde apoyan los libros, dentro de P
   const capas = []
-  const capa = (imagen, tamano = `100% ${P}px`, posicion = `0 ${CORONA}px`, repeticion = 'repeat-y') =>
-    capas.push({ imagen, tamano, posicion, repeticion })
-
-  // Costados: van en el padding (no tapan ningún libro) y en la capa de más
-  // arriba, para que las baldas mueran contra ellos.
-  const costado = lado => `linear-gradient(to ${lado}, var(--mueble-canto-oscuro) 0, var(--mueble-canto) 2px, var(--mueble-canto-luz) 4px, var(--mueble-canto) 7px, var(--mueble-canto-oscuro) 100%)`
-  capa(costado('right'), `${LATERAL}px 100%`, 'left top', 'no-repeat')
-  capa(costado('left'), `${LATERAL}px 100%`, 'right top', 'no-repeat')
+  const capa = imagen => capas.push(imagen.replace(/\s+/g, ' '))
 
   // La balda: el tablero visto un poco desde arriba (más claro, donde
   // apoyan), el filo que coge la luz, el canto de frente y su borde de abajo.
@@ -61,8 +56,8 @@ export function estiloMueble(altoFila) {
     var(--mueble-canto) ${B + 1}px ${B + GRUESO - 3}px,
     var(--mueble-canto-oscuro) ${B + GRUESO - 3}px ${P}px)`)
 
-  // La sombra que la balda de arriba echa sobre el fondo, y la penumbra que
-  // se acumula abajo, donde el fondo se junta con el tablero.
+  // La sombra que la balda (o el tablón) de arriba echa sobre el fondo, y la
+  // penumbra que se acumula abajo, donde el fondo se junta con el tablero.
   capa(`linear-gradient(to bottom,
     var(--mueble-sombra-arriba) 0,
     transparent 22px,
@@ -70,36 +65,15 @@ export function estiloMueble(altoFila) {
     var(--mueble-sombra-abajo) ${B - 4}px,
     transparent ${B - 4}px)`)
 
-  // La sombra de los costados sobre el fondo, a lo largo de todo el mueble.
-  capa(`linear-gradient(to right,
-    transparent ${LATERAL}px,
-    var(--mueble-sombra-lado) ${LATERAL}px,
-    transparent ${LATERAL + 16}px,
-    transparent calc(100% - ${LATERAL + 16}px),
-    var(--mueble-sombra-lado) calc(100% - ${LATERAL}px),
-    transparent calc(100% - ${LATERAL}px))`, '100% 100%', '0 0', 'no-repeat')
-
   // La luz de cada hueco: cálida, desde arriba, más intensa en el centro.
-  capa(`radial-gradient(ellipse 75% 85% at 50% 0%, var(--mueble-luz) 0, transparent 100%)`)
-
-  // El fondo del mueble: madera en penumbra con una veta vertical muy suave.
-  capa(`repeating-linear-gradient(to right,
-    transparent 0 23px,
-    var(--mueble-veta) 23px 24px,
-    transparent 24px 61px,
-    var(--mueble-veta) 61px 63px,
-    transparent 63px 97px)`, '100% 100%', '0 0', 'no-repeat')
+  capa('radial-gradient(ellipse 75% 85% at 50% 0%, var(--mueble-luz) 0, transparent 100%)')
 
   return {
     rowGap: GRUESO,
-    padding: `${CORONA}px ${LATERAL + 4}px ${GRUESO + 4}px`,
-    borderRadius: 6,
-    backgroundColor: 'var(--mueble-fondo)',
-    backgroundImage: capas.map(c => c.imagen.replace(/\s+/g, ' ')).join(', '),
-    backgroundSize: capas.map(c => c.tamano).join(', '),
-    backgroundPosition: capas.map(c => c.posicion).join(', '),
-    backgroundRepeat: capas.map(c => c.repeticion).join(', '),
-    // El mueble entero sobre la pared: una sola sombra por sección.
-    boxShadow: 'var(--mueble-sombra-mueble)',
+    padding: '0 4px',
+    backgroundImage: capas.join(', '),
+    backgroundSize: `100% ${P}px`,
+    backgroundPosition: '0 0',
+    backgroundRepeat: 'repeat-y',
   }
 }

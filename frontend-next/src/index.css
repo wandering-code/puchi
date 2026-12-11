@@ -288,6 +288,15 @@
   --mueble-sombra-abajo:  rgba(20, 10, 4, 0.35);
   --mueble-sombra-lado:   rgba(20, 10, 4, 0.35);
   --mueble-sombra-mueble: 0 10px 24px -12px rgba(60, 35, 15, 0.55), 0 2px 4px rgba(60, 35, 15, 0.18);
+  /* La corona (cabecera de la Luniteca con el estilo Biblioteca): un nogal
+     más oscuro que el del mueble, con el título en latón. */
+  --corona-madera:        #4b3222;
+  --corona-madera-luz:    #5d4030;
+  --corona-moldura:       #8a6443;
+  --laton:                #d8b46a;
+  --laton-claro:          #f3dc9e;
+  --laton-oscuro:         #8c6a2f;
+  --placa-carton:         #f4e8cc;
 
   /* El filo de una portada. Sobre el crema basta con una línea parda: la
      portada se recorta contra el fondo sin parecer que lleve marco. */
@@ -348,6 +357,13 @@
   --mueble-sombra-abajo:  rgba(0, 0, 0, 0.45);
   --mueble-sombra-lado:   rgba(0, 0, 0, 0.45);
   --mueble-sombra-mueble: 0 10px 24px -10px rgba(0, 0, 0, 0.7);
+  --corona-madera:        #23170f;
+  --corona-madera-luz:    #2f2016;
+  --corona-moldura:       #5c4029;
+  --laton:                #cfa760;
+  --laton-claro:          #ead08f;
+  --laton-oscuro:         #7a5b27;
+  --placa-carton:         #e9dbbd;
 
   /* Y el filo de las portadas es claro, no oscuro: sobre este fondo una línea
      parda no separa nada y las portadas oscuras se funden con él. */
@@ -782,6 +798,137 @@
 :root[data-color-dropped="gris"] [data-estilo="biblioteca"] { --color-seccion-dropped: var(--paleta-gris); }
 :root[data-color-dropped="rojo"] [data-estilo="biblioteca"] { --color-seccion-dropped: var(--paleta-rojo); }
 
+
+/* ── PRUEBA: el mueble entero de la Luniteca (estilo «Biblioteca», vista de
+   estantería). Todas las secciones dentro de un único mueble: aquí van los
+   costados, el fondo con su veta y el zócalo; cada fila de libros pone solo
+   su balda, su sombra y su luz (estiloMueble en screens/luniteca/
+   estantes.js), y cada sección, su tablón con la placa (separacion.jsx). */
+.mueble-entero {
+  --lateral: 9px;
+  position: relative;
+  margin-top: 0;
+  padding: 0 var(--lateral) 16px;
+  border-radius: 6px;
+  background-color: var(--mueble-fondo);
+  background-image:
+    /* Costados */
+    linear-gradient(to right, var(--mueble-canto-oscuro) 0, var(--mueble-canto) 2px, var(--mueble-canto-luz) 4px, var(--mueble-canto) 7px, var(--mueble-canto-oscuro) 100%),
+    linear-gradient(to left, var(--mueble-canto-oscuro) 0, var(--mueble-canto) 2px, var(--mueble-canto-luz) 4px, var(--mueble-canto) 7px, var(--mueble-canto-oscuro) 100%),
+    /* Zócalo: la tabla de abajo, de frente */
+    linear-gradient(to bottom, var(--mueble-tablero) 0 3px, var(--mueble-canto-luz) 3px 4px, var(--mueble-canto) 4px 13px, var(--mueble-canto-oscuro) 13px),
+    /* La sombra de los costados sobre el fondo */
+    linear-gradient(to right, var(--mueble-sombra-lado), transparent 16px, transparent calc(100% - 16px), var(--mueble-sombra-lado)),
+    /* La veta del fondo */
+    repeating-linear-gradient(to right, transparent 0 23px, var(--mueble-veta) 23px 24px, transparent 24px 61px, var(--mueble-veta) 61px 63px, transparent 63px 97px);
+  background-size: var(--lateral) 100%, var(--lateral) 100%, 100% 16px, calc(100% - 2 * var(--lateral)) 100%, 100% 100%;
+  background-position: left top, right top, left bottom, var(--lateral) 0, 0 0;
+  background-repeat: no-repeat;
+  box-shadow: var(--mueble-sombra-mueble);
+}
+/* Dentro del mueble nada separa los libros del tablón de arriba ni del de
+   abajo: con un margen, los libros flotarían sobre la balda. */
+.mueble-entero [data-hueco-libros] { margin-top: 0; padding-top: 0; }
+.mueble-entero [data-hueco-anos] { padding-top: 0; }
+.mueble-entero [data-hueco-anos] > * { margin-block: 0; }
+
+/* El tablón de cada sección: canto de madera de frente, con el tablero un
+   poco a la vista arriba (donde apoyan los libros de la sección anterior). */
+.tablon {
+  height: 46px;
+  background:
+    linear-gradient(to right, rgba(0,0,0,.10), transparent 18%, rgba(255,255,255,.05) 55%, rgba(0,0,0,.12)),
+    repeating-linear-gradient(to bottom, transparent 0 7px, rgba(0,0,0,.035) 7px 8px, transparent 8px 13px),
+    linear-gradient(to bottom, var(--mueble-tablero) 0 4px, var(--mueble-canto-luz) 4px 5px, var(--mueble-canto) 5px calc(100% - 3px), var(--mueble-canto-oscuro) calc(100% - 3px));
+}
+.tablon-fino { height: 30px; }
+.tablon > button, .tablon > div { position: relative; padding: 0 10px; }
+.tablon-accion { display: flex; align-items: center; padding-right: 6px; }
+
+/* El portaetiquetas: una tarjeta de cartulina en un marco de latón con dos
+   tornillos, como en los ficheros y las librerías de antes. */
+.placa {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-top: 4px;            /* centrado en el canto, no en el tablero */
+  padding: 3px 17px 2px;
+  border: 2px solid transparent;
+  border-radius: 3px;
+  background:
+    linear-gradient(var(--placa-carton), var(--placa-carton)) padding-box,
+    linear-gradient(135deg, var(--laton-claro), var(--laton) 35%, var(--laton-oscuro) 50%, var(--laton) 65%, var(--laton-claro)) border-box;
+  box-shadow: 0 1px 2px rgba(20,10,4,.45), inset 0 1px 2px rgba(60,35,15,.18);
+  color: #2a1d13;
+}
+.placa::before, .placa::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, var(--laton-claro), var(--laton-oscuro));
+  transform: translateY(-50%);
+}
+.placa::before { left: 4px; }
+.placa::after { right: 4px; }
+.placa-texto { font-family: var(--font-display); font-size: 15px; font-weight: 700; letter-spacing: .01em; }
+.placa-cuenta { font-size: 11px; font-weight: 600; color: #6b5643; }
+.placa-pequena { margin-top: 2px; padding: 1px 14px 0; gap: 5px; }
+.placa-pequena .placa-texto { font-size: 12px; }
+.placa-pequena .placa-cuenta { font-size: 10px; }
+.placa-pequena::before, .placa-pequena::after { width: 4px; height: 4px; }
+
+/* El tirador de latón que pliega la sección. */
+.tirador {
+  position: absolute;
+  right: 10px;
+  top: calc(50% + 2px);
+  display: flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  background: radial-gradient(circle at 38% 32%, var(--laton-claro), var(--laton) 45%, var(--laton-oscuro));
+  box-shadow: 0 2px 3px rgba(20,10,4,.5), inset 0 -1px 1px rgba(0,0,0,.25);
+  color: #3a2614;
+}
+.tablon-fino .tirador { width: 18px; height: 18px; }
+
+/* La corona: la cabecera de la Luniteca como el remate del mueble, en un
+   nogal más oscuro, con el título en latón y las cifras como etiquetas de
+   papel. La barra de herramientas sigue la misma madera y cierra con una
+   moldura. */
+.corona, .corona-barra {
+  background-color: var(--corona-madera);
+  background-image:
+    repeating-linear-gradient(to bottom, transparent 0 9px, rgba(0,0,0,.06) 9px 10px, transparent 10px 17px),
+    linear-gradient(to right, rgba(0,0,0,.12), transparent 25%, rgba(255,255,255,.04) 60%, rgba(0,0,0,.14));
+  color: #efe0c4;
+}
+.corona h2 {
+  color: var(--laton);
+  text-shadow: 0 1px 0 rgba(0,0,0,.55), 0 -1px 0 rgba(255,235,190,.18);
+}
+.corona p { color: #d9c4a0; }
+.corona-barra {
+  box-shadow:
+    inset 0 -4px 0 var(--corona-moldura),
+    inset 0 -5px 0 rgba(255,230,190,.25),
+    0 8px 14px -8px rgba(20,10,4,.6);
+}
+/* Las cifras, como etiquetas de papel con muescas a los lados. */
+.corona [data-pulsa].rounded-full {
+  border-radius: 2px;
+  border-color: rgba(80,50,20,.35);
+  background: var(--placa-carton);
+  color: #6b5643;
+  -webkit-mask: radial-gradient(circle 4px at 0 50%, transparent 97%, #000) left / 51% 100% no-repeat,
+                radial-gradient(circle 4px at 100% 50%, transparent 97%, #000) right / 51% 100% no-repeat;
+          mask: radial-gradient(circle 4px at 0 50%, transparent 97%, #000) left / 51% 100% no-repeat,
+                radial-gradient(circle 4px at 100% 50%, transparent 97%, #000) right / 51% 100% no-repeat;
+}
+.corona [data-pulsa].rounded-full .text-ink { color: #2a1d13; }
 
 /* ── Aspecto: acento, textura y portadas ────────────────────────────────
    Los elige cada uno en Ajustes y van con su cuenta; los pone platform/tema.js
