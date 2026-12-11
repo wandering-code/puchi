@@ -16,6 +16,7 @@ import {
 import HojaFiltros from './HojaFiltros'
 import AnadirLibro from './AnadirLibro'
 import Lomos, { ALTO_FILA as ALTO_BALDA } from './Lomos'
+import { EstiloContext, usarEstilo } from './estantes'
 import { precargarColores } from './colorPortada'
 import { precargarProporciones } from './proporcionLomo'
 import { generarYSubirLomo } from './generarLomo'
@@ -313,199 +314,208 @@ export default function Luniteca() {
   // portadas que no se parecía en nada, y al llegar los datos se recolocaba
   // la pantalla entera (medido con capturas, a 440 ms de cada apertura).
   const cargando = shelf === null
+  const estilo = usarEstilo()
 
   return (
-    <div ref={panel.raiz} className={panel.claseRaiz}>
-      <header className={panel.claseCabecera}>
-        <LunaDelPanel conPanel={panel.conPanel} />
-        <h2 className="relative font-display text-[1.75rem] font-bold tracking-[-0.02em]">Luniteca</h2>
-        <p className="relative mt-1 text-sm text-ink-dim">
-          {cargando
-            ? '\u00a0'
-            : grupos.vacia
-              ? 'Tu estantería está vacía'
-              : `${shelf.length} ${shelf.length === 1 ? 'libro' : 'libros'} en tu estantería`}
-        </p>
-        {cargando ? <CifrasCargando /> : !grupos.vacia && <Cifras shelf={shelf} onIr={irASeccion} ocultas={secciones.ocultas} />}
-      </header>
-
-      <Herramientas
-        panel={panel.barra}
-        vista={vistaPedida} onVista={cambiarVista}
-        query={query} onQuery={setQuery}
-        onAbrirHoja={hojaFiltros.abrir}
-        onAnadir={hojaAnadir.abrir}
-        ordenActivo={!!sort.field}
-        filtrosActivos={grupos.filtrosActivos}
-      />
-
-      {error && <p className="mt-4 text-sm text-danger">{error}</p>}
-
-      {!cargando && grupos.vacia && !error && (
-        <Aviso
-          titulo="Todavía no hay nada aquí"
-          texto="Toca el + de arriba para buscar un libro y añadirlo. También aparecen aquí los que añadas desde la Puchi actual."
-        />
-      )}
-
-      {!cargando && grupos.ningunoVisible && (
-        <Aviso
-          titulo="Ningún libro coincide"
-          texto="Prueba a quitar algún filtro o a cambiar la búsqueda."
-        />
-      )}
-
-      <ZonaDeVista vista={vista} cambiando={cambiando}>
-      {cargando ? (
-        <div className={`mt-5 ${huecoEntreSecciones(separacion)}`}>
-          {secciones.visibles.length > 0 && (
-            <SeccionCargando
-              variante={separacion} desde={desdeTitulos} vista={vista}
-              estado={secciones.visibles[0]}
-              label={SECCIONES_ESTANTERIA.find(x => x.id === secciones.visibles[0]).nombre}
-            />
-          )}
-        </div>
-      ) : (
+    // PRUEBA: con el estilo «Biblioteca» (estantes.js) la Luniteca se viste
+    // entera con sus colores, su letra y su fondo; el resto de la app no.
+    <EstiloContext.Provider value={estilo}>
       <div
-        className={`mt-5 ${huecoEntreSecciones(separacion)} ${huboEspera.current ? 'entra' : ''}`}
-        style={{ '--entra-desde': 'none', '--entra-dura': '220ms' }}
+        ref={panel.raiz}
+        data-estilo={estilo === 'biblioteca' ? 'biblioteca' : undefined}
+        className={estilo === 'biblioteca' && !panel.conPanel ? '-mx-5 min-h-full px-5 py-6' : panel.claseRaiz}
       >
-        {/* En el orden elegido en Ajustes, y sin las que se hayan ocultado. */}
-        {secciones.visibles.map(id => <Fragment key={id}>{{
-        reading: grupos.reading.length > 0 && (
-          <CajaSeccion variante={separacion} estado="reading">
-            <TituloSeccion variante={separacion} desde={desdeTitulos} label="Leyendo" cuenta={grupos.reading.length} estado="reading" />
-            <LibrosLeyendo entries={grupos.reading} vista={vista} onAbrir={abrirLibro} fueraId={fueraId} generosDeAutor={generosDeAutor} />
-          </CajaSeccion>
-        ),
+        <header className={panel.claseCabecera}>
+          <LunaDelPanel conPanel={panel.conPanel} />
+          <h2 className="relative font-display text-[1.75rem] font-bold tracking-[-0.02em]">Luniteca</h2>
+          <p className="relative mt-1 text-sm text-ink-dim">
+            {cargando
+              ? '\u00a0'
+              : grupos.vacia
+                ? 'Tu estantería está vacía'
+                : `${shelf.length} ${shelf.length === 1 ? 'libro' : 'libros'} en tu estantería`}
+          </p>
+          {cargando ? <CifrasCargando /> : !grupos.vacia && <Cifras shelf={shelf} onIr={irASeccion} ocultas={secciones.ocultas} />}
+        </header>
 
-        read: grupos.readYearGroups.length > 0 && (
-          <CajaSeccion variante={separacion} estado="read">
-            <TituloSeccion
-              variante={separacion}
-              desde={desdeTitulos}
-              label="Leídos"
-              estado="read"
-              cuenta={grupos.readYearGroups.reduce((n, g) => n + g.items.length, 0)}
-              plegada={plegadas.read}
-              onAlternar={alternarRead}
-              // Solo tiene sentido con la sección abierta y con más de un año:
-              // con uno, su propio chevron ya hace lo mismo.
-              accion={!plegadas.read && grupos.years.length > 1 && (
-                <BotonPlegarAnos
-                  todosPlegados={grupos.years.every(y => anosPlegados.has(y))}
-                  onAlternar={() => alternarTodosLosAnos(grupos.years)}
-                />
-              )}
-            />
-            <Plegable abierta={!plegadas.read}>
-              <div className="space-y-5 pt-3">
-                {grupos.readYearGroups.map(({ year, items }) => (
-                  <div key={year}>
-                    <TituloSeccion
-                      variante={separacion}
-                      anidado
-                      estado="read"
-                      label={year === 'sin-fecha' ? 'Sin fecha' : year}
-                      cuenta={items.length}
-                      plegada={anosPlegados.has(year)}
-                      onAlternar={() => alternarAno(year)}
-                    />
-                    <Plegable abierta={!anosPlegados.has(year)}>
-                      <div className="pt-2">
-                        <Coleccion entries={items} vista={vista} onAbrir={abrirLibro} fueraId={fueraId} generosDeAutor={generosDeAutor} />
-                      </div>
-                    </Plegable>
-                  </div>
-                ))}
-              </div>
-            </Plegable>
-          </CajaSeccion>
-        ),
-
-        want: (
-        <SeccionPlegable
-          variante={separacion}
-          desde={desdeTitulos}
-          label="Por leer" entries={grupos.want} vista={vista} estado="want"
-          plegada={plegadas.want}
-          onAlternar={alternarWant}
-          onAbrir={abrirLibro}
-          fueraId={fueraId}
-          generosDeAutor={generosDeAutor}
+        <Herramientas
+          panel={panel.barra}
+          vista={vistaPedida} onVista={cambiarVista}
+          query={query} onQuery={setQuery}
+          onAbrirHoja={hojaFiltros.abrir}
+          onAnadir={hojaAnadir.abrir}
+          ordenActivo={!!sort.field}
+          filtrosActivos={grupos.filtrosActivos}
         />
-        ),
 
-        dropped: (
-        <SeccionPlegable
-          variante={separacion}
-          desde={desdeTitulos}
-          label="Dropeados" entries={grupos.dropped} vista={vista} estado="dropped"
-          plegada={plegadas.dropped}
-          onAlternar={alternarDropped}
-          onAbrir={abrirLibro}
-          fueraId={fueraId}
-          generosDeAutor={generosDeAutor}
-        />
-        ),
-        }[id]}</Fragment>)}
-      </div>
-      )}
-      </ZonaDeVista>
+        {error && <p className="mt-4 text-sm text-danger">{error}</p>}
 
-      {/* La estantería va con él: los modos que traen muchos libros de golpe
-          (escáner e importación) la necesitan para avisar de lo que ya tienes
-          antes de duplicarlo, y para ofrecer tus géneros y carpetas al
-          corregir. Lo que entra así no llega de uno en uno, así que se recarga
-          entera en vez de ir añadiendo entradas. */}
-      <AnimatePresence>
-        {hojaAnadir.abierta && (
-          <AnadirLibro
-            onCerrar={hojaAnadir.cerrar}
-            onAnadido={libroAnadido}
-            onImportado={cargar}
-            estanteria={shelf ?? []}
+        {!cargando && grupos.vacia && !error && (
+          <Aviso
+            titulo="Todavía no hay nada aquí"
+            texto="Toca el + de arriba para buscar un libro y añadirlo. También aparecen aquí los que añadas desde la Puchi actual."
           />
         )}
-      </AnimatePresence>
 
-      <HojaFiltros
-        abierta={hojaFiltros.abierta}
-        onCerrar={hojaFiltros.cerrar}
-        sort={sort} onSort={setSort}
-        filters={filters} onFilters={setFilters}
-        opciones={opciones}
-        visibles={grupos.visible.length}
-        conAudio={conAudio && shelf ? shelf.filter(e => conAudio.has(e.book?.id)).length : null}
-      />
+        {!cargando && grupos.ningunoVisible && (
+          <Aviso
+            titulo="Ningún libro coincide"
+            texto="Prueba a quitar algún filtro o a cambiar la búsqueda."
+          />
+        )}
 
-      {/* La ficha no se desmonta al cerrarla, se queda con el último libro y
-          se aparta: volver a abrir otra ya no tiene que levantar el armazón,
-          que es lo que costaba un frame en cada toque (ver PantallaInferior). */}
-      {enFicha && (
-        <BookDetail
-          entry={enFicha}
-          abierta={!!abierto}
-          carpetas={opciones.carpetas}
-          generos={opciones.generos}
-          onGuardarLibro={(borrador) => guardarLibro(enFicha, borrador)}
-          onSubirPortada={(fichero) => subirPortada(enFicha.book.id, fichero)}
-          onSubirLomo={(blob) => subirLomo(enFicha.book.id, blob)}
-          onEliminar={() => eliminarEntrada(enFicha.id)}
-          onCerrar={cerrarFicha}
-          onActualizar={patch => actualizarEntrada(enFicha.id, patch)}
-          vuelo={vuelo}
-          onLibroAnadido={libroAnadido}
-          onAbrirLibro={(bookId) => {
-            const entrada = shelf?.find(e => e.book?.id === bookId)
-            if (entrada) cambiarSinVuelo(entrada)
-          }}
+        <ZonaDeVista vista={vista} cambiando={cambiando}>
+        {cargando ? (
+          <div className={`mt-5 ${huecoEntreSecciones(separacion)}`}>
+            {secciones.visibles.length > 0 && (
+              <SeccionCargando
+                variante={separacion} desde={desdeTitulos} vista={vista}
+                estado={secciones.visibles[0]}
+                label={SECCIONES_ESTANTERIA.find(x => x.id === secciones.visibles[0]).nombre}
+              />
+            )}
+          </div>
+        ) : (
+        <div
+          className={`mt-5 ${huecoEntreSecciones(separacion)} ${huboEspera.current ? 'entra' : ''}`}
+          style={{ '--entra-desde': 'none', '--entra-dura': '220ms' }}
+        >
+          {/* En el orden elegido en Ajustes, y sin las que se hayan ocultado. */}
+          {secciones.visibles.map(id => <Fragment key={id}>{{
+          reading: grupos.reading.length > 0 && (
+            <CajaSeccion variante={separacion} estado="reading">
+              <TituloSeccion variante={separacion} desde={desdeTitulos} label="Leyendo" cuenta={grupos.reading.length} estado="reading" />
+              <LibrosLeyendo entries={grupos.reading} vista={vista} onAbrir={abrirLibro} fueraId={fueraId} generosDeAutor={generosDeAutor} />
+            </CajaSeccion>
+          ),
+
+          read: grupos.readYearGroups.length > 0 && (
+            <CajaSeccion variante={separacion} estado="read">
+              <TituloSeccion
+                variante={separacion}
+                desde={desdeTitulos}
+                label="Leídos"
+                estado="read"
+                cuenta={grupos.readYearGroups.reduce((n, g) => n + g.items.length, 0)}
+                plegada={plegadas.read}
+                onAlternar={alternarRead}
+                // Solo tiene sentido con la sección abierta y con más de un año:
+                // con uno, su propio chevron ya hace lo mismo.
+                accion={!plegadas.read && grupos.years.length > 1 && (
+                  <BotonPlegarAnos
+                    todosPlegados={grupos.years.every(y => anosPlegados.has(y))}
+                    onAlternar={() => alternarTodosLosAnos(grupos.years)}
+                  />
+                )}
+              />
+              <Plegable abierta={!plegadas.read}>
+                <div className="space-y-5 pt-3">
+                  {grupos.readYearGroups.map(({ year, items }) => (
+                    <div key={year}>
+                      <TituloSeccion
+                        variante={separacion}
+                        anidado
+                        estado="read"
+                        label={year === 'sin-fecha' ? 'Sin fecha' : year}
+                        cuenta={items.length}
+                        plegada={anosPlegados.has(year)}
+                        onAlternar={() => alternarAno(year)}
+                      />
+                      <Plegable abierta={!anosPlegados.has(year)}>
+                        <div className="pt-2">
+                          <Coleccion entries={items} vista={vista} onAbrir={abrirLibro} fueraId={fueraId} generosDeAutor={generosDeAutor} />
+                        </div>
+                      </Plegable>
+                    </div>
+                  ))}
+                </div>
+              </Plegable>
+            </CajaSeccion>
+          ),
+
+          want: (
+          <SeccionPlegable
+            variante={separacion}
+            desde={desdeTitulos}
+            label="Por leer" entries={grupos.want} vista={vista} estado="want"
+            plegada={plegadas.want}
+            onAlternar={alternarWant}
+            onAbrir={abrirLibro}
+            fueraId={fueraId}
+            generosDeAutor={generosDeAutor}
+          />
+          ),
+
+          dropped: (
+          <SeccionPlegable
+            variante={separacion}
+            desde={desdeTitulos}
+            label="Dropeados" entries={grupos.dropped} vista={vista} estado="dropped"
+            plegada={plegadas.dropped}
+            onAlternar={alternarDropped}
+            onAbrir={abrirLibro}
+            fueraId={fueraId}
+            generosDeAutor={generosDeAutor}
+          />
+          ),
+          }[id]}</Fragment>)}
+        </div>
+        )}
+        </ZonaDeVista>
+
+        {/* La estantería va con él: los modos que traen muchos libros de golpe
+            (escáner e importación) la necesitan para avisar de lo que ya tienes
+            antes de duplicarlo, y para ofrecer tus géneros y carpetas al
+            corregir. Lo que entra así no llega de uno en uno, así que se recarga
+            entera en vez de ir añadiendo entradas. */}
+        <AnimatePresence>
+          {hojaAnadir.abierta && (
+            <AnadirLibro
+              onCerrar={hojaAnadir.cerrar}
+              onAnadido={libroAnadido}
+              onImportado={cargar}
+              estanteria={shelf ?? []}
+            />
+          )}
+        </AnimatePresence>
+
+        <HojaFiltros
+          abierta={hojaFiltros.abierta}
+          onCerrar={hojaFiltros.cerrar}
+          sort={sort} onSort={setSort}
+          filters={filters} onFilters={setFilters}
+          opciones={opciones}
+          visibles={grupos.visible.length}
+          conAudio={conAudio && shelf ? shelf.filter(e => conAudio.has(e.book?.id)).length : null}
         />
-      )}
 
-      {enVuelo}
-    </div>
+        {/* La ficha no se desmonta al cerrarla, se queda con el último libro y
+            se aparta: volver a abrir otra ya no tiene que levantar el armazón,
+            que es lo que costaba un frame en cada toque (ver PantallaInferior). */}
+        {enFicha && (
+          <BookDetail
+            entry={enFicha}
+            abierta={!!abierto}
+            carpetas={opciones.carpetas}
+            generos={opciones.generos}
+            onGuardarLibro={(borrador) => guardarLibro(enFicha, borrador)}
+            onSubirPortada={(fichero) => subirPortada(enFicha.book.id, fichero)}
+            onSubirLomo={(blob) => subirLomo(enFicha.book.id, blob)}
+            onEliminar={() => eliminarEntrada(enFicha.id)}
+            onCerrar={cerrarFicha}
+            onActualizar={patch => actualizarEntrada(enFicha.id, patch)}
+            vuelo={vuelo}
+            onLibroAnadido={libroAnadido}
+            onAbrirLibro={(bookId) => {
+              const entrada = shelf?.find(e => e.book?.id === bookId)
+              if (entrada) cambiarSinVuelo(entrada)
+            }}
+          />
+        )}
+
+        {enVuelo}
+      </div>
+    </EstiloContext.Provider>
   )
 }
 

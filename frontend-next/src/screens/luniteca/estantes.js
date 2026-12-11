@@ -1,35 +1,22 @@
-import { useEffect, useState } from 'react'
+import { createContext, useContext } from 'react'
+import { usarPreferencia } from '../../platform/preferencias'
 
-// PRUEBA (rama prueba/estanteria-cozy): estéticas distintas para la balda de
-// la vista de estantería. Todo lo que cambia está aquí y en las variables
-// --mueble-* de index.css; si no convence, se borra este archivo y Lomos.jsx
-// vuelve a su degradado de siempre.
-//
-// Qué estética se ve: ?estante=actual|mueble en la URL (se queda guardada en
-// este navegador) o, sin nada, la de por defecto de la prueba.
-export const ESTANTES = ['actual', 'mueble']
-const CLAVE = 'puchi_prueba_estante'
-const POR_DEFECTO = 'mueble'
-
-function leer() {
-  try {
-    const q = new URLSearchParams(location.search).get('estante')
-    if (ESTANTES.includes(q)) localStorage.setItem(CLAVE, q)
-    const g = localStorage.getItem(CLAVE)
-    return ESTANTES.includes(g) ? g : POR_DEFECTO
-  } catch { return POR_DEFECTO }
+// PRUEBA (rama prueba/estanteria-cozy): la estantería como mueble de madera.
+// Va con el estilo «Biblioteca» (preferencia `estilo`, en Ajustes); con el de
+// siempre, Lomos.jsx sigue con su degradado. Si no convence, se borra este
+// archivo, las --mueble-* y el bloque [data-estilo] de index.css, y el
+// selector de Ajustes.
+export function usarEstilo() {
+  const [estilo] = usarPreferencia('estilo', 'puchi')
+  return estilo === 'biblioteca' ? 'biblioteca' : 'puchi'
 }
 
-const oyentes = new Set()
-export function ponerEstante(e) {
-  try { localStorage.setItem(CLAVE, e) } catch { /* sin localStorage, solo esta sesión */ }
-  oyentes.forEach(f => f(e))
-}
+// Dónde se ha puesto el estilo: la Luniteca lo da a lo que lleva dentro. El
+// club y las demás estanterías no lo tienen, así que siguen como siempre.
+export const EstiloContext = createContext('puchi')
 
 export function usarEstante() {
-  const [e, setE] = useState(leer)
-  useEffect(() => { oyentes.add(setE); return () => oyentes.delete(setE) }, [])
-  return e
+  return useContext(EstiloContext) === 'biblioteca' ? 'mueble' : 'actual'
 }
 
 // ── El mueble ────────────────────────────────────────────────────────────

@@ -658,6 +658,131 @@
 }
 
 
+/* ── PRUEBA: estilo «Biblioteca» (rama prueba/estanteria-cozy) ────────────
+   A juego con la estantería de madera (screens/luniteca/estantes.js): papel
+   viejo, tinta parda, cuero y latón; de noche, la misma sala con la lámpara
+   encendida. De momento SOLO en la Luniteca: lo lleva su raíz como
+   data-estilo, y como las variables se heredan, todo lo de dentro se viste
+   (y gana al evento de temporada, que va en :root). Para toda la app bastaría
+   con poner estos bloques en :root.
+   Lo que se pinta en un portal (la ficha, las hojas) sale del contenedor y
+   sigue con los colores de siempre. */
+[data-estilo="biblioteca"] {
+  background-color: var(--color-bg);
+  background-image: var(--textura-papel);
+  color: var(--color-ink);
+  --color-bg:        #ebe0cc;   /* papel viejo, un punto más hondo que el crema */
+  --color-surface:   #f6eedf;
+  --color-surface-2: #dccbad;
+  --color-line:      #c9b48f;
+  --color-ink:       #2a1d13;
+  --color-ink-dim:   #6b5643;
+  --color-ink-mute:  #7f6b55;
+  --color-accent:    #7c2d25;   /* cuero granate, el de los lomos viejos */
+  --color-accent-soft: rgba(124,45,37,0.11);
+  --color-accent-line: rgba(124,45,37,0.34);
+  --color-on-accent: #f8efe0;
+  --color-accent-2:  #3c5a3e;   /* verde de lámpara de biblioteca */
+  --color-read:      #3c5a3e;
+  --color-want:      #94826a;
+  --color-danger:    #9b3a26;
+  --color-sombra: 55 32 14;
+  --color-velo: rgba(42,29,19,0.32);
+  /* Títulos con gracias, como los de un libro; el texto sigue en Inter. */
+  --font-display: 'Libre Baskerville', Georgia, 'Times New Roman', serif;
+  /* Esquinas de mueble y de papel, no de burbuja. */
+  --radius-xl2: 0.7rem;
+  --radius-xl3: 0.95rem;
+  /* Más grano: papel que se nota al tacto. */
+  --textura-papel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E");
+  --filo-portada: rgba(55, 32, 14, 0.25);
+  --tinte-libro: 11%;
+  --tinte-libro-borde: 30%;
+}
+:root[data-tema="oscuro"] [data-estilo="biblioteca"] {
+  --color-bg:        #140e09;
+  --color-surface:   #211710;
+  --color-surface-2: #31241a;
+  --color-line:      #4a3826;
+  --color-ink:       #f1e5cf;
+  --color-ink-dim:   #c1aa8a;
+  --color-ink-mute:  #93806a;
+  --color-accent:    #d6a35c;   /* latón a la luz de la lámpara */
+  --color-accent-soft: rgba(214,163,92,0.15);
+  --color-accent-line: rgba(214,163,92,0.42);
+  --color-on-accent: #1d130b;
+  --color-accent-2:  #8fb58e;
+  --color-read:      #8fb58e;
+  --color-want:      #93806a;
+  --color-danger:    #e0845f;
+  --color-sombra: 0 0 0;
+  --color-velo: rgba(0,0,0,0.6);
+  --textura-papel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)' fill='%23ffffff' opacity='0.045'/%3E%3C/svg%3E");
+  --filo-portada: rgba(255, 230, 190, 0.14);
+  --tinte-libro: 16%;
+  --tinte-libro-borde: 34%;
+}
+/* La paleta de colores de sección también se templa: nada de tonos vivos
+   junto a la madera. */
+[data-estilo="biblioteca"] {
+  --paleta-verde: #3c5a3e; --paleta-gris: #94826a; --paleta-rojo: #9b3a26;
+}
+:root[data-tema="oscuro"] [data-estilo="biblioteca"] {
+  --paleta-verde: #8fb58e; --paleta-gris: #93806a; --paleta-rojo: #e0845f;
+}
+/* Las variables que en :root se calculan a partir de otras llegan aquí YA
+   calculadas con los colores de fuera: se vuelven a declarar para que tiren
+   de los de dentro, con la elección de color de cada sección (data-color-*
+   en <html>) igual que allí. */
+[data-estilo="biblioteca"] {
+  --paleta-acento: var(--color-accent);
+  --color-seccion-reading: var(--color-accent);
+  --color-seccion-read: var(--color-read);
+  --color-seccion-want: var(--color-want);
+  --color-seccion-dropped: var(--color-danger);
+}
+:root[data-color-reading="acento"] [data-estilo="biblioteca"] { --color-seccion-reading: var(--paleta-acento); }
+:root[data-color-reading="terracota"] [data-estilo="biblioteca"] { --color-seccion-reading: var(--paleta-terracota); }
+:root[data-color-reading="ocre"] [data-estilo="biblioteca"] { --color-seccion-reading: var(--paleta-ocre); }
+:root[data-color-reading="rosa"] [data-estilo="biblioteca"] { --color-seccion-reading: var(--paleta-rosa); }
+:root[data-color-reading="ciruela"] [data-estilo="biblioteca"] { --color-seccion-reading: var(--paleta-ciruela); }
+:root[data-color-reading="azul"] [data-estilo="biblioteca"] { --color-seccion-reading: var(--paleta-azul); }
+:root[data-color-reading="pino"] [data-estilo="biblioteca"] { --color-seccion-reading: var(--paleta-pino); }
+:root[data-color-reading="verde"] [data-estilo="biblioteca"] { --color-seccion-reading: var(--paleta-verde); }
+:root[data-color-reading="gris"] [data-estilo="biblioteca"] { --color-seccion-reading: var(--paleta-gris); }
+:root[data-color-reading="rojo"] [data-estilo="biblioteca"] { --color-seccion-reading: var(--paleta-rojo); }
+:root[data-color-read="acento"] [data-estilo="biblioteca"] { --color-seccion-read: var(--paleta-acento); }
+:root[data-color-read="terracota"] [data-estilo="biblioteca"] { --color-seccion-read: var(--paleta-terracota); }
+:root[data-color-read="ocre"] [data-estilo="biblioteca"] { --color-seccion-read: var(--paleta-ocre); }
+:root[data-color-read="rosa"] [data-estilo="biblioteca"] { --color-seccion-read: var(--paleta-rosa); }
+:root[data-color-read="ciruela"] [data-estilo="biblioteca"] { --color-seccion-read: var(--paleta-ciruela); }
+:root[data-color-read="azul"] [data-estilo="biblioteca"] { --color-seccion-read: var(--paleta-azul); }
+:root[data-color-read="pino"] [data-estilo="biblioteca"] { --color-seccion-read: var(--paleta-pino); }
+:root[data-color-read="verde"] [data-estilo="biblioteca"] { --color-seccion-read: var(--paleta-verde); }
+:root[data-color-read="gris"] [data-estilo="biblioteca"] { --color-seccion-read: var(--paleta-gris); }
+:root[data-color-read="rojo"] [data-estilo="biblioteca"] { --color-seccion-read: var(--paleta-rojo); }
+:root[data-color-want="acento"] [data-estilo="biblioteca"] { --color-seccion-want: var(--paleta-acento); }
+:root[data-color-want="terracota"] [data-estilo="biblioteca"] { --color-seccion-want: var(--paleta-terracota); }
+:root[data-color-want="ocre"] [data-estilo="biblioteca"] { --color-seccion-want: var(--paleta-ocre); }
+:root[data-color-want="rosa"] [data-estilo="biblioteca"] { --color-seccion-want: var(--paleta-rosa); }
+:root[data-color-want="ciruela"] [data-estilo="biblioteca"] { --color-seccion-want: var(--paleta-ciruela); }
+:root[data-color-want="azul"] [data-estilo="biblioteca"] { --color-seccion-want: var(--paleta-azul); }
+:root[data-color-want="pino"] [data-estilo="biblioteca"] { --color-seccion-want: var(--paleta-pino); }
+:root[data-color-want="verde"] [data-estilo="biblioteca"] { --color-seccion-want: var(--paleta-verde); }
+:root[data-color-want="gris"] [data-estilo="biblioteca"] { --color-seccion-want: var(--paleta-gris); }
+:root[data-color-want="rojo"] [data-estilo="biblioteca"] { --color-seccion-want: var(--paleta-rojo); }
+:root[data-color-dropped="acento"] [data-estilo="biblioteca"] { --color-seccion-dropped: var(--paleta-acento); }
+:root[data-color-dropped="terracota"] [data-estilo="biblioteca"] { --color-seccion-dropped: var(--paleta-terracota); }
+:root[data-color-dropped="ocre"] [data-estilo="biblioteca"] { --color-seccion-dropped: var(--paleta-ocre); }
+:root[data-color-dropped="rosa"] [data-estilo="biblioteca"] { --color-seccion-dropped: var(--paleta-rosa); }
+:root[data-color-dropped="ciruela"] [data-estilo="biblioteca"] { --color-seccion-dropped: var(--paleta-ciruela); }
+:root[data-color-dropped="azul"] [data-estilo="biblioteca"] { --color-seccion-dropped: var(--paleta-azul); }
+:root[data-color-dropped="pino"] [data-estilo="biblioteca"] { --color-seccion-dropped: var(--paleta-pino); }
+:root[data-color-dropped="verde"] [data-estilo="biblioteca"] { --color-seccion-dropped: var(--paleta-verde); }
+:root[data-color-dropped="gris"] [data-estilo="biblioteca"] { --color-seccion-dropped: var(--paleta-gris); }
+:root[data-color-dropped="rojo"] [data-estilo="biblioteca"] { --color-seccion-dropped: var(--paleta-rojo); }
+
+
 /* ── Aspecto: acento, textura y portadas ────────────────────────────────
    Los elige cada uno en Ajustes y van con su cuenta; los pone platform/tema.js
    (aplicarAspecto) en <html>, antes del primer pintado. Al final del archivo a

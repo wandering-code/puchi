@@ -49,6 +49,7 @@ export default function Ajustes() {
         <Vistazo />
         <Apartado titulo="Aspecto">
           <Tarjeta>
+            <Estilo />
             <Tema />
             <Acento />
             <div className="px-4 py-3">
@@ -227,6 +228,25 @@ function Acento() {
         })}
       </div>
     </div>
+  )
+}
+
+// PRUEBA (rama prueba/estanteria-cozy): el estilo «Biblioteca». De momento
+// solo viste la Luniteca (ver [data-estilo] en index.css y estantes.js).
+function Estilo() {
+  const [estilo, poner] = usarPreferencia('estilo', 'puchi')
+  return (
+    <Segmentado
+      etiqueta="Estilo"
+      nota="Biblioteca: madera, papel viejo y cuero, con la estantería como un mueble. De momento, solo en la Luniteca."
+      grupo="ajustes-estilo"
+      opciones={[
+        { id: 'puchi', nombre: 'Puchi' },
+        { id: 'biblioteca', nombre: 'Biblioteca' },
+      ]}
+      elegida={estilo}
+      onElegir={id => poner(id)}
+    />
   )
 }
 
