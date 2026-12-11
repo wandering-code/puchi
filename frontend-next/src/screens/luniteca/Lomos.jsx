@@ -691,7 +691,7 @@ export default function Lomos({ entries, onAbrir, fueraId = null, generosDeAutor
     return imagenYaLista(e.book?.spine_url)
       && (foto || !e.book?.cover_url || colorConocido(e.book.cover_url) !== undefined)
       && (foto || fuenteLista(tipografiaDe(e, generosDeAutor?.get(claveAutor(e.book?.author)) || null)))
-      && (!foto || !e.book?.spine_url || proporcionConocida(e.book.spine_url) != null)
+      && (!foto || !e.book?.spine_url || proporcionConocida(e.book.spine_url) != null || imagenRota(e.book.spine_url))
   })
   const [arrancada, setArrancada] = useState(primerosListos)
   useEffect(() => {
@@ -894,7 +894,14 @@ const Lomo = memo(function Lomo({ entry, onAbrir, volando = false, sinPrisa = fa
   // SUBIDO A MANO (spine_custom) es una foto de verdad, así que tampoco lleva
   // el título encima — uno generado sí, porque ese texto nunca se metió en
   // la imagen (ver generarLomo.js).
-  const tieneLomoPropio = !!libro.spine_url
+  //
+  // Si su imagen no se puede cargar (un lomo elegido cuyo archivo ya no está
+  // en el servidor: pasó con dos fotos de lomo, que devolvían 404), se dibuja
+  // en vivo como uno sin lomo propio. Antes se quedaba en un bloque liso del
+  // color de reserva, sin título ni nada.
+  const hayImagen = !!libro.spine_url
+  const imagenLista = usarImagenLista(conContenido && hayImagen ? libro.spine_url : null)
+  const tieneLomoPropio = hayImagen && !imagenRota(libro.spine_url)
   const esFoto = tieneLomoPropio && libro.spine_custom
   const anchoEfectivo = usarAnchoLomo(libro.spine_url, ancho, alto, esFoto, conContenido)
   // El color de la portada llega después (hay que cargarla y leerla), así que
@@ -930,7 +937,6 @@ const Lomo = memo(function Lomo({ entry, onAbrir, volando = false, sinPrisa = fa
   // color del papel, y aparece de una vez. Antes se veía llegar por partes:
   // el color de reserva (aquel verde), luego la imagen de arriba abajo y el
   // título cambiando de tinta.
-  const imagenLista = usarImagenLista(conContenido && tieneLomoPropio ? libro.spine_url : null)
   // Una foto de verdad, además, con su forma ya sabida: si no, el lomo
   // aparecía con el ancho de reserva y se estrechaba o ensanchaba después.
   const formaLista = !esFoto || proporcionConocida(libro.spine_url) != null || imagenRota(libro.spine_url)

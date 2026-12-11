@@ -329,10 +329,18 @@ export default function Luniteca() {
     if (estilo !== 'biblioteca') return
     const zona = panel.raiz.current?.closest('[data-scroll="pantalla"]')
     if (!zona) return
-    zona.style.background = enMueble
-      ? 'var(--corona-madera)'
-      : 'linear-gradient(to bottom, var(--corona-madera) 50%, var(--color-bg) 50%)'
-    return () => { zona.style.background = '' }
+    // Con su veta, no solo su color: estirando, en el iPhone se veía un
+    // marrón liso por encima de la corona y por debajo del mueble, y se
+    // notaba que ahí se acababa la madera.
+    zona.style.backgroundColor = 'var(--corona-madera)'
+    zona.style.backgroundImage = enMueble
+      ? "url('/texturas/veta-horizontal.jpg')"
+      : "url('/texturas/veta-horizontal.jpg'), linear-gradient(to bottom, transparent 50%, var(--color-bg) 50%)"
+    zona.style.backgroundSize = '420px 420px, 100% 100%'
+    zona.style.backgroundBlendMode = 'overlay, normal'
+    return () => {
+      for (const p of ['backgroundColor', 'backgroundImage', 'backgroundSize', 'backgroundBlendMode']) zona.style[p] = ''
+    }
   }, [estilo, enMueble, panel.conPanel, panel.raiz])
 
   return (
