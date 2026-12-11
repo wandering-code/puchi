@@ -320,14 +320,18 @@ export default function Luniteca() {
   // la pantalla entera (medido con capturas, a 440 ms de cada apertura).
   const cargando = shelf === null
   // PRUEBA: con el estilo «Biblioteca», lo que asoma por arriba al estirar
-  // (el rebote de iOS) es la madera de la corona, no el tinte del panel.
+  // (el rebote de iOS) es la madera de la corona, no el tinte del panel. En
+  // la estantería, también por abajo: debajo del mueble va la madera oscura
+  // de la corona (ver fondo-corona), y no el papel claro.
   useEffect(() => {
     if (estilo !== 'biblioteca') return
     const zona = panel.raiz.current?.closest('[data-scroll="pantalla"]')
     if (!zona) return
-    zona.style.background = 'linear-gradient(to bottom, var(--corona-madera) 50%, var(--color-bg) 50%)'
+    zona.style.background = enMueble
+      ? 'var(--corona-madera)'
+      : 'linear-gradient(to bottom, var(--corona-madera) 50%, var(--color-bg) 50%)'
     return () => { zona.style.background = '' }
-  }, [estilo, panel.conPanel, panel.raiz])
+  }, [estilo, enMueble, panel.conPanel, panel.raiz])
 
   return (
     // PRUEBA: con el estilo «Biblioteca» (estantes.js) la Luniteca se viste
@@ -336,7 +340,7 @@ export default function Luniteca() {
       <div
         ref={panel.raiz}
         data-estilo={estilo === 'biblioteca' ? 'biblioteca' : undefined}
-        className={estilo === 'biblioteca' ? '-mx-5 min-h-full px-5 py-6' : panel.claseRaiz}
+        className={estilo === 'biblioteca' ? `-mx-5 min-h-full px-5 py-6 ${enMueble ? 'fondo-corona' : ''}` : panel.claseRaiz}
       >
         <header className={estilo === 'biblioteca' ? 'corona relative -mx-5 -mt-6 px-5 pb-3 pt-6' : panel.claseCabecera}>
           {estilo !== 'biblioteca' && <LunaDelPanel conPanel={panel.conPanel} />}

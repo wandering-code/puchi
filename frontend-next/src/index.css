@@ -1068,6 +1068,14 @@
   background-blend-mode: overlay, normal;
   color: #efe0c4;
 }
+/* Con la estantería, lo que queda por debajo del mueble (con todo plegado,
+   o al final) es la misma madera oscura de la corona, no el papel claro. */
+[data-estilo="biblioteca"].fondo-corona {
+  background-color: var(--corona-madera);
+  background-image: url('/texturas/veta-horizontal.jpg');
+  background-size: 420px 420px;
+  background-blend-mode: overlay;
+}
 .corona h2 {
   color: var(--laton);
   text-shadow: 0 1px 0 rgba(0,0,0,.55), 0 -1px 0 rgba(255,235,190,.18);
