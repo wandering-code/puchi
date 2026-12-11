@@ -1192,8 +1192,20 @@
     /* papel con algo de fibra y un borde que amarillea */
     radial-gradient(ellipse 120% 140% at 50% 40%, transparent 60%, rgba(150, 110, 50, .14)),
     var(--ficha-papel, #f7f0dd);
-  /* Sombra sin difuminar: barata de pintar con cien fichas. */
-  box-shadow: 0 1px 0 rgba(0,0,0,.28), 0 2px 0 rgba(0,0,0,.12);
+  /* Recortada a mano: el polígono de cada ficha (expositor.jsx, recorte). */
+  clip-path: var(--recorte, none);
+}
+/* La sombra va en una pieza aparte, con el mismo recorte y un poco más
+   abajo: el clip-path de la ficha se comería una box-shadow. Sin difuminar,
+   barata de pintar con cien fichas. */
+.ficha-sitio { position: relative; }
+.ficha-sitio::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 10, 4, .42);
+  clip-path: var(--recorte, none);
+  transform: translateY(1.5px);
 }
 :root[data-tema="oscuro"] .ficha { --ficha-papel: #d9ceb4; --raya-azul: rgba(60, 90, 140, .26); }
 .ficha-cabeza {
