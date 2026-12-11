@@ -40,6 +40,15 @@
 /* Cinzel: capitales romanas, solo para los lomos de fantasía de la
    estantería. No tiene caja baja —es una tipografía de capitales— y por eso el
    nombre del autor de esos lomos va en Libre Baskerville. */
+/* PRUEBA (estilo Biblioteca): letra a mano para las etiquetas de los años.
+   Caveat, de Google Fonts, licencia OFL. */
+@font-face {
+  font-family: 'Caveat';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/caveat-latin.woff2') format('woff2');
+}
 @font-face {
   font-family: 'Cinzel';
   font-style: normal;
@@ -297,6 +306,7 @@
   --laton-claro:          #f3dc9e;
   --laton-oscuro:         #8c6a2f;
   --placa-carton:         #f4e8cc;
+  --kraft:                #c9a574;
   --cuero:                #5b2e1f;
   --cuero-costura:        rgba(236, 210, 165, 0.55);
   --grabado-tinta:        rgba(48, 26, 10, 0.82);
@@ -368,6 +378,7 @@
   --laton-claro:          #ead08f;
   --laton-oscuro:         #7a5b27;
   --placa-carton:         #e9dbbd;
+  --kraft:                #b08d5e;
   --cuero:                #3b1d13;
   --cuero-costura:        rgba(214, 163, 92, 0.45);
   --grabado-tinta:        rgba(12, 6, 2, 0.85);
@@ -858,7 +869,21 @@
   background-size: 360px 360px, 100% 100%, 100% 100%;
   background-blend-mode: overlay, normal, normal;
 }
-.tablon-fino { height: 30px; }
+/* El año: no es un tablón sino una balda normal (del grueso de las de los
+   libros) y, debajo, un hueco de fondo del mueble donde cuelga la etiqueta.
+   El primer año no lleva balda: ya hace de balda el tablón de Leídos. */
+.tablon.tablon-fino {
+  --balda: 14px;
+  height: calc(var(--balda) + 40px);
+  background-image:
+    url('/texturas/veta-horizontal.jpg'),
+    linear-gradient(to bottom, var(--mueble-canto-luz) 0 1px, var(--mueble-canto) 1px calc(var(--balda) - 2px), var(--mueble-canto-oscuro) calc(var(--balda) - 2px) var(--balda), rgba(0,0,0,.32) var(--balda), transparent calc(var(--balda) + 12px));
+  /* La veta, aplastada a lo alto de la balda: así no pinta el hueco. */
+  background-size: 360px var(--balda), 100% 100%;
+  background-repeat: repeat-x, no-repeat;
+  background-blend-mode: overlay, normal;
+}
+[data-hueco-anos] > div:first-child > .tablon.tablon-fino { --balda: 0px; }
 .tablon > button, .tablon > div { position: relative; padding: 0 10px; }
 /* El botón extra del tablón (plegar todos los años) va encima, a la
    derecha, sin ocupar sitio: si ocupaba, la placa se iba del centro al
@@ -968,6 +993,65 @@
   color: #3a2614;
 }
 .tablon-fino .tirador { width: 18px; height: 18px; }
+.tablon-fino .tirador-grabado { top: calc(var(--balda) + 20px); color: rgba(255,232,200,.55); filter: none; }
+
+/* La etiqueta colgante del año: cartón kraft con las esquinas de la anilla
+   cortadas, un ojal de latón y el cordel hasta la balda. Cuelga un poco
+   torcida, girada sobre el ojal, que es donde la sujeta el cordel. */
+.cordel {
+  position: absolute;
+  left: 29px;
+  top: var(--balda);
+  width: 1.5px;
+  height: 21px;
+  background: linear-gradient(to right, #d8c29a, #a88c62);
+  z-index: 1;
+}
+.etiqueta-colgante {
+  position: absolute;
+  left: 20px;
+  top: calc(var(--balda) + 8px);
+  transform: rotate(5deg);
+  transform-origin: 9px 13px;
+  filter: drop-shadow(1px 2px 1.5px rgba(20,10,4,.45));
+}
+.etiqueta-carton {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  height: 26px;
+  padding: 0 11px 0 21px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .18 0 0 0 0 .06 0 0 0 .7 0'/%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23n)' opacity='.45'/%3E%3C/svg%3E"),
+    linear-gradient(to bottom, rgba(255,240,210,.25), transparent 60%),
+    var(--kraft);
+  clip-path: polygon(8px 0, 100% 0, 100% 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
+  color: #2b1d10;
+}
+/* El ojal de latón */
+.etiqueta-carton::before {
+  content: '';
+  position: absolute;
+  left: 5px; top: 9px;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #3a2615 0 1.6px, var(--laton-claro) 2px, var(--laton) 3px, var(--laton-oscuro) 4px);
+}
+.etiqueta-ano {
+  align-self: center;
+  font-family: 'Caveat', var(--font-display);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1;
+  margin-top: 1px;
+}
+.etiqueta-cuenta {
+  font-family: 'Caveat', var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  color: rgba(43,29,16,.65);
+}
 
 /* La corona: la cabecera de la Luniteca como el remate del mueble, en un
    nogal más oscuro, con el título en latón y las cifras como etiquetas de

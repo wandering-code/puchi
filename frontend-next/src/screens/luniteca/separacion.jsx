@@ -341,14 +341,17 @@ function Contenido({ forma, label, cuenta, plegada, hayChevron, anidado, estado 
     )
   }
 
-  // El año, grabado a fuego en la madera del tablón: sin marco, para que no
-  // se confunda con la placa de latón de las secciones.
+  // El año: una etiqueta de cartón kraft colgada con un cordel de la balda,
+  // con el año escrito a mano. Ver .etiqueta-colgante en index.css.
   if (forma.titulo === 'placa' && anidado) {
     return (
       <>
-        <span className="grabado">
-          <span className="grabado-texto">{label}</span>
-          <span className="grabado-cuenta tabular-nums">{cuenta}</span>
+        <span className="cordel" aria-hidden />
+        <span className="etiqueta-colgante">
+          <span className="etiqueta-carton">
+            <span className="etiqueta-ano">{label}</span>
+            <span className="etiqueta-cuenta tabular-nums">{cuenta}</span>
+          </span>
         </span>
         {hayChevron && (
           <span className="tirador-grabado" aria-hidden>
