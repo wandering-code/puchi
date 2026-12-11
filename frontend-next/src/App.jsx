@@ -18,7 +18,6 @@ import LlamadaGrupo from './screens/diskordkito/LlamadaGrupo'
 import PastillaLlamada from './screens/diskordkito/PastillaLlamada'
 import LoginScreen from './screens/LoginScreen'
 import Shell from './screens/Shell'
-import UpdatePrompt from './ui/UpdatePrompt'
 import { CON_AUDIOLIBROS } from './platform/variante'
 import { ReproductorProvider } from './platform/reproductor'
 import { NotificacionesProvider } from './platform/notificaciones'
@@ -63,7 +62,6 @@ export default function App() {
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-bg">
-      <UpdatePrompt />
       {/* mode="wait" para que la pantalla que se va termine antes de que
           entre la siguiente: solapadas se ven las dos a la vez medio segundo
           y el cambio parece un parpadeo. Solo pasa entre el login y la app. */}

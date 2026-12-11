@@ -176,10 +176,14 @@ export default defineConfig(({ mode }) => {
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'prompt',
+      // autoUpdate: el build nuevo se instala y toma el control solo, sin
+      // aviso; cuándo se recarga la página lo decide platform/actualizar.js
+      // (en un momento que no se note y nunca con algo a medias). Lo registra
+      // ese mismo módulo: nada de script inyectado.
+      registerType: 'autoUpdate',
+      injectRegister: false,
       // El SW cachea el shell, así que sustituye al parche de version.json
-      // del frontend actual: es el propio SW quien detecta el build nuevo y
-      // avisa (ver useUpdatePrompt en platform/pwa.js). Sin esto, iOS sigue
+      // del frontend actual: es el propio SW quien detecta el build nuevo. Sin esto, iOS sigue
       // sirviendo de su caché el arranque de la app guardada en inicio,
       // aunque el servidor mande Cache-Control: no-cache.
       // splash-logo.webp: el logo del splash de index.html; sin él en la
@@ -215,6 +219,11 @@ export default defineConfig(({ mode }) => {
         ],
       },
       workbox: {
+        // Lo que hace "autoUpdate": el SW nuevo no espera a que se cierren
+        // las pestañas viejas y toma el control de las abiertas. El plugin
+        // solo lo pone solo con injectRegister 'auto'; aquí va explícito.
+        skipWaiting: true,
+        clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // Las imágenes de arranque las pide iOS al instalar la app, no la
         // app: precachearlas serían ~160 KB descargados sin usarse.

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { api } from './api'
 import { urlAudio } from './descargas'
 import { useCapa } from './capas'
+import { useOcupado } from './actualizar'
 import { usarPreferencia } from './preferencias'
 
 // El reproductor de audiolibros, uno para toda la app (fase 3, #65 de puchi).
@@ -45,6 +46,10 @@ export function ReproductorProvider({ children }) {
   const guardadoEn = useRef(0)
   const actual = useRef({ libro: null, capId: null })
   actual.current = { libro, capId }
+
+  // Con un audiolibro cargado (sonando o en pausa) la app no se recarga sola
+  // por una actualización: se perdería el reproductor (platform/actualizar.js).
+  useOcupado(!!libro, 'audiolibro')
 
   const cap = libro?.chapters.find(c => c.id === capId) || null
 

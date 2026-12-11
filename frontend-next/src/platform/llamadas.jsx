@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { api } from './api'
 import { useAuth } from './auth'
 import { enviarPorWS } from './live'
+import { useOcupado } from './actualizar'
 
 // El motor de las llamadas. **Portado de GatOS.jsx de la Puchi actual**, y a
 // propósito: son ~400 líneas ganadas a pulso contra llamadas reales —sonar en
@@ -80,6 +81,9 @@ export function LlamadasProvider({ children }) {
   const [mudoGrupo, setMudoGrupo] = useState(false)
   const [sinCamaraGrupo, setSinCamaraGrupo] = useState(false)
   const [entranteGrupo, setEntranteGrupo] = useState(null)
+  // Una llamada en marcha (o sonando), o la del club (dentro o sonando), no se
+  // corta con una recarga por actualización (platform/actualizar.js).
+  useOcupado(estado !== 'idle' || dentro || !!entranteGrupo, 'llamada')
   // Quién está hablando: se mide el nivel de audio de cada uno. Sirve para
   // poner a esa persona en primer plano sola, sin tener que ir tocando.
   const [quienHabla, setQuienHabla] = useState(null)
