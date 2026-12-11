@@ -869,21 +869,11 @@
   background-size: 360px 360px, 100% 100%, 100% 100%;
   background-blend-mode: overlay, normal, normal;
 }
-/* El año: no es un tablón sino una balda normal (del grueso de las de los
-   libros) y, debajo, un hueco de fondo del mueble donde cuelga la etiqueta.
-   El primer año no lleva balda: ya hace de balda el tablón de Leídos. */
-.tablon.tablon-fino {
-  --balda: 14px;
-  height: calc(var(--balda) + 40px);
-  background-image:
-    url('/texturas/veta-horizontal.jpg'),
-    linear-gradient(to bottom, var(--mueble-canto-luz) 0 1px, var(--mueble-canto) 1px calc(var(--balda) - 2px), var(--mueble-canto-oscuro) calc(var(--balda) - 2px) var(--balda), rgba(0,0,0,.32) var(--balda), transparent calc(var(--balda) + 12px));
-  /* La veta, aplastada a lo alto de la balda: así no pinta el hueco. */
-  background-size: 360px var(--balda), 100% 100%;
-  background-repeat: repeat-x, no-repeat;
-  background-blend-mode: overlay, normal;
-}
-[data-hueco-anos] > div:first-child > .tablon.tablon-fino { --balda: 0px; }
+/* El año: un tablón más fino, de la misma madera, con la etiqueta colgada
+   de un clavito en su canto. Por encima de los libros que le siguen: la
+   etiqueta, torcida, asoma unos px por debajo del tablón (hay 10px de aire
+   sobre el libro más alto). */
+.tablon.tablon-fino { height: 36px; }
 .tablon > button, .tablon > div { position: relative; padding: 0 10px; }
 /* El botón extra del tablón (plegar todos los años) va encima, a la
    derecha, sin ocupar sitio: si ocupaba, la placa se iba del centro al
@@ -993,7 +983,6 @@
   color: #3a2614;
 }
 .tablon-fino .tirador { width: 18px; height: 18px; }
-.tablon-fino .tirador-grabado { top: calc(var(--balda) + 20px); color: rgba(255,232,200,.55); filter: none; }
 
 /* La etiqueta colgante del año: cartón kraft con las esquinas de la anilla
    cortadas, un ojal de latón y el cordel hasta la balda. Cuelga un poco
@@ -1001,18 +990,31 @@
 .cordel {
   position: absolute;
   left: 29px;
-  top: var(--balda);
+  top: 4px;
   width: 1.5px;
-  height: 21px;
+  height: 19px;
   background: linear-gradient(to right, #d8c29a, #a88c62);
   z-index: 1;
+}
+/* El clavito de latón del que cuelga */
+.cordel::before {
+  content: '';
+  position: absolute;
+  left: -2.25px; top: -1px;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3d0, var(--laton) 55%, var(--laton-oscuro));
+  box-shadow: 0 1px 1px rgba(20,10,4,.6);
 }
 .etiqueta-colgante {
   position: absolute;
   left: 20px;
-  top: calc(var(--balda) + 8px);
+  top: 10px;
   transform: rotate(5deg);
   transform-origin: 9px 13px;
+  /* Por encima de los libros que siguen y, con el año plegado, del tablón
+     del año siguiente, que si no le tapaba la punta. */
+  z-index: 3;
   filter: drop-shadow(1px 2px 1.5px rgba(20,10,4,.45));
 }
 .etiqueta-carton {
