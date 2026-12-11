@@ -297,6 +297,8 @@
   --laton-claro:          #f3dc9e;
   --laton-oscuro:         #8c6a2f;
   --placa-carton:         #f4e8cc;
+  --grabado-tinta:        rgba(48, 26, 10, 0.82);
+  --grabado-luz:          rgba(255, 228, 185, 0.38);
 
   /* El filo de una portada. Sobre el crema basta con una línea parda: la
      portada se recorta contra el fondo sin parecer que lleve marco. */
@@ -364,6 +366,8 @@
   --laton-claro:          #ead08f;
   --laton-oscuro:         #7a5b27;
   --placa-carton:         #e9dbbd;
+  --grabado-tinta:        rgba(12, 6, 2, 0.85);
+  --grabado-luz:          rgba(255, 220, 170, 0.16);
 
   /* Y el filo de las portadas es claro, no oscuro: sobre este fondo una línea
      parda no separa nada y las portadas oscuras se funden con él. */
@@ -807,9 +811,11 @@
 .mueble-entero {
   --lateral: 9px;
   position: relative;
-  margin-top: 0;
+  /* De borde a borde, como la corona: la pantalla mete el contenido 20px
+     (px-5) y aquí se recuperan. Con margen, a los lados asomaba la pared y
+     el mueble parecía un recuadro suelto bajo una cabecera que sí llega. */
+  margin: 0 -1.25rem;
   padding: 0 var(--lateral) 16px;
-  border-radius: 6px;
   background-color: var(--mueble-fondo);
   background-image:
     /* Costados */
@@ -824,7 +830,6 @@
   background-size: var(--lateral) 100%, var(--lateral) 100%, 100% 16px, calc(100% - 2 * var(--lateral)) 100%, 100% 100%;
   background-position: left top, right top, left bottom, var(--lateral) 0, 0 0;
   background-repeat: no-repeat;
-  box-shadow: var(--mueble-sombra-mueble);
 }
 /* Dentro del mueble nada separa los libros del tablón de arriba ni del de
    abajo: con un margen, los libros flotarían sobre la balda. */
@@ -875,10 +880,41 @@
 .placa::after { right: 4px; }
 .placa-texto { font-family: var(--font-display); font-size: 15px; font-weight: 700; letter-spacing: .01em; }
 .placa-cuenta { font-size: 11px; font-weight: 600; color: #6b5643; }
-.placa-pequena { margin-top: 2px; padding: 1px 14px 0; gap: 5px; }
-.placa-pequena .placa-texto { font-size: 12px; }
-.placa-pequena .placa-cuenta { font-size: 10px; }
-.placa-pequena::before, .placa-pequena::after { width: 4px; height: 4px; }
+
+/* El año: grabado a fuego en el canto del tablón fino. Tinta quemada con un
+   filo de luz debajo, que es lo que hace que parezca hundido en la madera.
+   Números de estilo antiguo, como en los lomos viejos. */
+.grabado {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 3px;
+  padding-left: 2px;
+}
+.grabado-texto {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  font-variant-numeric: oldstyle-nums;
+  color: var(--grabado-tinta);
+  text-shadow: 0 1px 0 var(--grabado-luz);
+}
+.grabado-cuenta {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--grabado-tinta);
+  opacity: .7;
+  text-shadow: 0 1px 0 var(--grabado-luz);
+}
+.tirador-grabado {
+  position: absolute;
+  right: 12px;
+  top: calc(50% + 2px);
+  transform: translateY(-50%);
+  color: var(--grabado-tinta);
+  filter: drop-shadow(0 1px 0 var(--grabado-luz));
+}
 
 /* El tirador de latón que pliega la sección. */
 .tirador {

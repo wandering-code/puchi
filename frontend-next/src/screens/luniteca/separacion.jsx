@@ -341,10 +341,28 @@ function Contenido({ forma, label, cuenta, plegada, hayChevron, anidado, estado 
     )
   }
 
+  // El año, grabado a fuego en la madera del tablón: sin marco, para que no
+  // se confunda con la placa de latón de las secciones.
+  if (forma.titulo === 'placa' && anidado) {
+    return (
+      <>
+        <span className="grabado">
+          <span className="grabado-texto">{label}</span>
+          <span className="grabado-cuenta tabular-nums">{cuenta}</span>
+        </span>
+        {hayChevron && (
+          <span className="tirador-grabado" aria-hidden>
+            <IconChevron className={`h-3.5 w-3.5 transition-transform duration-200 ${plegada ? '' : 'rotate-180'}`} />
+          </span>
+        )}
+      </>
+    )
+  }
+
   if (forma.titulo === 'placa') {
     return (
       <>
-        <span className={`placa ${anidado ? 'placa-pequena' : ''}`}>
+        <span className="placa">
           <span className="placa-texto">{label}</span>
           <span className="placa-cuenta tabular-nums">{cuenta}</span>
         </span>
