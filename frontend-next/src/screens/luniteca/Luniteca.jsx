@@ -703,6 +703,37 @@ function trasElTiron(seguir) {
   requestAnimationFrame(mirar)
 }
 
+// Lo mismo, pero esperando antes a que el teclado haya subido. En el iPhone
+// de verdad el teclado arranca un poco después del foco: los tres fotogramas
+// cortos de trasElTiron llegaban ANTES, el campo empezaba a crecer, y a mitad
+// entraba el teclado con la pantalla recolocándose entera (300 ms en un
+// fotograma con la madera): se veía cortado. En el simulador no pasaba porque
+// con el teclado del Mac no sale el de la pantalla.
+// Se sabe que ha subido porque el alto visible baja (visualViewport). Sin
+// pantalla táctil no hay teclado que esperar; y si no llega (teclado físico
+// en un iPad), a los 600 ms se sigue igual.
+function trasElTeclado(seguir) {
+  const vv = window.visualViewport
+  if (!vv || !window.matchMedia('(pointer: coarse)').matches) { trasElTiron(seguir); return () => {} }
+  const alto = vv.height
+  let hecho = false
+  const fin = () => {
+    if (hecho) return
+    hecho = true
+    vv.removeEventListener('resize', alCambiar)
+    clearTimeout(reloj)
+    trasElTiron(seguir)
+  }
+  const alCambiar = () => { if (alto - vv.height > 100) fin() }
+  vv.addEventListener('resize', alCambiar)
+  const reloj = setTimeout(fin, 600)
+  return () => {
+    hecho = true
+    vv.removeEventListener('resize', alCambiar)
+    clearTimeout(reloj)
+  }
+}
+
 export function Herramientas({
   vista, onVista, query, onQuery,
   onAbrirHoja, onAnadir, etiquetaAnadir = 'Añadir libro', ordenActivo, filtrosActivos,
@@ -739,8 +770,8 @@ export function Herramientas({
   useEffect(() => {
     if (!buscando) { setListo(false); return }
     let vivo = true
-    trasElTiron(() => { if (vivo) setListo(true) })
-    return () => { vivo = false }
+    const cancelar = trasElTeclado(() => { if (vivo) setListo(true) })
+    return () => { vivo = false; cancelar() }
   }, [buscando])
 
   // Se queda pegada arriba al bajar por una estantería larga: con 300 libros,
