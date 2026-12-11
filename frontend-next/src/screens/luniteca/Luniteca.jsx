@@ -18,6 +18,7 @@ import AnadirLibro from './AnadirLibro'
 import Lomos, { ALTO_FILA as ALTO_BALDA } from './Lomos'
 import { EstiloContext, usarEstante, usarEstilo } from './estantes'
 import { Expositor, Fichero } from './expositor'
+import { empezarMedida, marcar, sinTeclado } from './medirLupa'
 import { precargarColores } from './colorPortada'
 import { precargarProporciones } from './proporcionLomo'
 import { generarYSubirLomo } from './generarLomo'
@@ -34,6 +35,7 @@ import TinteDePortada from './TinteDePortada'
 
 // La de los paneles del sistema (LLEGADA en ui/curvas.js), para el campo de buscar.
 const CURVA_BUSCAR = 'cubic-bezier(0.32, 0.72, 0, 1)'
+const FUNDIDO = 'opacity 0.14s cubic-bezier(0.32, 0.72, 0, 1)'
 
 const VISTAS = [['grid', IconGrid, 'Cuadrícula'], ['list', IconList, 'Lista'], ['lomos', IconLomos, 'Estantería']]
 
@@ -714,7 +716,7 @@ function trasElTiron(seguir) {
 // en un iPad), a los 600 ms se sigue igual.
 function trasElTeclado(seguir) {
   const vv = window.visualViewport
-  if (!vv || !window.matchMedia('(pointer: coarse)').matches) { trasElTiron(seguir); return () => {} }
+  if (!vv || sinTeclado() || !window.matchMedia('(pointer: coarse)').matches) { trasElTiron(seguir); return () => {} }
   const alto = vv.height
   let hecho = false
   const fin = () => {
@@ -753,7 +755,7 @@ export function Herramientas({
   // más tarde puede no levantar el teclado.
   const campo = useRef(null)
   useEffect(() => {
-    if (buscando) campo.current?.focus()
+    if (buscando && !sinTeclado()) { campo.current?.focus(); marcar('foco') }
   }, [buscando])
 
   // Lo que se VE abrirse va un poco detrás de `buscando`. Al dar el foco sale
@@ -770,7 +772,7 @@ export function Herramientas({
   useEffect(() => {
     if (!buscando) { setListo(false); return }
     let vivo = true
-    const cancelar = trasElTeclado(() => { if (vivo) setListo(true) })
+    const cancelar = trasElTeclado(() => { if (vivo) { marcar('crece'); setListo(true) } })
     return () => { vivo = false; cancelar() }
   }, [buscando])
 
@@ -791,19 +793,21 @@ export function Herramientas({
             fondo aparte y no una caja alrededor, para no tocar la búsqueda,
             que crece desde la lupa por encima de lo demás (ver abajo). Al
             buscar se apaga, y la lupa se queda sola con su color de activa. */}
-        <motion.span
+        {/* Los fundidos de las fundas y los botones, con transiciones CSS y
+            su capa preparada de antes (will-change): Safari los anima por su
+            cuenta, sin pasar por JavaScript, y no tiene que crear ni pintar
+            la capa (con el cuero del estilo Biblioteca) justo al arrancar. */}
+        <span
           aria-hidden
           data-pieza="funda"
           className="pointer-events-none absolute left-0 top-1/2 h-10 w-[84px] -translate-y-1/2 rounded-full border border-line bg-surface sombra-pastilla"
-          initial={false}
-          animate={{ opacity: visto ? 0 : 1 }}
-          transition={{ duration: 0.14, ease: [0.32, 0.72, 0, 1] }}
+          style={{ opacity: visto ? 0 : 1, transition: FUNDIDO, willChange: 'opacity' }}
         />
         <BotonHerramienta
           agrupado
           className="ml-1"
           activo={buscando}
-          onClick={() => { onBuscando(!buscando); if (buscando) onQuery('') }}
+          onClick={() => { if (!buscando) empezarMedida(); onBuscando(!buscando); if (buscando) onQuery('') }}
           etiqueta={buscando ? 'Cerrar búsqueda' : 'Buscar'}
         >
           <IconSearch className="h-[18px] w-[18px]" />
@@ -815,12 +819,9 @@ export function Herramientas({
             mitad del gesto: con el teclado subiendo a la vez, se veía a
             trompicones. Así no hay nada que construir, solo dos opacidades. */}
         <div className="relative flex min-w-0 flex-1 items-center gap-1">
-          <motion.div
+          <div
             className="flex items-center gap-1"
-            initial={false}
-            animate={{ opacity: visto ? 0 : 1 }}
-            transition={{ duration: 0.14, ease: [0.32, 0.72, 0, 1] }}
-            style={{ pointerEvents: buscando ? 'none' : 'auto' }}
+            style={{ pointerEvents: buscando ? 'none' : 'auto', opacity: visto ? 0 : 1, transition: FUNDIDO, willChange: 'opacity' }}
             inert={buscando}
           >
               {/* Un solo botón para filtrar y ordenar: los dos viven en la
@@ -846,7 +847,7 @@ export function Herramientas({
                   <IconPlus className="h-[18px] w-[18px]" />
                 </BotonHerramienta>
               )}
-          </motion.div>
+          </div>
 
           {/* Crece desde la lupa, que es de donde sale, en vez de encenderse
               sin más. Escalar la caja entera (el primer intento) estiraba el
@@ -867,6 +868,7 @@ export function Herramientas({
               // para que no se vea la caja vacía ni al empezar ni al acabar.
               opacity: visto ? 1 : 0,
               transition: `opacity 0.14s ease ${visto ? '0s' : '0.08s'}`,
+              willChange: 'opacity',
             }}
             inert={!buscando}
           >
@@ -874,18 +876,19 @@ export function Herramientas({
             <span
               aria-hidden
               className="absolute inset-y-0 left-5 right-5 origin-left border-y border-line bg-surface"
-              style={{ transform: visto ? 'none' : 'scaleX(0)', transition: `transform 0.24s ${CURVA_BUSCAR}` }}
+              style={{ transform: visto ? 'none' : 'scaleX(0)', transition: `transform 0.24s ${CURVA_BUSCAR}`, willChange: 'transform' }}
             />
             <span
               aria-hidden
               className="absolute inset-y-0 right-0 w-5 rounded-r-xl2 border border-l-0 border-line bg-surface"
-              style={{ transform: visto ? 'none' : 'translateX(calc(40px - 100cqw))', transition: `transform 0.24s ${CURVA_BUSCAR}` }}
+              style={{ transform: visto ? 'none' : 'translateX(calc(40px - 100cqw))', transition: `transform 0.24s ${CURVA_BUSCAR}`, willChange: 'transform' }}
             />
             <div
               className="relative flex h-full min-w-0 items-center gap-2 px-3"
               style={{
                 transform: visto ? 'none' : 'translateX(-10px)',
                 transition: `transform 0.24s ${CURVA_BUSCAR}`,
+                willChange: 'transform',
               }}
             >
               <input
@@ -925,13 +928,10 @@ export function Herramientas({
               Con la superficie clara de las tarjetas y su sombrita: sin fondo
               propio se quedaba del color de la página y no destacaba al lado
               de los botones de la izquierda, que sí llevan el suyo. */}
-          <motion.div
+          <div
             data-pieza="funda"
             className="relative flex shrink-0 items-center rounded-full border border-line bg-surface p-1 sombra-pastilla"
-          initial={false}
-          animate={{ opacity: visto ? 0 : 1 }}
-          transition={{ duration: 0.14, ease: [0.32, 0.72, 0, 1] }}
-          style={{ pointerEvents: buscando ? 'none' : 'auto' }}
+          style={{ pointerEvents: buscando ? 'none' : 'auto', opacity: visto ? 0 : 1, transition: FUNDIDO, willChange: 'opacity' }}
           inert={buscando}
         >
           {/* La pastilla de la vista elegida es una sola y se desliza con una
@@ -960,7 +960,7 @@ export function Herramientas({
               <Icono className={`relative h-[15px] w-[15px] ${vista === modo ? 'text-accent' : 'text-ink-dim'}`} />
             </button>
           ))}
-          </motion.div>
+          </div>
         </div>
       </div>
     </div>
