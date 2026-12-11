@@ -275,6 +275,20 @@
   --balda-cara:     #e0d3bd;
   --balda-sombra:   rgba(60, 40, 20, 0.16);
 
+  /* PRUEBA (screens/luniteca/estantes.js): el mueble de la estantería.
+     Nogal: fondo en penumbra, canto de la balda a la luz, luz de lámpara. */
+  --mueble-fondo:         #5a3f2b;
+  --mueble-veta:          rgba(0, 0, 0, 0.07);
+  --mueble-luz:           rgba(255, 196, 120, 0.28);
+  --mueble-tablero:       #9a7350;
+  --mueble-canto-luz:     #d9b48a;
+  --mueble-canto:         #a87c54;
+  --mueble-canto-oscuro:  #6e4b30;
+  --mueble-sombra-arriba: rgba(20, 10, 4, 0.55);
+  --mueble-sombra-abajo:  rgba(20, 10, 4, 0.35);
+  --mueble-sombra-lado:   rgba(20, 10, 4, 0.35);
+  --mueble-sombra-mueble: 0 10px 24px -12px rgba(60, 35, 15, 0.55), 0 2px 4px rgba(60, 35, 15, 0.18);
+
   /* El filo de una portada. Sobre el crema basta con una línea parda: la
      portada se recorta contra el fondo sin parecer que lleve marco. */
   --filo-portada: rgba(60, 40, 20, 0.18);
@@ -321,6 +335,19 @@
   --balda-luz:      rgba(255, 255, 255, 0.13);
   --balda-cara:     #2b2418;
   --balda-sombra:   rgba(0, 0, 0, 0.5);
+
+  /* El mueble en oscuro: la misma madera de noche, con la lámpara encendida. */
+  --mueble-fondo:         #2a1c12;
+  --mueble-veta:          rgba(0, 0, 0, 0.12);
+  --mueble-luz:           rgba(255, 176, 90, 0.22);
+  --mueble-tablero:       #5c4029;
+  --mueble-canto-luz:     #8a6643;
+  --mueble-canto:         #5f4229;
+  --mueble-canto-oscuro:  #3a271a;
+  --mueble-sombra-arriba: rgba(0, 0, 0, 0.6);
+  --mueble-sombra-abajo:  rgba(0, 0, 0, 0.45);
+  --mueble-sombra-lado:   rgba(0, 0, 0, 0.45);
+  --mueble-sombra-mueble: 0 10px 24px -10px rgba(0, 0, 0, 0.7);
 
   /* Y el filo de las portadas es claro, no oscuro: sobre este fondo una línea
      parda no separa nada y las portadas oscuras se funden con él. */

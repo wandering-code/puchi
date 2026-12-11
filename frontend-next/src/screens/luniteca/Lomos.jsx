@@ -1,6 +1,7 @@
 import { Fragment, memo, useEffect, useRef, useState } from 'react'
 import { claveDeAutor, totalPages } from './shelf'
 import { usarPreferencia } from '../../platform/preferencias'
+import { estiloMueble, usarEstante } from './estantes'
 import Adorno, { usarPiezaDeAdorno } from '../../eventos/Adorno'
 import { progressPct } from './shelf'
 import { colorConocido, colorDePortada } from './colorPortada'
@@ -650,6 +651,7 @@ export function usarLomosTorcidos() {
 
 export default function Lomos({ entries, onAbrir, fueraId = null, generosDeAutor = null, progreso = null }) {
   const [torcidos] = usarLomosTorcidos()
+  const estante = usarEstante()
   const EntreLibros = usarPiezaDeAdorno('entreLibros')
   // Las medidas del texto dependen de la fuente, y las fuentes propias llegan
   // un momento después. Al llegar, se repinta con las medidas buenas.
@@ -729,7 +731,7 @@ export default function Lomos({ entries, onAbrir, fueraId = null, generosDeAutor
       // relieve propio apoyados sobre algo plano no acababan de asentarse.
       // Los colores salen de --balda-* porque en oscuro se invierten: allí la
       // cara es MÁS clara que el fondo, como una madera que recibe algo de luz.
-      style={{
+      style={estante === 'mueble' ? estiloMueble(ALTO_FILA) : {
         backgroundImage: [
           'repeating-linear-gradient(to bottom',
           `transparent 0 ${ALTO_FILA - 11}px`,          // el aire sobre la balda
