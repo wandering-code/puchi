@@ -224,7 +224,7 @@ export default defineConfig(({ mode }) => {
         // solo lo pone solo con injectRegister 'auto'; aquí va explícito.
         skipWaiting: true,
         clientsClaim: true,
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff2}'],
         // Las imágenes de arranque las pide iOS al instalar la app, no la
         // app: precachearlas serían ~160 KB descargados sin usarse.
         globIgnores: ['splash/**'],

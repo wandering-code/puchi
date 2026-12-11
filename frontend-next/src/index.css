@@ -818,18 +818,24 @@
   padding: 0 var(--lateral) 16px;
   background-color: var(--mueble-fondo);
   background-image:
+    /* La veta de verdad (CC0, Poly Haven: natural_walnut_veneer, en grises
+       y girada): encima de todo y en overlay, así añade veta sin cambiar el
+       tono, en claro y en oscuro. Ver public/texturas/LEEME.md. */
+    url('/texturas/veta-vertical.jpg'),
     /* Costados */
     linear-gradient(to right, var(--mueble-canto-oscuro) 0, var(--mueble-canto) 2px, var(--mueble-canto-luz) 4px, var(--mueble-canto) 7px, var(--mueble-canto-oscuro) 100%),
     linear-gradient(to left, var(--mueble-canto-oscuro) 0, var(--mueble-canto) 2px, var(--mueble-canto-luz) 4px, var(--mueble-canto) 7px, var(--mueble-canto-oscuro) 100%),
     /* Zócalo: la tabla de abajo, de frente */
     linear-gradient(to bottom, var(--mueble-tablero) 0 3px, var(--mueble-canto-luz) 3px 4px, var(--mueble-canto) 4px 13px, var(--mueble-canto-oscuro) 13px),
-    /* La sombra de los costados sobre el fondo */
-    linear-gradient(to right, var(--mueble-sombra-lado), transparent 16px, transparent calc(100% - 16px), var(--mueble-sombra-lado)),
-    /* La veta del fondo */
-    repeating-linear-gradient(to right, transparent 0 23px, var(--mueble-veta) 23px 24px, transparent 24px 61px, var(--mueble-veta) 61px 63px, transparent 63px 97px);
-  background-size: var(--lateral) 100%, var(--lateral) 100%, 100% 16px, calc(100% - 2 * var(--lateral)) 100%, 100% 100%;
-  background-position: left top, right top, left bottom, var(--lateral) 0, 0 0;
-  background-repeat: no-repeat;
+    /* Las paredes de dentro de los costados, en sombra: lo que da fondo al
+       mueble (como en Delicious Library, que se ven en perspectiva). */
+    linear-gradient(to right, var(--mueble-sombra-lado) 0 5px, color-mix(in srgb, var(--mueble-sombra-lado) 60%, transparent) 5px, transparent 22px, transparent calc(100% - 22px), color-mix(in srgb, var(--mueble-sombra-lado) 60%, transparent) calc(100% - 5px), var(--mueble-sombra-lado) calc(100% - 5px)),
+    /* La luz cae en el centro y se apaga hacia los lados. */
+    linear-gradient(to right, rgba(0,0,0,.18), transparent 32%, transparent 68%, rgba(0,0,0,.18));
+  background-size: 420px 420px, var(--lateral) 100%, var(--lateral) 100%, 100% 16px, calc(100% - 2 * var(--lateral)) 100%, 100% 100%;
+  background-position: 0 0, left top, right top, left bottom, var(--lateral) 0, 0 0;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+  background-blend-mode: overlay, normal, normal, normal, normal, normal;
 }
 /* Dentro del mueble nada separa los libros del tablón de arriba ni del de
    abajo: con un margen, los libros flotarían sobre la balda. */
@@ -841,10 +847,12 @@
    poco a la vista arriba (donde apoyan los libros de la sección anterior). */
 .tablon {
   height: 46px;
-  background:
+  background-image:
+    url('/texturas/veta-horizontal.jpg'),
     linear-gradient(to right, rgba(0,0,0,.10), transparent 18%, rgba(255,255,255,.05) 55%, rgba(0,0,0,.12)),
-    repeating-linear-gradient(to bottom, transparent 0 7px, rgba(0,0,0,.035) 7px 8px, transparent 8px 13px),
     linear-gradient(to bottom, var(--mueble-tablero) 0 4px, var(--mueble-canto-luz) 4px 5px, var(--mueble-canto) 5px calc(100% - 3px), var(--mueble-canto-oscuro) calc(100% - 3px));
+  background-size: 360px 360px, 100% 100%, 100% 100%;
+  background-blend-mode: overlay, normal, normal;
 }
 .tablon-fino { height: 30px; }
 .tablon > button, .tablon > div { position: relative; padding: 0 10px; }
@@ -938,8 +946,10 @@
 .corona, .corona-barra {
   background-color: var(--corona-madera);
   background-image:
-    repeating-linear-gradient(to bottom, transparent 0 9px, rgba(0,0,0,.06) 9px 10px, transparent 10px 17px),
+    url('/texturas/veta-horizontal.jpg'),
     linear-gradient(to right, rgba(0,0,0,.12), transparent 25%, rgba(255,255,255,.04) 60%, rgba(0,0,0,.14));
+  background-size: 420px 420px, 100% 100%;
+  background-blend-mode: overlay, normal;
   color: #efe0c4;
 }
 .corona h2 {
