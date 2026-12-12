@@ -202,7 +202,7 @@ export default function AltaManual({ onAnadido, onHecho, alClub, estanteria }) {
   return (
     <>
     <form onSubmit={guardar} className="pb-2">
-      <div className={`${TARJETA_TENIDA} flex items-end gap-4 p-3`}>
+      <div data-pieza="repisa" className={`${TARJETA_TENIDA} flex items-end gap-4 p-3`}>
         <TinteDePortada url={portada} />
         <motion.button
           type="button"
@@ -615,7 +615,7 @@ function PastillasEstado({ estado, onElegir }) {
         <span
           ref={pastilla}
           aria-hidden
-          className="absolute origin-top-left rounded-full bg-accent-soft"
+          className="absolute origin-top-left rounded-full bg-accent-soft pastilla-estado"
           style={{ left: sitio.x, top: sitio.y, width: sitio.w, height: sitio.h }}
         />
       )}

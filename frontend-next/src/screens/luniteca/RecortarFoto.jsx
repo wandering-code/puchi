@@ -728,6 +728,7 @@ export default function RecortarFoto({
         initial={{ transform: 'translateY(8px) scale(0.94)', opacity: 0 }} animate={{ transform: 'translateY(0px) scale(1)', opacity: 1 }} exit={{ transform: 'translateY(8px) scale(0.94)', opacity: 0 }}
         transition={{ type: 'spring', damping: 24, stiffness: 340 }}
         onClick={e => e.stopPropagation()}
+        data-pieza="pliego"
         className="flex max-h-[92dvh] w-full max-w-sm flex-col items-center gap-4 overflow-y-auto rounded-2xl border border-line bg-surface p-5 shadow-xl"
       >
         {errorJS && (
@@ -743,7 +744,7 @@ export default function RecortarFoto({
               <p className="mt-1 text-[10px] text-ink-mute/70">{infoArchivo}</p>
             )}
           </div>
-          <button onClick={onCancelar} aria-label="Cancelar" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-mute transition-colors active:bg-surface-2">
+          <button onClick={onCancelar} aria-label="Cancelar" data-pieza="pomo" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-mute transition-colors active:bg-surface-2">
             <IconX className="h-4 w-4" />
           </button>
         </div>

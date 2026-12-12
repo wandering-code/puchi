@@ -163,6 +163,7 @@ export default function SelectorLomo({ abierta, libro, ancho, alto, elegida, onC
                   />
                 ))}
                 <span
+                  data-pieza="baldita"
                   className="pointer-events-none absolute inset-x-0 h-[7px] rounded-[2px]"
                   style={{ top: ALTO_OPCION + 12, background: 'linear-gradient(var(--balda-luz), var(--balda-cara) 40%, var(--balda-sombra))' }}
                   aria-hidden

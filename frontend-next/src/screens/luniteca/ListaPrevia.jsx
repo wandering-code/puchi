@@ -36,7 +36,7 @@ export default function ListaPrevia({
 
   return (
     <div className="pb-2">
-      <div className="sticky top-0 z-10 -mx-6 mb-1 border-b border-line bg-bg/95 px-6 py-3 backdrop-blur">
+      <div data-pieza="tira" className="sticky top-0 z-10 -mx-6 mb-1 border-b border-line bg-bg/95 px-6 py-3 backdrop-blur">
         <p className="text-sm">
           <span className="font-semibold">{filas.length}</span> {filas.length === 1 ? 'libro' : 'libros'} {deDonde}
           {duplicadas > 0 && <span className="text-ink-mute">, {duplicadas} ya {duplicadas === 1 ? 'lo tienes' : 'los tienes'}</span>}

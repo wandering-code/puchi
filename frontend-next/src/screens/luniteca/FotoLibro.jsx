@@ -13,7 +13,7 @@ import Pastilla from '../../ui/Pastilla'
 // estantería, o el club si lo está eligiendo el admin para el club.
 export function Actual({ muestra, origen, nota = null, donde = 'en tu estantería' }) {
   return (
-    <div className="mb-5 flex items-center gap-4 rounded-2xl bg-surface-2/60 p-3.5">
+    <div data-pieza="ahora" className="mb-5 flex items-center gap-4 rounded-2xl bg-surface-2/60 p-3.5">
       <div className="flex shrink-0 items-end">{muestra}</div>
       <div className="min-w-0 flex-1">
         <p className="text-[11px] uppercase tracking-[0.14em] text-ink-mute">Ahora {donde}</p>
@@ -68,7 +68,7 @@ export function AccionesFoto({ tipo, onCamara, onGaleria, desactivado = false })
 export function Tanda({ titulo, cuantas = null, children }) {
   return (
     <section className="mt-6">
-      <h4 className="mb-3 flex items-baseline gap-2 text-[11px] uppercase tracking-[0.14em] text-ink-mute">
+      <h4 data-pieza="titulillo" className="mb-3 flex items-baseline gap-2 text-[11px] uppercase tracking-[0.14em] text-ink-mute">
         {titulo}
         {cuantas != null && <span className="tabular-nums text-ink-mute/70">{cuantas}</span>}
       </h4>

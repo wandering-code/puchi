@@ -299,11 +299,12 @@ function HojaAviso({ abierta, aviso, onCerrar, onGuardado }) {
 
         <div>
           <p className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-mute">A quién</p>
-          <div className="flex rounded-full border border-line bg-surface p-1">
+          <div data-pieza="selector" className="flex rounded-full border border-line bg-surface p-1">
             {PUBLICOS.map(o => (
               <button
                 key={o.id}
                 onClick={() => setPublico(o.id)}
+                aria-pressed={publico === o.id}
                 className={`h-9 flex-1 rounded-full text-[13px] font-semibold transition-colors ${publico === o.id ? 'bg-accent/20 text-accent' : 'text-ink-dim'}`}
               >
                 {o.label}

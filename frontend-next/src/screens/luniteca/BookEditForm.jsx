@@ -95,6 +95,7 @@ export default function BookEditForm({ entry, generos, onGuardar, onCancelar, on
         <button
           onClick={onCancelar}
           aria-label="Descartar cambios"
+          data-pieza="pomo"
           className="flex h-9 w-9 items-center justify-center rounded-full text-ink-mute transition-colors active:bg-surface-2"
         >
           <IconX className="h-4 w-4" />
@@ -107,7 +108,7 @@ export default function BookEditForm({ entry, generos, onGuardar, onCancelar, on
         de otro del club, recortada en el momento), se genera solo a partir de la portada.
       </p>
 
-      <div className="mt-3 flex items-end gap-4">
+      <div data-pieza="repisa" className="mt-3 flex items-end gap-4">
         <motion.button
           onClick={portada.abrir}
           data-pulsa="0.96"
@@ -396,6 +397,7 @@ export function RellenarDatos({ borrador, setBorrador, campos = CAMPOS_ENRIQUECI
       type="button"
       onClick={rellenar}
       disabled={estado === 'buscando' || !borrador.title}
+      data-pieza="recado"
       className="mt-5 flex items-center gap-2 text-sm font-semibold text-accent disabled:opacity-60"
     >
       <motion.span

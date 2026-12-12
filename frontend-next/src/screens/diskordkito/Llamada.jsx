@@ -44,6 +44,7 @@ export default function Llamada() {
     <AnimatePresence>
       {aLaVista && (
         <motion.div
+          data-pieza="locutorio"
           className="fixed inset-0 z-[65] flex flex-col bg-[#0d0b09] text-white"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -134,6 +135,7 @@ function Cabecera({ conQuien, estado, onEncoger }) {
         onClick={onEncoger}
         data-pulsa="0.9"
         aria-label="Seguir en Puchi con la llamada en marcha"
+        data-pieza="pomo"
         className="mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur"
       >
         <IconEncoger className="h-5 w-5" />
@@ -190,7 +192,7 @@ function MiCaja({ stream }) {
 function Mandos({ conVideo, mudo, sinCamara, onMudo, onCamara, onColgar }) {
   return (
     <div className="relative z-10 mt-auto flex justify-center px-4 pb-safe">
-      <div className="mb-5 flex items-center gap-3 rounded-full border border-white/10 bg-white/10 px-3 py-3 backdrop-blur-xl">
+      <div data-pieza="centralita" className="mb-5 flex items-center gap-3 rounded-full border border-white/10 bg-white/10 px-3 py-3 backdrop-blur-xl">
         <Mando activo={!mudo} onClick={onMudo} etiqueta={mudo ? 'Activar micrófono' : 'Silenciar micrófono'}>
           {mudo ? <IconMicroOff className="h-6 w-6" /> : <IconMicro className="h-6 w-6" />}
         </Mando>
@@ -208,6 +210,7 @@ function Mandos({ conVideo, mudo, sinCamara, onMudo, onCamara, onColgar }) {
           data-pulsa="0.9"
           aria-label="Colgar"
           style={{ background: ROJO_COLGAR }}
+          data-pieza="colgar"
           className="ml-1 flex h-14 w-14 items-center justify-center rounded-full text-white"
         >
           <IconColgar className="h-6 w-6" />
@@ -224,6 +227,7 @@ function Mando({ activo, onClick, etiqueta, children }) {
       data-pulsa="0.9"
       aria-label={etiqueta}
       aria-pressed={!activo}
+      data-pieza="clavija"
       className={`flex h-14 w-14 items-center justify-center rounded-full transition-colors ${
         activo ? 'bg-white/15 text-white' : 'bg-white text-[#0d0b09]'
       }`}

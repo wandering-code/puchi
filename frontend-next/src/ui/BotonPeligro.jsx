@@ -57,6 +57,7 @@ export default function BotonPeligro({
           <button
             onClick={() => armado && onConfirmar()}
             disabled={!armado}
+            data-pieza="peligro"
             className="shrink-0 rounded-xl2 bg-danger px-3.5 py-2 text-sm font-semibold text-on-accent transition-opacity disabled:opacity-50"
           >
             {confirmar}

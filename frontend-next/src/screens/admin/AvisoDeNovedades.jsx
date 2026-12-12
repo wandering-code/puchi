@@ -68,13 +68,14 @@ export default function AvisoDeNovedades() {
           <AnimatePresence mode="wait" initial>
             <motion.div
               key={actual.id}
+              data-pieza="pliego"
               className="w-full max-w-sm overflow-hidden rounded-xl3 border border-line bg-surface shadow-xl"
               initial={{ opacity: 0, transform: tf({ y: 18, scale: 0.97 }) }}
               animate={{ opacity: 1, transform: tf({ y: 0, scale: 1 }) }}
               exit={{ opacity: 0, transform: tf({ y: -10, scale: 0.98 }) }}
               transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
             >
-              <div className="bg-[color-mix(in_srgb,var(--color-accent)_11%,var(--color-surface))] px-6 pb-4 pt-5">
+              <div data-pieza="frente-pliego" className="bg-[color-mix(in_srgb,var(--color-accent)_11%,var(--color-surface))] px-6 pb-4 pt-5">
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-accent">
                     <IconCampana className="h-3.5 w-3.5" />

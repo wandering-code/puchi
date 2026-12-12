@@ -43,7 +43,7 @@ export default function LoginScreen() {
   }
 
   return (
-    <div className="relative flex h-full w-full flex-col overflow-hidden bg-bg">
+    <div data-pieza="vestibulo" className="relative flex h-full w-full flex-col overflow-hidden bg-bg">
       <Aurora />
       {/* La decoración de temporada, si la hay (src/eventos). */}
       <Adorno sitio="fondo" />
@@ -55,7 +55,9 @@ export default function LoginScreen() {
           caja: encogiéndola se corta el fondo y asoma lo de detrás. */}
       {/* overflow-y-auto: el formulario de registro es más alto que una
           pantalla de móvil, y sin esto lo de abajo queda inalcanzable. */}
-      <div className="relative z-10 flex flex-1 flex-col justify-center overflow-y-auto px-6 py-8 pt-safe pb-kb">
+      {/* Centrado con my-auto y no con justify-center: si no cabe, lo de arriba
+          se salía de la caja y no había forma de llegar a ello. */}
+      <div className="relative z-10 flex flex-1 flex-col overflow-y-auto px-6 py-8 pt-safe pb-kb [&>*]:my-auto">
         <AnimatePresence mode="wait" initial={false}>
           {modo === 'registro' ? (
             <motion.div
@@ -78,6 +80,7 @@ export default function LoginScreen() {
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
           >
         <motion.div
+          data-pieza="carnet"
           className="mx-auto w-full max-w-sm"
           initial="hidden"
           animate="show"
@@ -186,7 +189,7 @@ function Field({ label, value, onChange, adornment, ...rest }) {
   const [focused, setFocused] = useState(false)
   const raised = focused || value.length > 0
   return (
-    <label className="relative flex items-center rounded-xl2 border border-line bg-surface/70 backdrop-blur-xl transition-colors focus-within:border-accent/60 focus-within:bg-surface">
+    <label data-pieza="casilla" className="relative flex items-center rounded-xl2 border border-line bg-surface/70 backdrop-blur-xl transition-colors focus-within:border-accent/60 focus-within:bg-surface">
       <motion.span
         className="pointer-events-none absolute left-4 origin-left text-ink-mute"
         animate={{ transform: raised ? 'translateY(-12px) scale(0.78)' : 'translateY(0px) scale(1)', opacity: raised ? 0.8 : 1 }}

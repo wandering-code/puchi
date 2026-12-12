@@ -100,6 +100,7 @@ export default function LlamadaGrupo() {
     <AnimatePresence>
       {aLaVista && (
         <motion.div
+          data-pieza="locutorio"
           className="fixed inset-0 z-[65] bg-[#0d0b09] text-white"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -142,6 +143,7 @@ export default function LlamadaGrupo() {
               onClick={encoger}
               data-pulsa="0.9"
               aria-label="Seguir en Puchi con la llamada en marcha"
+              data-pieza="pomo"
               className="pointer-events-auto mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur"
             >
               <IconEncoger className="h-5 w-5" />
@@ -303,7 +305,7 @@ function OndaHablando() {
 function Mandos({ conVideo, mudo, sinCamara, onMudo, onCamara, onSalir }) {
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center bg-gradient-to-t from-black/60 to-transparent px-4 pt-14 pb-safe">
-      <div className="pointer-events-auto mb-4 flex items-center gap-3 rounded-full border border-white/10 bg-black/40 px-3 py-2.5 backdrop-blur-xl">
+      <div data-pieza="centralita" className="pointer-events-auto mb-4 flex items-center gap-3 rounded-full border border-white/10 bg-black/40 px-3 py-2.5 backdrop-blur-xl">
         <Mando activo={!mudo} onClick={onMudo} etiqueta={mudo ? 'Activar micrófono' : 'Silenciar micrófono'}>
           {mudo ? <IconMicroOff className="h-5 w-5" /> : <IconMicro className="h-5 w-5" />}
         </Mando>
@@ -317,6 +319,7 @@ function Mandos({ conVideo, mudo, sinCamara, onMudo, onCamara, onSalir }) {
           data-pulsa="0.9"
           aria-label="Salir de la llamada"
           style={{ background: ROJO_COLGAR }}
+          data-pieza="colgar"
           className="ml-1 flex h-12 w-12 items-center justify-center rounded-full text-white"
         >
           <IconColgar className="h-5 w-5" />
@@ -333,6 +336,7 @@ function Mando({ activo, onClick, etiqueta, children }) {
       data-pulsa="0.9"
       aria-label={etiqueta}
       aria-pressed={!activo}
+      data-pieza="clavija"
       className={`flex h-12 w-12 items-center justify-center rounded-full transition-colors ${
         activo ? 'bg-white/15 text-white' : 'bg-white text-[#0d0b09]'
       }`}

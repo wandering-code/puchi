@@ -117,7 +117,7 @@ export default function Registro({ onVolver }) {
   if (hecho) return <Pendiente nombre={nombre.trim()} onVolver={onVolver} />
 
   return (
-    <form onSubmit={enviar} className="mx-auto w-full max-w-sm">
+    <form onSubmit={enviar} data-pieza="carnet" className="mx-auto w-full max-w-sm">
       <div className="mb-6 text-center">
         <h1 className="font-display text-[2rem] font-bold leading-none tracking-[-0.02em]">Crear cuenta</h1>
         <p className="mt-2 text-sm text-ink-dim">Un admin tendrá que aprobarla antes de que puedas entrar.</p>
@@ -235,6 +235,7 @@ export default function Registro({ onVolver }) {
 function Pendiente({ nombre, onVolver }) {
   return (
     <motion.div
+      data-pieza="carnet"
       className="mx-auto w-full max-w-sm text-center"
       initial={{ opacity: 0, transform: 'translateY(12px)' }}
       animate={{ opacity: 1, transform: 'translateY(0px)' }}
@@ -273,7 +274,7 @@ function Campo({ etiqueta, valor, onCambiar, mal = false, ...resto }) {
   const [enfocado, setEnfocado] = useState(false)
   const arriba = enfocado || valor.length > 0
   return (
-    <label className={`relative flex items-center rounded-xl2 border bg-surface/70 backdrop-blur-xl transition-colors focus-within:bg-surface ${
+    <label data-pieza="casilla" className={`relative flex items-center rounded-xl2 border bg-surface/70 backdrop-blur-xl transition-colors focus-within:bg-surface ${
       mal ? 'border-danger' : 'border-line focus-within:border-accent/60'
     }`}>
       <motion.span
