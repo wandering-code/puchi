@@ -35,6 +35,9 @@ import { api } from '../platform/api'
 //   entreLibros  se llama detrás de CADA lomo con su `indice`; devuelve algo
 //              solo en los sitios que quiera (velas cada tantos libros…).
 //              Detrás del último libro no se llama: ese sitio es de `balda`.
+// Con `enCatalogo: true` en su ficha, esos dos (balda y entreLibros) no salen
+// en el estilo Biblioteca: sus piezas están en el catálogo de decoración y las
+// pone cada uno (screens/luniteca/decoracion/navidad.jsx).
 // Un evento no tiene por qué llenarlos todos: el que no traiga, no se pinta.
 export const EVENTOS = [halloween, navidad]
 

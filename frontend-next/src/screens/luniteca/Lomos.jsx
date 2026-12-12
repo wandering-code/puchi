@@ -4,6 +4,7 @@ import { usarPreferencia } from '../../platform/preferencias'
 import { estiloMueble, usarEstante } from './estantes'
 import { PiezasDe, usarDecoracion, usarHuecos } from './decoracion/decoracion'
 import Adorno, { usarPiezaDeAdorno } from '../../eventos/Adorno'
+import { usarEvento } from '../../eventos/usarEvento'
 import { progressPct } from './shelf'
 import { colorConocido, colorDePortada } from './colorPortada'
 import { proporcionConocida, proporcionFoto } from './proporcionLomo'
@@ -655,7 +656,11 @@ export default function Lomos({ entries, onAbrir, fueraId = null, generosDeAutor
   const { caja, marca } = usarHuecos(seccion)
   const [torcidos] = usarLomosTorcidos()
   const estante = usarEstante()
-  const EntreLibros = usarPiezaDeAdorno('entreLibros')
+  const piezaDelEvento = usarPiezaDeAdorno('entreLibros')
+  // Si lo del evento se puede poner a mano (catálogo de decoración), en la
+  // estantería no sale nada por su cuenta.
+  const aMano = !!usarEvento()?.enCatalogo && estante === 'mueble'
+  const EntreLibros = aMano ? null : piezaDelEvento
   // Las medidas del texto dependen de la fuente, y las fuentes propias llegan
   // un momento después. Al llegar, se repinta con las medidas buenas.
   //
@@ -779,7 +784,7 @@ export default function Lomos({ entries, onAbrir, fueraId = null, generosDeAutor
         </Fragment>
       ))}
       {/* Lo que el evento de temporada apoya en la balda (src/eventos). */}
-      <Adorno sitio="balda" alto={ALTO_FILA} clave={`fin-${entries[0]?.id}`} />
+      {!aMano && <Adorno sitio="balda" alto={ALTO_FILA} clave={`fin-${entries[0]?.id}`} />}
       {marca}
     </div>
   )

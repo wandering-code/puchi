@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../platform/auth'
 import { IconArrow } from '../../ui/icons'
+import { usarEstilo } from '../../screens/luniteca/estantes'
 import { Hueco, LuzQueSeApaga, SoloSiCabe, fogonazo, tocable, usarEncendida } from '../comun/encendibles'
 import { Acebo, Arbol, Bastones, BolaNieve, Bolas, Bombilla, Casita, COLORES_LUZ, COPOS_BOLA, Gorro, Muneco, Regalo } from './piezas'
 import './navidad.css'
@@ -176,6 +177,7 @@ function siguienteFiesta(fecha = new Date()) {
 
 function Inicio() {
   const { player } = useAuth()
+  const aMano = usarEstilo() === 'biblioteca'
   return (
     <section
       className="entra relative mb-6 overflow-hidden rounded-xl3 border border-accent-line bg-accent-soft p-4 pr-24"
@@ -189,7 +191,7 @@ function Inicio() {
       <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Temporada</p>
       <h3 className="mt-1 font-display text-[19px] font-bold leading-tight tracking-[-0.01em]">{siguienteFiesta()}</h3>
       <p className="mt-1.5 text-[13px] leading-relaxed text-ink-dim">
-        {`Puchi se ha puesto el gorro, ${player?.name}: está nevando y tu estantería se ha llenado de adornos. Los árboles y las casitas se encienden y se apagan tocándolos.`}
+        {aMano ? `Puchi se ha puesto el gorro, ${player?.name}: está nevando y hay adornos de Navidad para tu estantería. Ponlos donde quieras con el botón de la planta.` : `Puchi se ha puesto el gorro, ${player?.name}: está nevando y tu estantería se ha llenado de adornos. Los árboles y las casitas se encienden y se apagan tocándolos.`}
       </p>
       <Link to="/ajustes" className="mt-2.5 inline-flex items-center gap-1.5 text-[12px] font-semibold text-accent">
         Se puede quitar en Ajustes
@@ -406,5 +408,8 @@ export default {
   descripcion: 'Nieve, luces y regalos por toda la app, en rojo y verde. Se adapta al tema claro y al oscuro.',
   // La barra de estado de iOS, a juego con --color-bg de cada tema.
   barra: { claro: '#f3efe7', oscuro: '#0d1517' },
+  // En el estilo Biblioteca, lo de la estantería (balda y entreLibros) no sale
+  // solo: cada uno lo pone donde quiere (screens/luniteca/decoracion/navidad.jsx).
+  enCatalogo: true,
   adornos: { fondo: Fondo, cabecera: Cabecera, logo: Logo, menu: Menu, menuFondo: MenuFondo, inicio: Inicio, balda: Balda, entreLibros: EntreLibros },
 }

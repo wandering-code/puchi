@@ -1,8 +1,10 @@
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { usarPreferencia } from '../../../platform/preferencias'
+import { usarEvento } from '../../../eventos/usarEvento'
 import { useCapa } from '../../../platform/capas'
 import { fogonazo, LuzQueSeApaga } from '../../../eventos/comun/encendibles'
+import { Humo } from '../../../eventos/comun/piezas'
 import { IconPlanta } from '../../../ui/icons'
 import HojaInferior, { useHoja } from '../HojaInferior'
 import { GRUPOS, PIEZAS } from './piezas'
@@ -29,6 +31,9 @@ const NOMBRE_TALLAS = ['Pequeño', 'Mediano', 'Grande']
 const ALTO_MAX = 178          // que quepa en la balda (ALTO_FILA, 190)
 const ANTERIORES = 5          // cuántos libros de detrás se recuerdan
 const SIN_PIEZAS = []
+
+// Lo que se puede poner y ver ahora: lo de un evento, solo en su temporada.
+const deAhora = (c, evento) => !c.evento || c.evento === evento
 
 function medidas(pieza) {
   const c = PIEZAS[pieza.p]
@@ -91,6 +96,7 @@ export function ProveedorDecoracion({ shelf, activa, children }) {
   const catalogo = useHoja()
   const edicion = useHoja()
   const [moviendo, setMoviendo] = useState(null)
+  const evento = usarEvento()?.id
 
   const decorando = activa && !!modo.abierta
   const cerrarModo = modo.cerrar
@@ -103,14 +109,14 @@ export function ProveedorDecoracion({ shelf, activa, children }) {
     const donde = new Map((shelf || []).map(e => [e.id, seccionDe(e)]))
     const mapa = new Map()
     for (const pieza of lista) {
-      if (!PIEZAS[pieza.p]) continue      // de una versión con más catálogo
+      if (!PIEZAS[pieza.p] || !deAhora(PIEZAS[pieza.p], evento)) continue
       const libro = pieza.a?.find(id => donde.get(id) === pieza.s)
       const clave = libro ?? `ini:${pieza.s}`
       if (!mapa.has(clave)) mapa.set(clave, [])
       mapa.get(clave).push(pieza)
     }
     return mapa
-  }, [lista, shelf])
+  }, [lista, shelf, evento])
 
   // `hueco`: { s, a, antesDe } — antesDe, la pieza delante de la que va.
   const colocar = useCallback((pieza, hueco) => cambiar(l => {
@@ -154,11 +160,12 @@ export function ProveedorDecoracion({ shelf, activa, children }) {
             moviendo={moviendo}
             hayPiezas={lista.length > 0}
             onListo={() => (moviendo ? setMoviendo(null) : cerrarModo())}
-            onSola={() => cambiar(() => decorarSola(shelf || []))}
+            onSola={() => cambiar(() => decorarSola(shelf || [], evento))}
             onVaciar={() => cambiar(() => [])}
           />
           <HojaInferior abierta={!!catalogo.abierta} titulo="¿Qué ponemos aquí?" onCerrar={catalogo.cerrar}>
             <Catalogo
+              evento={evento}
               onElegir={p => {
                 const hueco = catalogo.abierta
                 if (!hueco) return
@@ -187,10 +194,10 @@ export function ProveedorDecoracion({ shelf, activa, children }) {
 
 // Para quien no quiera empezar de cero: unas cuantas piezas repartidas por
 // todas las secciones, sin repetir hasta gastar el catálogo.
-function decorarSola(shelf) {
+function decorarSola(shelf, evento) {
   const mezclar = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1])
   let bolsa = []
-  const sacar = () => { if (!bolsa.length) bolsa = mezclar(Object.keys(PIEZAS).filter(p => p !== 'sujetalibros')); return bolsa.pop() }
+  const sacar = () => { if (!bolsa.length) bolsa = mezclar(Object.keys(PIEZAS).filter(p => p !== 'sujetalibros' && deAhora(PIEZAS[p], evento))); return bolsa.pop() }
   const secciones = new Map()
   for (const e of shelf) {
     const s = seccionDe(e)
@@ -222,16 +229,24 @@ export function PiezasDe({ ancla, alto, final = false }) {
 }
 
 const PiezaEnBalda = memo(function PiezaEnBalda({ pieza, alto, final, decorando, moviendose, onEditar, onRetocar }) {
-  const { nombre, luz, Dibujo } = PIEZAS[pieza.p]
+  const { nombre, luz, dura, dice, humo, Dibujo } = PIEZAS[pieza.p]
   const { w, h } = medidas(pieza)
   const encendida = !pieza.off
   const capaLuz = useRef(null)
+  // Al tocarla hace lo suyo: mientras dura lleva .deco-toque (ver G en
+  // piezas.jsx). Las que no son luces no se interrumpen a medias.
+  const [tocada, setTocada] = useState(0)
+  const [apagones, setApagones] = useState([])
+  useEffect(() => {
+    if (!tocada) return
+    const id = setTimeout(() => setTocada(0), dura)
+    return () => clearTimeout(id)
+  }, [tocada, dura])
   const dibujo = (
     <span className="block h-full w-full" style={pieza.e ? { transform: 'scaleX(-1)' } : undefined}>
       <Dibujo v={pieza.v || 0} encendida={encendida} />
     </span>
   )
-  const tocable = decorando || luz
   return (
     <div
       data-pieza-deco={pieza.id}
@@ -242,20 +257,24 @@ const PiezaEnBalda = memo(function PiezaEnBalda({ pieza, alto, final, decorando,
         {luz && (
           <LuzQueSeApaga capa={capaLuz} encendida={encendida} x={pieza.e ? `${100 - parseFloat(luz.x)}%` : luz.x} y={luz.y} tam={h * luz.tam} />
         )}
-        {tocable ? (
-          <button
-            type="button"
-            aria-label={decorando ? `Cambiar ${nombre}` : `${encendida ? 'Apagar' : 'Encender'} ${nombre}`}
-            onClick={() => {
-              if (decorando) return onEditar(pieza, final)
-              if (!encendida) fogonazo(capaLuz)
-              onRetocar(pieza.id, { off: encendida ? 1 : 0 })
-            }}
-            className={`pointer-events-auto relative block h-full w-full [touch-action:manipulation] ${decorando ? 'deco-marcada' : ''} ${moviendose ? 'deco-moviendose' : ''}`}
-          >
-            {dibujo}
-          </button>
-        ) : dibujo}
+        <button
+          type="button"
+          aria-label={decorando ? `Cambiar ${nombre}` : luz ? `${encendida ? 'Apagar' : 'Encender'} ${nombre}` : dice}
+          onClick={() => {
+            if (decorando) return onEditar(pieza, final)
+            if (!luz) return tocada || setTocada(Date.now())
+            setTocada(Date.now())
+            if (!encendida) fogonazo(capaLuz)
+            else if (humo) setApagones(l => [...l, Date.now()])
+            onRetocar(pieza.id, { off: encendida ? 1 : 0 })
+          }}
+          className={`pointer-events-auto relative block h-full w-full [touch-action:manipulation] ${decorando ? 'deco-marcada' : tocada ? `deco-toque ${encendida ? 'deco-on' : 'deco-off'}` : ''} ${moviendose ? 'deco-moviendose' : ''}`}
+        >
+          {dibujo}
+        </button>
+        {apagones.map(id => humo.map(([x, y], i) => (
+          <Humo key={`${id}-${i}`} style={{ left: x, top: y }} onFin={i ? undefined : () => setApagones(l => l.filter(n => n !== id))} />
+        )))}
       </span>
     </div>
   )
@@ -372,17 +391,17 @@ const ficha = 'shrink-0 rounded-full px-3.5 py-2 text-[13px] font-semibold trans
 const puesta = 'bg-accent text-on-accent'
 const suelta = 'bg-surface-2 text-ink-dim'
 
-function Catalogo({ onElegir }) {
+function Catalogo({ onElegir, evento }) {
   const [grupo, setGrupo] = useState(null)
   return (
     <div className="mx-auto max-w-[760px]">
       <div className="-mx-5 flex gap-1.5 overflow-x-auto px-5 pb-3 [scrollbar-width:none]">
-        {[{ id: null, nombre: 'Todo' }, ...GRUPOS].map(g => (
+        {[{ id: null, nombre: 'Todo' }, ...GRUPOS.filter(g => deAhora(g, evento))].map(g => (
           <button key={g.nombre} onClick={() => setGrupo(g.id)} aria-pressed={grupo === g.id} className={`${ficha} ${grupo === g.id ? puesta : suelta}`}>{g.nombre}</button>
         ))}
       </div>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-        {Object.entries(PIEZAS).filter(([, c]) => !grupo || c.grupo === grupo).map(([p, c]) => (
+        {Object.entries(PIEZAS).filter(([, c]) => deAhora(c, evento) && (!grupo || c.grupo === grupo)).map(([p, c]) => (
           <button key={p} onClick={() => onElegir(p)} className="text-center active:opacity-75">
             {/* Todas a la misma escala: lo que se ve aquí es lo grande que es. */}
             <span className="deco deco-vitrina flex h-[126px] items-end justify-center">

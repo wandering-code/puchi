@@ -4,6 +4,7 @@
 .deco {
   --ev-cera: #efe3c6; --ev-cera-sombra: #d3c09a; --ev-mecha: #3a2615;
   --ev-llama: #f3a53b; --ev-llama-centro: #ffe9ad;
+  --ev-humo: rgba(235, 226, 212, .5);
   --ev-halo: rgba(255, 206, 120, .58); --ev-halo-medio: rgba(255, 190, 95, .24);
 }
 :root[data-tema="oscuro"] .deco {
@@ -23,6 +24,55 @@
 @keyframes deco-vapor { 0%, 100% { opacity: .35; transform: translateY(1px); } 50% { opacity: .9; transform: translateY(-1px); } }
 .deco-respira { transform-box: fill-box; transform-origin: 50% 100%; animation: deco-respira 4.2s ease-in-out infinite; }
 .deco-vapor { animation: deco-vapor 3.4s ease-in-out infinite; }
+
+/* ── Al tocarlas ────────────────────────────────────────────────────────
+   Cada trozo que se mueve lleva su animación en --g (ver G en piezas.jsx) y
+   solo corre mientras la pieza lleva .deco-toque. Todas acaban como empiezan,
+   para que al quitar la clase no haya salto. */
+.deco-oculto { opacity: 0; }
+.deco-toque .deco-g { animation: var(--g); animation-fill-mode: backwards; }
+.deco-toque.deco-off .deco-g-on, .deco-toque.deco-on .deco-g-off { animation: none; }
+
+@keyframes deco-mece { 18% { transform: rotate(var(--r)); } 42% { transform: rotate(calc(var(--r) * -.65)); } 64% { transform: rotate(calc(var(--r) * .35)); } 83% { transform: rotate(calc(var(--r) * -.15)); } }
+@keyframes deco-desliza { 22% { transform: translateX(var(--x)); } 48% { transform: translateX(calc(var(--x) * -.6)); } 72% { transform: translateX(calc(var(--x) * .25)); } }
+@keyframes deco-vuelta { 100% { transform: rotate(var(--r)); } }
+@keyframes deco-baila { 12% { transform: scaleY(.9); } 28% { transform: scaleY(1.06) rotate(-9deg); } 44% { transform: scaleY(.94) rotate(9deg); } 60% { transform: scaleY(1.05) rotate(-7deg); } 76% { transform: scaleY(.97) rotate(5deg); } }
+@keyframes deco-florece { 35%, 70% { transform: scale(2.1) rotate(25deg); } }
+@keyframes deco-abre { 30% { transform: scale(.62); } 62% { transform: scale(1.2); } 82% { transform: scale(.96); } }
+@keyframes deco-cae { 0% { opacity: 0; } 12%, 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), 88px) rotate(230deg); } }
+@keyframes deco-tiron { 40% { transform: translateY(6px); } }
+@keyframes deco-rueda { 26% { transform: translate(-6px, -24px) rotate(-100deg); } 52% { transform: translate(10px, 6px) rotate(50deg); } 72% { transform: translate(-3px, -8px) rotate(-34deg); } 88% { transform: translate(2px, 2px) rotate(10deg); } }
+@keyframes deco-bota { 0%, 42%, 100% { transform: none; } 50% { transform: scaleY(.93); } 60% { transform: translateY(-9px) scaleY(1.04); } 70% { transform: scaleY(.95); } 80% { transform: translateY(-4px); } 90% { transform: none; } }
+@keyframes deco-aletea { 20%, 60% { transform: rotate(var(--r)); } 40%, 80% { transform: rotate(calc(var(--r) * .2)); } }
+@keyframes deco-mira { 0%, 8% { transform: none; } 14%, 26% { transform: translateX(-3.4px); } 33%, 45% { transform: translateX(2.6px); } 52%, 100% { transform: none; } }
+@keyframes deco-parpadea { 0%, 50%, 60%, 86%, 96%, 100% { opacity: 0; transform: scaleY(.2); } 54%, 57%, 90%, 92% { opacity: 1; transform: none; } }
+@keyframes deco-gira { 100% { transform: translateX(-75%); } }
+@keyframes deco-voltea { 0%, 66% { transform: none; } 100% { transform: rotate(180deg); } }
+@keyframes deco-vacia { 56%, 100% { transform: scaleY(0); } }
+@keyframes deco-chorro { 0%, 54% { opacity: 1; } 57%, 99% { opacity: 0; } }
+@keyframes deco-seva { 0%, 50% { opacity: 1; } 62%, 100% { opacity: 0; } }
+@keyframes deco-llena { 0% { opacity: 1; transform: translateY(11px) scaleY(0); } 56%, 70% { opacity: 1; transform: translateY(11px); } 92%, 100% { opacity: 1; transform: none; } }
+@keyframes deco-resto { 0%, 84% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes deco-corazon { 0% { opacity: 0; transform: translateY(8px) scale(.3); } 25% { opacity: 1; transform: translateY(-4px) scale(1.1); } 40% { transform: translateY(-8px) scale(.95); } 70% { opacity: .9; } 100% { opacity: 0; transform: translateY(-34px) scale(1.25); } }
+@keyframes deco-cabeza { 0%, 100% { transform: none; } 12%, 84% { transform: scaleY(1.09); } 45% { transform: scaleY(1.09) rotate(-3deg); } 65% { transform: scaleY(1.09) rotate(3deg); } }
+@keyframes deco-cola { 0%, 14%, 74%, 100% { transform: none; } 26%, 50% { transform: rotate(7deg); } 38%, 62% { transform: rotate(-1deg); } }
+@keyframes deco-dormido { 0%, 6%, 94%, 100% { opacity: 1; } 10%, 90% { opacity: 0; } }
+@keyframes deco-despierto { 0%, 6%, 94%, 100% { opacity: 0; transform: scaleY(.1); } 14%, 70% { opacity: 1; transform: none; } 74% { opacity: 1; transform: scaleY(.12); } 78%, 86% { opacity: 1; transform: none; } }
+@keyframes deco-relame { 0%, 26%, 72%, 100% { opacity: 0; transform: scaleY(0); } 32% { opacity: 1; transform: translateX(-3px) scaleY(1); } 38% { opacity: 1; transform: translateX(3px) scaleY(1.15); } 45%, 50% { opacity: 1; transform: scaleY(0); } 56% { opacity: 1; transform: translateX(3px) scaleY(1); } 63% { opacity: 1; transform: translateX(-3px) scaleY(1.15); } }
+@keyframes deco-ocaso { 30%, 66% { transform: translateY(40px); } }
+@keyframes deco-noche { 12% { opacity: 0; } 36%, 64% { opacity: 1; } 88% { opacity: 0; } }
+@keyframes deco-carro { 0% { transform: none; } 76% { transform: translateX(-13px); } 84% { transform: translateX(3px); } 90%, 100% { transform: none; } }
+@keyframes deco-papel { 0%, 76% { opacity: 0; } 84%, 92% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes deco-escribe { 0% { opacity: 1; transform: scaleX(0); } 76% { opacity: 1; transform: none; } 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+@keyframes deco-tecla { 45% { transform: translateY(2.4px); } }
+@keyframes deco-navega { 16% { transform: rotate(-9deg) translateY(-1px); } 36% { transform: rotate(8deg) translate(5px, 1px); } 56% { transform: rotate(-6deg) translateX(2px); } 76% { transform: rotate(4deg) translateX(-2px); } }
+@keyframes deco-nota { 0% { opacity: 0; transform: translateY(8px) scale(.5); } 20% { opacity: 1; } 60% { opacity: 1; transform: translate(var(--x), -22px); } 100% { opacity: 0; transform: translate(calc(var(--x) * -.4), -46px) scale(.9); } }
+@keyframes deco-salto { 15% { transform: scale(1.1, .86); } 45% { transform: translateY(-12px) scale(.94, 1.08) rotate(-4deg); } 75% { transform: scale(1.08, .92); } }
+@keyframes deco-agita { 20% { transform: translateX(-4px) rotate(-7deg); } 45% { transform: translateX(4px) rotate(7deg); } 70% { transform: translateX(-2px) rotate(-3deg); } }
+@keyframes deco-copo { 25% { transform: translate(2px, -6px); } 50% { transform: translate(-2px, -4px); } }
+.deco-toque .deco-nieva g > circle { animation: deco-copo 2000ms 150ms ease-out; }
+.deco-toque .deco-nieva g > circle:nth-child(even) { animation-duration: 2300ms; animation-direction: normal; animation-delay: 60ms; }
+@keyframes deco-ritmo { 50% { transform: scale(1.015, .97); } }
 
 /* ── Decorando ──────────────────────────────────────────────────────── */
 .deco-marcada::after {
@@ -89,7 +139,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .deco-respira, .deco-vapor { animation: none; }
+  .deco-respira, .deco-vapor, .deco-toque .deco-g, .deco-toque .deco-nieva g > circle { animation: none; }
   .deco-barra { transition: none; }
 }
 
