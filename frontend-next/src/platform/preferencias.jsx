@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { api } from './api'
-import { useAuth } from './auth'
+import { esAdmin, useAuth } from './auth'
 import { aplicarAspecto, aplicarEstilo, aplicarTema, aspectoGuardado, estiloGuardado, temaGuardado } from './tema'
 
 // Los gustos de cada uno viajan con la CUENTA, no con el navegador.
@@ -72,10 +72,17 @@ export function usarAspecto(que) {
 
 // PRUEBA (#129): el estilo («Puchi» o «Biblioteca») de toda la app. Sin
 // sesión, el último que se vio en este dispositivo.
-export function usarEstiloEnDocumento() {
+// Mientras sea una prueba, solo para el admin: a los demás ni les sale en
+// Ajustes ni se les pone aunque su cuenta lo tuviera guardado. Para abrirlo a
+// todos, quitar los dos `esAdmin` (este y el de Ajustes.jsx).
+export function usarEstilo() {
   const { player } = useAuth()
   const [elegido] = usarPreferencia('estilo', player ? 'puchi' : estiloGuardado())
-  const estilo = elegido === 'biblioteca' ? 'biblioteca' : 'puchi'
+  return elegido === 'biblioteca' && (!player || esAdmin(player)) ? 'biblioteca' : 'puchi'
+}
+
+export function usarEstiloEnDocumento() {
+  const estilo = usarEstilo()
   useLayoutEffect(() => { aplicarEstilo(estilo) }, [estilo])
   return estilo
 }

@@ -1,15 +1,11 @@
 import { createContext, useContext } from 'react'
-import { usarPreferencia } from '../../platform/preferencias'
 
 // PRUEBA (rama prueba/estanteria-cozy): la estantería como mueble de madera.
 // Va con el estilo «Biblioteca» (preferencia `estilo`, en Ajustes); con el de
 // siempre, Lomos.jsx sigue con su degradado. Si no convence, se borra este
 // archivo, las --mueble-* y el bloque [data-estilo] de index.css, y el
 // selector de Ajustes.
-export function usarEstilo() {
-  const [estilo] = usarPreferencia('estilo', 'puchi')
-  return estilo === 'biblioteca' ? 'biblioteca' : 'puchi'
-}
+export { usarEstilo } from '../../platform/preferencias'
 
 // El estilo puesto, para toda la app (lo da App.jsx).
 export const EstiloContext = createContext('puchi')
@@ -55,7 +51,7 @@ export function estiloMueble(altoFila) {
   // alto de una fila con la madera solo abajo, en la franja de la balda
   // (public/texturas/balda.png, hecha para P = 204). En overlay sobre el
   // degradado de debajo.
-  capa("url('/texturas/balda.png')")
+  capa(`url('${import.meta.env.BASE_URL}texturas/balda.png')`)
 
   // La balda: el tablero visto un poco desde arriba (más claro, donde
   // apoyan), el filo que coge la luz, el canto de frente y su borde de abajo.

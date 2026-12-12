@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { motion } from 'motion/react'
-import { useAuth } from '../../platform/auth'
+import { esAdmin, useAuth } from '../../platform/auth'
 import { useVersion } from '../../platform/version'
 import { isIOS, isStandalone, safeInsets } from '../../platform/pwa'
 import { usarAspecto, usarPreferencia, usarTema } from '../../platform/preferencias'
@@ -55,7 +55,7 @@ export default function Ajustes() {
         <Vistazo />
         <Apartado titulo="Aspecto">
           <Tarjeta>
-            <Estilo />
+            {esAdmin(player) && <Estilo />}
             <Tema />
             {!biblio && <Acento />}
             {!biblio && <div className="px-4 py-3"><Textura /></div>}
