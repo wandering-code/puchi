@@ -409,7 +409,7 @@ export default {
   // La barra de estado de iOS, a juego con --color-bg de cada tema.
   barra: { claro: '#f3efe7', oscuro: '#0d1517' },
   // En el estilo Biblioteca, lo de la estantería (balda y entreLibros) no sale
-  // solo: cada uno lo pone donde quiere (screens/luniteca/decoracion/navidad.jsx).
+  // solo: cada uno lo pone donde quiere (screens/luniteca/decoracion/temporada.jsx).
   enCatalogo: true,
   adornos: { fondo: Fondo, cabecera: Cabecera, logo: Logo, menu: Menu, menuFondo: MenuFondo, inicio: Inicio, balda: Balda, entreLibros: EntreLibros },
 }

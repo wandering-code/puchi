@@ -4,6 +4,7 @@ import { IconArrow } from '../../ui/icons'
 import { memo } from 'react'
 import { Arana, Calabaza, Murcielago, Sombrero, Telarana } from './piezas'
 import { Hueco, LuzQueSeApaga, SoloSiCabe, VelaEncendible, fogonazo, tocable, usarEncendida } from '../comun/encendibles'
+import { usarEstilo } from '../../screens/luniteca/estantes'
 import './halloween.css'
 
 // Halloween: del 1 de octubre al 2 de noviembre (Difuntos), cada año.
@@ -108,6 +109,7 @@ function cuentaAtras(fecha = new Date()) {
 
 function Inicio() {
   const { player } = useAuth()
+  const aMano = usarEstilo() === 'biblioteca'
   const faltan = cuentaAtras()
   const titulo = faltan > 1 ? `Faltan ${faltan} noches para Halloween`
     : faltan === 1 ? 'Mañana es Halloween'
@@ -127,7 +129,7 @@ function Inicio() {
       <h3 className="mt-1 font-display text-[19px] font-bold leading-tight tracking-[-0.01em]">{titulo}</h3>
       <p className="mt-1.5 text-[13px] leading-relaxed text-ink-dim">
         {faltan >= 0
-          ? `Puchi se ha disfrazado, ${player?.name}: hay murciélagos sueltos, telarañas por las esquinas y alguna calabaza en tu estantería.`
+          ? `Puchi se ha disfrazado, ${player?.name}: hay murciélagos sueltos, telarañas por las esquinas y ${aMano ? 'calabazas para tu estantería. Ponlas donde quieras con el botón de la planta.' : 'alguna calabaza en tu estantería.'}`
           : `Los murciélagos se quedan hasta el día 2, ${player?.name}. Luego Puchi vuelve a ser la de siempre.`}
       </p>
       <Link to="/ajustes" className="mt-2.5 inline-flex items-center gap-1.5 text-[12px] font-semibold text-accent">
@@ -233,5 +235,8 @@ export default {
   descripcion: 'Murciélagos, telarañas y calabazas por toda la app, con los colores de la noche. Se adapta al tema claro y al oscuro.',
   // La barra de estado de iOS, a juego con --color-bg de cada tema.
   barra: { claro: '#f3eadb', oscuro: '#120c17' },
+  // En el estilo Biblioteca, lo de la estantería no sale solo: cada uno lo
+  // pone donde quiere (screens/luniteca/decoracion/temporada.jsx).
+  enCatalogo: true,
   adornos: { fondo: Fondo, contenido: Contenido, cabecera: Cabecera, logo: Logo, menu: Menu, menuFondo: MenuFondo, inicio: Inicio, balda: Balda, entreLibros: EntreLibros },
 }

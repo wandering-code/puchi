@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Vela as DibujoVela } from '../../../eventos/comun/piezas'
-import { PIEZAS_NAVIDAD } from './navidad'
+import { PIEZAS_HALLOWEEN, PIEZAS_NAVIDAD } from './temporada'
 
 // PRUEBA (rama prueba/estanteria-cozy): los dibujos de la decoración que cada
 // uno coloca en su estantería (ver decoracion.jsx).
@@ -609,11 +609,13 @@ function Radio({ v, encendida }) {
 // `evento`: solo mientras ese evento de temporada está puesto.
 export const GRUPOS = [
   { id: 'navidad', nombre: 'Navidad', evento: 'navidad' },
+  { id: 'halloween', nombre: 'Halloween', evento: 'halloween' },
   { id: 'plantas', nombre: 'Plantas' }, { id: 'luces', nombre: 'Luces' },
   { id: 'libros', nombre: 'Libros' }, { id: 'objetos', nombre: 'Objetos' },
 ]
 export const PIEZAS = {
   ...PIEZAS_NAVIDAD,
+  ...PIEZAS_HALLOWEEN,
   potos:        { grupo: 'plantas', nombre: 'Potos', w: 92, h: 108, colores: 4, dura: 2100, dice: 'Mover el potos', Dibujo: Potos },
   sansevieria:  { grupo: 'plantas', nombre: 'Sansevieria', w: 78, h: 162, colores: 4, dura: 2100, dice: 'Mover la sansevieria', Dibujo: Sansevieria },
   helecho:      { grupo: 'plantas', nombre: 'Helecho', w: 132, h: 112, colores: 4, dura: 2200, dice: 'Mover el helecho', Dibujo: Helecho },

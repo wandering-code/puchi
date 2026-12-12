@@ -1,8 +1,10 @@
+import { Vela } from '../../../eventos/comun/piezas'
+import { Calabaza, Murcielago, Sombrero } from '../../../eventos/halloween/piezas'
 import { Arbol, Bastones, BolaNieve, Bolas, Casita, Muneco, Regalo } from '../../../eventos/navidad/piezas'
 
-// Los adornos de Navidad, para ponerlos uno donde quiera. Son los dibujos del
-// evento (src/eventos/navidad), con sus colores (--nv-*, que solo existen
-// mientras está puesto): por eso solo salen en el catálogo y en la balda en su
+// Los adornos de Navidad y de Halloween, para ponerlos uno donde quiera. Son
+// los dibujos de cada evento (src/eventos), con sus colores (--nv-* y --hw-*,
+// que solo existen mientras está puesto): por eso solo salen en el catálogo y en la balda en su
 // temporada (`evento`). Fuera de ella se quedan guardados, y al año siguiente
 // vuelven a su sitio.
 
@@ -66,5 +68,46 @@ export const PIEZAS_NAVIDAD = {
   bolas: {
     ...comun, nombre: 'Cuenco de bolas', w: 46, h: 48, colores: 1, dura: 700, dice: 'Mover las bolas',
     Dibujo: () => <Caja a="deco-salto 620ms ease-in-out"><Bolas className={lleno} /></Caja>,
+  },
+}
+
+const deHalloween = { grupo: 'halloween', evento: 'halloween', colores: 1 }
+const suelta = (izquierda, w, h, y = 0) => ({ left: `${izquierda}%`, bottom: `${y}%`, width: `${w}%`, height: `${h}%` })
+export const PIEZAS_HALLOWEEN = {
+  calabaza: {
+    ...deHalloween, nombre: 'Calabaza', w: 78, h: 65, dura: 700, luz: { x: '50%', y: '58%', tam: 2.9 },
+    Dibujo: ({ encendida }) => <Caja a="deco-salto 620ms ease-in-out"><Calabaza encendida={encendida} className={lleno} /></Caja>,
+  },
+  // Una tallada entre dos enteras.
+  calabazas: {
+    ...deHalloween, nombre: 'Calabazas', w: 124, h: 72, dura: 1000, luz: { x: '50%', y: '62%', tam: 2.4 },
+    Dibujo: ({ encendida }) => (
+      <span className="relative block h-full w-full">
+        <span className="absolute block" style={suelta(0, 36, 51.7)}><Caja a="deco-salto 620ms 120ms ease-in-out"><Calabaza cara={false} className={lleno} /></Caja></span>
+        <span className="absolute block" style={suelta(68, 32, 45.9)}><Caja a="deco-salto 620ms 240ms ease-in-out"><Calabaza cara={false} className={lleno} /></Caja></span>
+        <span className="absolute block" style={suelta(19, 62, 89)}><Caja a="deco-salto 620ms ease-in-out"><Calabaza encendida={encendida} className={lleno} /></Caja></span>
+      </span>
+    ),
+  },
+  velashw: {
+    ...deHalloween, nombre: 'Velas de cera', w: 50, h: 70, dura: 300, luz: { x: '45%', y: '24%', tam: 2.2 }, humo: [['28%', '30%'], ['78%', '56%']],
+    Dibujo: ({ encendida }) => (
+      <span className="relative block h-full w-full">
+        <span className="absolute block" style={suelta(0, 56, 100)}><Vela alto={26} encendida={encendida} className={lleno} /></span>
+        <span className="absolute block" style={suelta(56, 44, 78.6)}><Vela alto={20} encendida={encendida} className={lleno} /></span>
+      </span>
+    ),
+  },
+  // Al tocarlo sale volando un murciélago.
+  sombrero: {
+    ...deHalloween, nombre: 'Sombrero de bruja', w: 84, h: 63, dura: 2100, dice: 'Mirar dentro del sombrero',
+    Dibujo: () => (
+      <span className="relative block h-full w-full">
+        <span className="absolute block" style={{ left: '24%', top: '20%', width: '52%', height: '28%' }}>
+          <Caja a="deco-vuela 2000ms ease-in-out" o="50% 50%" className="deco-oculto"><Murcielago className={lleno} /></Caja>
+        </span>
+        <span className="absolute inset-0 block"><Caja a="deco-salto 620ms ease-in-out"><Sombrero className={lleno} /></Caja></span>
+      </span>
+    ),
   },
 }
