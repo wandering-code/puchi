@@ -334,16 +334,11 @@ export default function Luniteca() {
     // Con su veta, no solo su color: estirando, en el iPhone se veía un
     // marrón liso por encima de la corona y por debajo del mueble, y se
     // notaba que ahí se acababa la madera.
-    zona.style.backgroundColor = 'var(--corona-madera)'
-    zona.style.backgroundImage = enMueble
-      ? "url('/texturas/veta-horizontal.jpg')"
-      : "url('/texturas/veta-horizontal.jpg'), linear-gradient(to bottom, transparent 50%, var(--color-bg) 50%)"
-    zona.style.backgroundSize = '420px 420px, 100% 100%'
-    zona.style.backgroundBlendMode = 'overlay, normal'
-    return () => {
-      for (const p of ['backgroundColor', 'backgroundImage', 'backgroundSize', 'backgroundBlendMode']) zona.style[p] = ''
-    }
-  }, [estilo, enMueble, panel.conPanel, panel.raiz])
+    // Con clase y no con estilos a mano: en un monitor ancho asoma la pared
+    // (ver «En el ordenador» en index.css).
+    zona.classList.add('rebote-biblioteca')
+    return () => zona.classList.remove('rebote-biblioteca')
+  }, [estilo, panel.conPanel, panel.raiz])
 
   return (
     // PRUEBA: con el estilo «Biblioteca» (estantes.js) la Luniteca se viste

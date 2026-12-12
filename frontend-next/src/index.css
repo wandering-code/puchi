@@ -1416,6 +1416,102 @@
 .corona-barra [data-pieza="funda"] ~ button .bg-accent,
 .corona-barra button .bg-accent { background: var(--laton-claro); }
 
+/* Lo que asoma al estirar más allá del principio o del final (rebote de
+   iOS): la madera de la corona. La pone la Luniteca en el scroller. */
+.rebote-biblioteca {
+  background-color: var(--corona-madera);
+  background-image: url('/texturas/veta-horizontal.jpg');
+  background-size: 420px 420px;
+  background-blend-mode: overlay;
+}
+
+/* ── PRUEBA: el estilo «Biblioteca» en el ordenador ──────────────────────
+   En el móvil el mueble va de borde a borde. Con sitio de sobra:
+   1. las fichas del fichero, en columnas (una ficha de cartulina de tres
+      mil píxeles no es una ficha);
+   2. la corona, en una sola línea con sus herramientas;
+   3. el mueble deja de crecer y a los lados se ve la pared. */
+@media (min-width: 760px) {
+  .fichero {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    gap: 12px 16px;
+    padding-inline: 20px;
+  }
+  /* Las de una misma fila, igual de altas aunque un título ocupe dos líneas. */
+  .ficha { height: 100%; min-height: 104px; }
+  .ficha-foto { width: 46px; }
+}
+
+/* La corona en una línea: el título y las cifras, pegados arriba con la barra
+   y por encima de ella (que pone la madera y la moldura); las herramientas, a
+   la derecha. El header no ocupa alto: se lo devuelve con el margen. */
+@media (min-width: 1200px) {
+  [data-estilo="biblioteca"] { --alto-corona: 68px; }
+  [data-estilo="biblioteca"] > .corona {
+    position: sticky;
+    top: 0;
+    z-index: 21;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    /* Solo hasta las herramientas: por debajo tienen que poder tocarse. */
+    width: fit-content;
+    height: var(--alto-corona);
+    margin: -1.5rem 0 calc(-1 * var(--alto-corona));
+    padding: 0 0 5px;
+    background: none;
+    white-space: nowrap;
+  }
+  .corona > p, .corona > div { margin-top: 0; }
+  .corona > div { flex-wrap: nowrap; }
+  [data-estilo="biblioteca"] > .corona-barra {
+    display: flex;
+    align-items: center;
+    height: var(--alto-corona);
+    padding-block: 0 5px;
+  }
+  .corona-barra > div { width: 400px; margin-left: auto; }
+  /* Al bajar a una sección desde las cifras, que no quede bajo la corona
+     (separacion.jsx lo pone a mano para la barra del móvil). */
+  .mueble-entero [data-seccion] { scroll-margin-top: var(--alto-corona) !important; }
+  /* Las portadas, al doble: el mínimo está pensado para el ancho de un móvil.
+     Sigue mandando el tamaño elegido en Ajustes. */
+  .expositor { grid-template-columns: repeat(auto-fill, minmax(calc(var(--portada-min) * 2), 1fr)); column-gap: 18px; }
+}
+
+/* La pared: papel pintado a rayas, oscuro y más apagado hacia los bordes,
+   para que se quede detrás y no compita con la madera (lisa y clara, la
+   primera versión, destacaba más que el mueble). El dibujo no cambia de
+   arriba abajo a propósito: así lo que pinta .zocalo::after bajo el mueble
+   casa siempre con lo de los lados, esté donde esté. Con el mueble centrado y su sombra en ella. El
+   ancho sale del relleno de la raíz, así la corona, la barra y el mueble, que
+   ya llegan a su borde con -mx-5, se quedan con la misma medida. */
+@media (min-width: 1840px) {
+  [data-estilo="biblioteca"].fondo-corona, .rebote-biblioteca, .zocalo::after {
+    --papel-pintado:
+      linear-gradient(to right, rgba(0,0,0,.5), transparent 30%, transparent 70%, rgba(0,0,0,.5)) center top / 100vw 100%,
+      repeating-linear-gradient(to right,
+        var(--pared-raya) 0 34px, var(--pared-filo) 34px 35px, transparent 35px 39px, var(--pared-filo) 39px 40px,
+        transparent 40px 74px, var(--pared-filo) 74px 75px, transparent 75px 79px, var(--pared-filo) 79px 80px) center top / 80px 100%;
+    background: var(--papel-pintado), var(--pared);
+    background-blend-mode: normal;
+  }
+  [data-estilo="biblioteca"].fondo-corona {
+    --mueble-ancho: max(1800px, 72vw);
+    padding-inline: calc(50% + 2.5rem - var(--mueble-ancho) / 2);
+  }
+  .mueble-entero { box-shadow: 0 0 50px rgba(10, 5, 2, .7); }
+  /* Aquí la barra de scroll cae sobre la pared: no hay que dejarle el hueco
+     de .deja-la-barra, y sin él la corona llega hasta el costado. */
+  [data-estilo="biblioteca"] > .corona-barra { margin-right: -1.25rem; padding-right: 1.25rem; }
+  .zocalo::after {
+    background: linear-gradient(to bottom, rgba(10, 5, 2, .55), transparent 40px), var(--papel-pintado), var(--pared);
+  }
+}
+:root { --pared: #3b4a3d; --pared-raya: rgba(0,0,0,.1); --pared-filo: rgba(226,196,130,.13); }
+:root[data-tema="oscuro"] { --pared: #18201a; --pared-raya: rgba(0,0,0,.16); --pared-filo: rgba(226,196,130,.07); }
+
 /* ── Aspecto: acento, textura y portadas ────────────────────────────────
    Los elige cada uno en Ajustes y van con su cuenta; los pone platform/tema.js
    (aplicarAspecto) en <html>, antes del primer pintado. Al final del archivo a
