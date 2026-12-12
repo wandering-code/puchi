@@ -221,7 +221,8 @@
   /* iOS hace zoom al enfocar un campo con letra menor de 16px, y con el
      viewport bloqueado ese zoom se queda pegado sin forma de deshacerlo. */
   @media (max-width: 768px) {
-    input, textarea, select { font-size: 16px !important; }
+    /* Menos los del estilo «Biblioteca», que van a más de 16px. */
+    :is(input, textarea, select):not(.panel-biblio :is([data-pieza="formulario"], [data-pieza="precio"], [data-pieza="fechador"]) *) { font-size: 16px !important; }
   }
 
   /* Los campos de texto sí deben poder seleccionarse pese al -webkit-touch-callout
@@ -1884,7 +1885,198 @@
 }
 .cajon > [data-pieza="frente"] + div { padding-top: 20px; }
 .cajon > [data-pieza="pie"] { background: var(--color-surface); }
-.cajon select, .cajon input:not([type="checkbox"]):not([type="range"]), .cajon textarea:not([data-pieza]) { background-color: var(--color-surface); box-shadow: inset 0 1px 3px rgba(60,35,15,.18); }
+.cajon :where(select, input:not([type="checkbox"]):not([type="range"]), textarea:not([data-pieza])) { background-color: var(--color-surface); box-shadow: inset 0 1px 3px rgba(60,35,15,.18); }
+/* Los campos, casillas de impreso y no pastillas redondas. */
+.cajon :where(select, input:not([type="checkbox"]):not([type="range"]), button.bg-accent:not(.rounded-full)) { border-radius: 6px; }
+
+/* Dónde se lee: las tres opciones en una balda (BaldaFormatos.jsx). */
+.balda-formatos {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.25fr;
+  border-radius: 5px;
+  overflow: hidden;
+  background-color: var(--mueble-fondo);
+  background-image:
+    url('/texturas/veta-vertical.jpg'),
+    linear-gradient(to bottom, rgba(15,7,2,.6), transparent 34px),
+    linear-gradient(to right, rgba(15,7,2,.45), transparent 16%, transparent 84%, rgba(15,7,2,.45));
+  background-size: 420px 420px, 100% 100%, 100% 100%;
+  background-blend-mode: overlay, normal, normal;
+  box-shadow: 0 3px 6px rgba(40,20,6,.4), inset 0 0 0 1px rgba(20,10,4,.5);
+}
+/* La balda, con los rótulos en su canto */
+.balda-formatos::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 40px;
+  background-image:
+    url('/texturas/veta-horizontal.jpg'),
+    linear-gradient(to bottom, var(--mueble-tablero) 0 5px, var(--mueble-canto-luz) 5px 6px, var(--mueble-canto) 6px 37px, var(--mueble-canto-oscuro) 37px);
+  background-size: 360px 360px, 100% 100%;
+  background-blend-mode: overlay, normal;
+}
+.balda-formatos button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 22px 4px 7px;
+  touch-action: manipulation;
+}
+/* La luz sobre la elegida: una capa que aparece, no un fondo que cambia. */
+.balda-formatos button::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 38px;
+  background: radial-gradient(ellipse 60% 75% at 50% 60%, rgba(255,205,130,.75), transparent);
+  opacity: 0;
+  transition: opacity .25s ease-out;
+}
+.balda-formatos button[aria-pressed="true"]::before { opacity: 1; }
+.balda-formatos svg { position: relative; display: block; opacity: .62; transition: opacity .25s ease-out; }
+.balda-formatos button[aria-pressed="true"] svg, .balda-formatos:not(:has([aria-pressed="true"])) svg { opacity: 1; }
+.balda-formatos button > span {
+  position: relative;
+  margin-top: 8px;
+  padding: 3px 10px 2px;
+  border-radius: 2px;
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 18px;
+  color: #2a1d13;
+  background: var(--placa-carton);
+  box-shadow: 0 1px 2px rgba(20,10,4,.5), inset 0 0 0 1px rgba(80,50,20,.35);
+}
+.balda-formatos button[aria-pressed="true"] > span {
+  background: radial-gradient(ellipse 70% 55% at 50% 12%, rgba(255,250,225,.8), transparent 70%), linear-gradient(to bottom, var(--laton-claro), var(--laton) 60%, var(--laton-oscuro));
+}
+
+/* Cualquier interruptor: ranura oscura y mando de latón. */
+.panel-biblio [role="switch"] > span:first-child { background: #2a1a12; box-shadow: inset 0 2px 4px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.35); }
+.panel-biblio [role="switch"] > span:first-child > span:last-child {
+  background: radial-gradient(circle at 38% 30%, #fff6da 0 1.5px, var(--laton-claro) 4px, var(--laton) 55%, var(--laton-oscuro));
+  box-shadow: 0 1px 3px rgba(0,0,0,.6);
+}
+/* Lo que se rellena en papel: fichas y hojas de préstamo. */
+.panel-biblio [data-pieza="palanca"], .panel-biblio [data-pieza="formulario"], .panel-biblio [data-pieza="fechador"] {
+  --color-ink: #2b2118; --color-ink-dim: #4d3d2c; --color-ink-mute: #6b5a46; --color-accent: #8a2e22;
+  border: 0;
+  border-radius: 3px;
+  color: #2b2118;
+  background: radial-gradient(ellipse 120% 140% at 50% 40%, transparent 60%, rgba(150,110,50,.16)), #f7f0dd;
+  box-shadow: 0 2px 4px rgba(50,28,8,.28), 0 0 0 .5px rgba(90,60,25,.3);
+}
+:root[data-tema="oscuro"] .panel-biblio :is([data-pieza="palanca"], [data-pieza="formulario"], [data-pieza="fechador"]) { background-color: #d9ceb4; }
+.panel-biblio [data-pieza="palanca"] { margin-top: 14px; }
+/* Las páginas: un renglón del impreso, «Páginas (eReader) …… 338». */
+.panel-biblio [data-pieza="formulario"] { margin-top: 12px; padding: 12px 16px 16px; border-top: 3px double rgba(176,48,40,.6); }
+.panel-biblio [data-pieza="formulario"] label { display: flex; align-items: baseline; gap: 10px; }
+.panel-biblio [data-pieza="formulario"] label > span { margin: 0; flex: 1; font-family: var(--tipo-maquina); }
+.panel-biblio [data-pieza="formulario"] input {
+  width: 96px;
+  height: 38px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 2px dotted rgba(43,33,24,.55);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  text-align: center;
+  font-family: 'Caveat', cursive;
+  font-size: 27px;
+  font-weight: 700;
+  color: #27304f;
+}
+.panel-biblio [data-pieza="formulario"] input:focus { border-bottom: 2px solid #8a2e22; }
+/* Las fechas, estampadas con el fechador de la biblioteca. */
+.panel-biblio [data-pieza="fechador"] { gap: 0; padding: 6px; grid-template-columns: .75fr 2fr 1.1fr; }
+.panel-biblio [data-pieza="fechador"] select {
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  text-align: center;
+  text-align-last: center;
+  text-transform: uppercase;
+  font-family: var(--tipo-maquina);
+  font-size: 17px;
+  font-weight: 700;
+  color: #8a2e22;
+}
+.panel-biblio [data-pieza="fechador"] select + select { border-left: 1px dashed rgba(43,33,24,.35); }
+
+/* Las carpetas, de cartulina con su pestaña; la del libro, sacada un poco y
+   con la pestaña granate. */
+.panel-biblio [data-pieza="carpeta"] {
+  position: relative;
+  overflow: visible;
+  margin-top: 9px;
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 0 6px 4px 4px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: #3a2814;
+  white-space: normal;
+  background: linear-gradient(to bottom, rgba(255,240,210,.45), transparent 55%), var(--kraft);
+  box-shadow: 0 2px 4px rgba(50,28,8,.35), inset 0 1px 0 rgba(255,255,255,.35);
+}
+.panel-biblio [data-pieza="carpeta"]::before {
+  content: '';
+  position: absolute;
+  left: 0; bottom: 100%;
+  width: 92px; height: 9px;
+  border-radius: 5px 0 0 0;
+  background: linear-gradient(rgba(255,240,210,.45), rgba(255,240,210,.45)), var(--kraft);
+  clip-path: polygon(0 0, 88% 0, 100% 100%, 0 100%);
+}
+.panel-biblio [data-pieza="carpeta"][aria-pressed="true"] { color: #8a2e22; background: linear-gradient(to bottom, rgba(255,255,255,.5), transparent 55%), #f1e0b8; }
+.panel-biblio [data-pieza="carpeta"][aria-pressed="true"]::before { background: #8a2e22; }
+
+/* El precio, en su etiqueta de cartón colgada de un cordel. */
+.panel-biblio [data-pieza="precio"] {
+  max-width: 290px;
+  margin: 2px auto 0;
+  padding: 16px 22px 16px 58px;
+  color: #3a2814;
+  --color-ink-dim: #5a4226; --color-ink-mute: #5a4226;
+  background:
+    radial-gradient(circle at 27px 50%, var(--color-bg) 0 6px, var(--laton-oscuro) 6.5px, var(--laton) 8.5px, var(--laton-oscuro) 10px, transparent 10.5px),
+    linear-gradient(to bottom, rgba(255,240,210,.4), transparent 60%),
+    var(--kraft);
+  clip-path: polygon(20px 0, 100% 0, 100% 100%, 20px 100%, 0 calc(100% - 26px), 0 26px);
+}
+.panel-biblio [data-pieza="precio"] > span { font-family: var(--tipo-maquina); font-size: 12px; }
+.panel-biblio [data-pieza="precio"] input {
+  border: 0;
+  border-bottom: 2px solid rgba(58,40,20,.4);
+  border-radius: 0;
+  padding-left: 2px;
+  background: none;
+  box-shadow: none;
+  font-family: 'Caveat', cursive;
+  font-size: 36px;
+  font-weight: 700;
+  color: #27304f;
+}
+.panel-biblio [data-pieza="precio"] div > span { right: 4px; font-family: 'Caveat', cursive; font-size: 30px; font-weight: 700; }
+
+/* Las veces leído, en un contador mecánico. */
+.panel-biblio [data-pieza="contador"] {
+  min-width: 76px;
+  padding: 8px 16px 6px;
+  border-radius: 5px;
+  text-align: center;
+  color: #f5ead0;
+  background: linear-gradient(to bottom, #0f0a07, #35271e 38%, #35271e 62%, #0f0a07);
+  box-shadow: 0 0 0 3px var(--laton), 0 0 0 4px var(--laton-oscuro), 0 3px 6px rgba(40,20,6,.5);
+}
+
 /* Las opciones, etiquetas de papel; la elegida, de latón. */
 .panel-biblio [data-pieza="opcion"] {
   border-radius: 4px;

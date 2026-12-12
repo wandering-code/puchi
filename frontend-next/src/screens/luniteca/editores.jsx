@@ -4,6 +4,7 @@ import { CON_AUDIOLIBROS } from '../../platform/variante'
 import Interruptor from '../../ui/Interruptor'
 import { FORMATO_LABEL, etiquetaFormato, STATUS_COLOR, STATUS_LABEL, STATUS_ORDER, formatoPrecio, readingDatesLabel, statusPatch } from './shelf'
 import { IconChevron } from '../../ui/icons'
+import BaldaFormatos from './BaldaFormatos'
 import Marco from '../../ui/Marco'
 import { usarBiblioteca } from './estantes'
 import HojaInferior, { useHoja } from './HojaInferior'
@@ -140,7 +141,7 @@ export function CamposFecha({ value, onChange }) {
   }, [])
 
   return (
-    <div className="grid grid-cols-[1fr_1.6fr_1.2fr] gap-2">
+    <div data-pieza="fechador" className="grid grid-cols-[1fr_1.6fr_1.2fr] gap-2">
       <select value={d ?? ''} onChange={e => cambiar('d', e.target.value)} className={estilo} aria-label="Día">
         <option value="">—</option>
         {listas
@@ -252,6 +253,8 @@ function BotonCarpeta({ activa, onClick, children }) {
   return (
     <button
       onClick={onClick}
+      data-pieza="carpeta"
+      aria-pressed={activa}
       className={`shrink-0 truncate rounded-xl2 border px-3.5 py-2.5 text-left text-sm transition-colors ${
         activa ? 'border-accent-line bg-accent-soft text-accent' : 'border-line text-ink-dim'
       }`}
@@ -276,6 +279,7 @@ const FORMATO_OPCIONES = [
 function aTexto(n) { return n != null ? String(n) : '' }
 
 export function EditorFormato({ entry, onActualizar }) {
+  const biblio = usarBiblioteca()
   const hoja = useHoja()
   const libro = entry.book
   const formato = entry.reading_format
@@ -314,6 +318,7 @@ export function EditorFormato({ entry, onActualizar }) {
         {etiquetaFormato(entry, CON_AUDIOLIBROS) || 'Dónde lees'}
       </Pastilla>
       <HojaInferior abierta={hoja.abierta} titulo="Dónde lees este libro" onCerrar={hoja.cerrar}>
+        {biblio ? <BaldaFormatos formato={formato} onElegir={elegir} /> : (
         <div className="flex flex-col gap-2 pb-2">
           {FORMATO_OPCIONES.map(([id, etiqueta]) => (
             <button
@@ -327,12 +332,13 @@ export function EditorFormato({ entry, onActualizar }) {
             </button>
           ))}
         </div>
+        )}
 
         {/* El audio se suma a cualquiera de los tres: se puede leer en papel
             y escuchar a la vez. Solo en /kokito mientras los audiolibros
             sean de prueba. */}
         {CON_AUDIOLIBROS && (
-          <div className="mt-3 rounded-xl2 border border-line px-4 py-3">
+          <div data-pieza="palanca" className="mt-3 rounded-xl2 border border-line px-4 py-3">
             <Interruptor
               puesto={!!entry.listening}
               onCambiar={v => onActualizar({ listening: v })}
@@ -343,7 +349,7 @@ export function EditorFormato({ entry, onActualizar }) {
         )}
 
         {(muestraFisico || muestraEreader) && (
-          <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4">
+          <div data-pieza="formulario" className="mt-4 flex flex-col gap-3 border-t border-line pt-4">
             {muestraFisico && (
               <CampoPaginas
                 etiqueta="Páginas (edición física)"
@@ -418,7 +424,7 @@ export function EditorPrecio({ entry, onActualizar }) {
         {entry.price != null ? formatoPrecio(entry.price) : 'Precio'}
       </Pastilla>
       <HojaInferior abierta={hoja.abierta} titulo="Precio" onCerrar={hoja.cerrar}>
-        <label className="block">
+        <label data-pieza="precio" className="block">
           <span className="mb-1.5 block text-[13px] text-ink-dim">Lo que costó esta copia</span>
           <div className="relative">
             <input
@@ -462,6 +468,7 @@ export function EditorLecturas({ entry, onActualizar }) {
               <BotonPaso onClick={() => paso(-1)} deshabilitado={veces <= 1} etiqueta="Una menos">−</BotonPaso>
               <motion.span
                 key={veces}
+                data-pieza="contador"
                 className="font-display text-4xl font-bold tabular-nums"
                 initial={{ opacity: 0, transform: 'translateY(6px)' }}
                 animate={{ opacity: 1, transform: 'translateY(0px)' }}
@@ -482,6 +489,7 @@ function BotonPaso({ onClick, deshabilitado, etiqueta, children }) {
       onClick={onClick}
       disabled={deshabilitado}
       aria-label={etiqueta}
+      data-pieza="pomo"
       className="flex h-12 w-12 items-center justify-center rounded-full border border-line text-xl text-ink transition-colors active:bg-surface-2 disabled:opacity-40"
     >
       {children}
