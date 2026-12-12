@@ -4,6 +4,8 @@ import { CON_AUDIOLIBROS } from '../../platform/variante'
 import Interruptor from '../../ui/Interruptor'
 import { FORMATO_LABEL, etiquetaFormato, STATUS_COLOR, STATUS_LABEL, STATUS_ORDER, formatoPrecio, readingDatesLabel, statusPatch } from './shelf'
 import { IconChevron } from '../../ui/icons'
+import Marco from '../../ui/Marco'
+import { usarBiblioteca } from './estantes'
 import HojaInferior, { useHoja } from './HojaInferior'
 import { LLEGADA, SALIDA } from '../../ui/curvas'
 import { deslizar, fotografiar, movimientoReducido } from '../../ui/telon'
@@ -502,7 +504,11 @@ export function Sinopsis({ texto }) {
   const [nodo, setNodo] = useState(null)
   const caja = useRef(null)
   const cortina = useRef(null)
-  const alturaPlegada = Math.round(15 * 1.7 * LINEAS_PLEGADA)
+  // PRUEBA: con el estilo «Biblioteca», la página de un libro (.hoja en
+  // index.css). Su fondo va en un Marco, que crece con el telón.
+  const biblio = usarBiblioteca()
+  const marco = useRef(null)
+  const alturaPlegada = biblio ? 26 * LINEAS_PLEGADA : Math.round(15 * 1.7 * LINEAS_PLEGADA)
 
   useEffect(() => {
     setAbierta(false)
@@ -544,13 +550,18 @@ export function Sinopsis({ texto }) {
         : [{ transform: `translateY(${delta}px)` }, { transform: 'translateY(0px)' }],
       opciones,
     )
-    animaciones.current = [...hechas, tapa]
+    animaciones.current = [...hechas, tapa, ...(marco.current?.telon({ abriendo: abierta, delta, opciones }) ?? [])]
     tapa.onfinish = () => setAnimando(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [abierta])
   useLayoutEffect(() => { if (!animando) parar() }, [animando])
 
-  if (!texto) return <p className="text-sm text-ink-mute">Este libro todavía no tiene sinopsis.</p>
+  if (!texto) {
+    const nada = 'Este libro todavía no tiene sinopsis.'
+    return biblio
+      ? <Hoja marco={marco}><p className="text-center font-display text-sm italic text-ink-mute">{nada}</p></Hoja>
+      : <p className="text-sm text-ink-mute">{nada}</p>
+  }
 
   const desborda = altura != null && altura > alturaPlegada + 4
   // Plegándose sigue con la altura entera hasta que el telón ha bajado del
@@ -558,15 +569,15 @@ export function Sinopsis({ texto }) {
   // mismo fotograma).
   const entera = abierta || animando
 
-  return (
-    <div>
+  const cuerpo = (
+    <>
       <div
         ref={caja}
         className="relative overflow-hidden"
         style={{ height: entera || !desborda ? undefined : alturaPlegada }}
       >
-        <p ref={setNodo} className="whitespace-pre-line text-[15px] leading-[1.7] text-ink-dim">
-          {texto}
+        <p ref={setNodo} lang={biblio && EN_INGLES.test(texto) ? 'en' : undefined} className={`whitespace-pre-line ${biblio ? 'hoja-texto' : 'text-[15px] leading-[1.7] text-ink-dim'}`}>
+          {biblio ? texto.replace(/\*\*/g, '').trim() : texto}
         </p>
         {desborda && (
           <>
@@ -592,12 +603,34 @@ export function Sinopsis({ texto }) {
       {desborda && (
         <button
           onClick={() => { setAnimando(true); setAbierta(v => !v) }}
+          data-pieza="pasar"
           className="mt-2 flex items-center gap-1 text-sm font-semibold text-accent"
         >
           {abierta ? 'Leer menos' : 'Leer más'}
           <IconChevron className={`h-3.5 w-3.5 transition-transform ${abierta ? 'rotate-180' : ''}`} />
         </button>
       )}
+    </>
+  )
+  return biblio ? <Hoja marco={marco}>{cuerpo}</Hoja> : <div>{cuerpo}</div>
+}
+
+// Para partir las palabras a final de renglón según su idioma.
+const EN_INGLES = /\b(the|and|of|with)\b/i
+
+// La página: papel, una viñeta arriba y, debajo, el canto de las que siguen.
+function Hoja({ marco, children }) {
+  return (
+    <div className="hoja relative isolate">
+      <Marco ref={marco} radio={4} fondo="bg-bg" borde="var(--hoja-filo)" />
+      <div className="hoja-cuerpo">
+        <svg viewBox="0 0 120 12" aria-hidden className="hoja-vineta">
+          <path d="M0 6h44M76 6h44" stroke="currentColor" strokeWidth=".8" />
+          <path d="M60 1l4 5-4 5-4-5zM50 6l3-2 3 2-3 2zM64 6l3-2 3 2-3 2z" fill="currentColor" />
+        </svg>
+        {children}
+      </div>
+      <div className="hoja-canto" aria-hidden />
     </div>
   )
 }

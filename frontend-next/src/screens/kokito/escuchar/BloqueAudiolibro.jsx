@@ -8,6 +8,8 @@ import { IconAuriculares, IconCheck, IconEreader as IconLibroAbierto, IconLibroF
 import { Girando } from '../audiolibros/Audiolibros'
 import { duracion, reloj } from '../audiolibros/formato'
 import { Ecualizador } from './PantallaReproductor'
+import Cinta from './Cinta'
+import { usarBiblioteca } from '../../luniteca/estantes'
 import MuestraDeVoz from './MuestraDeVoz'
 import { tf } from '../../../ui/transformar'
 import Desplegable from '../../../ui/Desplegable'
@@ -62,13 +64,18 @@ export default function BloqueAudiolibro({ bookId, abierta, version = 0, pagina 
 
 // Leer el libro en la app (#78): solo un icono, a petición del usuario, para
 // no quitarle protagonismo al audiolibro.
-function BotonLeer({ r, datos }) {
+function etiquetaDeLeer(datos) {
   const leido = datos.read && datos.chapters.find(c => c.id === datos.read.chapter_id)
-  const etiqueta = leido ? `Seguir leyendo: «${leido.title}»` : 'Leer el libro aquí'
+  return leido ? `Seguir leyendo: «${leido.title}»` : 'Leer el libro aquí'
+}
+
+function BotonLeer({ r, datos }) {
+  const etiqueta = etiquetaDeLeer(datos)
   return (
     <motion.button
       data-pulsa="0.9"
       onClick={() => r.leer(datos)}
+      data-pieza="pomo"
       aria-label={etiqueta}
       title={etiqueta}
       className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-accent-line bg-surface text-accent"
@@ -79,6 +86,7 @@ function BotonLeer({ r, datos }) {
 }
 
 function Escuchar({ r, datos, pedido, leer }) {
+  const biblio = usarBiblioteca()
   const esteSuena = r.libro?.id === datos.id && r.cap
   const sonando = esteSuena && r.sonando
   const hayAlgo = datos.chapters_ready > 0
@@ -145,6 +153,20 @@ function Escuchar({ r, datos, pedido, leer }) {
       transition={SUAVE}
       className="mt-6 w-full"
     >
+      {biblio ? (
+        <Cinta
+          titulo={sonando ? 'Sonando ahora' : 'Audiolibro'}
+          // En la etiqueta, el capítulo a secas: con «Vas por» no cabía.
+          detalle={!esteSuena && guardado ? detalle.replace(/^Vas por «(.*)»/, '$1') : detalle}
+          fraccion={esteSuena ? escuchado(datos.chapters, r.cap.id, r.t) : datos.progress?.percent}
+          sonando={!!sonando}
+          onVista={abrirVista}
+          onPlay={hayAlgo ? play : null}
+          etiquetaPlay={sonando ? 'Pausa' : guardado || esteSuena ? 'Seguir escuchando' : 'Escuchar'}
+          onLeer={leer ? () => r.leer(datos) : null}
+          etiquetaLeer={etiquetaDeLeer(datos)}
+        />
+      ) : (
       <div className="flex items-center gap-3 rounded-xl3 border border-accent-line bg-accent-soft/50 p-3 text-left">
         <button onClick={abrirVista} className="flex min-w-0 flex-1 items-center gap-3 text-left">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface text-accent shadow-sm">
@@ -169,13 +191,14 @@ function Escuchar({ r, datos, pedido, leer }) {
           </motion.button>
         )}
       </div>
+      )}
       {/* El contenido se monta aunque esté cerrado: sin lectura (un libro ya
           leído no la trae) `lectura.page` tumbaba la app entera. Desplegable
           sigue enseñando lo último mientras se pliega. */}
       <Desplegable abierto={!!(noCoincide && capLectura)}>
         {lectura && capLectura && (
         <div className="overflow-hidden">
-            <div className="mt-2 flex items-center gap-3 rounded-xl2 border border-line bg-surface px-3 py-2.5 text-left">
+            <div data-pieza="nota-pagina" className="mt-2 flex items-center gap-3 rounded-xl2 border border-line bg-surface px-3 py-2.5 text-left">
               <IconLibroAbierto className="h-4 w-4 shrink-0 text-ink-mute" />
               <span className="min-w-0 flex-1 text-xs leading-snug text-ink-dim">
                 {audioPorDelante
@@ -199,6 +222,19 @@ function Escuchar({ r, datos, pedido, leer }) {
       </Desplegable>
     </motion.div>
   )
+}
+
+// Qué parte del libro va escuchada (0 a 1), con lo que suena ahora mismo.
+function escuchado(caps, capId, t) {
+  let antes = 0
+  let total = 0
+  let visto = false
+  for (const c of caps) {
+    if (c.id === capId) { antes += t; visto = true }
+    else if (!visto) antes += c.duration_s || 0
+    total += c.duration_s || 0
+  }
+  return total ? antes / total : 0
 }
 
 // Cuántos segundos de audio hay de tu página a lo que suena: positivo si el
@@ -283,7 +319,7 @@ function Peticion({ bookId, peticion, onCambio }) {
   if (!status) {
     return (
       <motion.div initial={{ opacity: 0, transform: tf({ y: 6 }) }} animate={{ opacity: 1, transform: tf({ y: 0 }) }} exit={{ opacity: 0 }} transition={SUAVE} className="mt-6 w-full">
-        <div className="flex items-center gap-3 rounded-xl3 border border-dashed border-line p-3 text-left">
+        <div data-pieza="papeleta" className="flex items-center gap-3 rounded-xl3 border border-dashed border-line p-3 text-left">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-2 text-ink-dim">
             <IconAuriculares className="h-5 w-5" />
           </span>
@@ -316,7 +352,7 @@ function Peticion({ bookId, peticion, onCambio }) {
 
   return (
     <motion.div initial={{ opacity: 0, transform: tf({ y: 6 }) }} animate={{ opacity: 1, transform: tf({ y: 0 }) }} exit={{ opacity: 0 }} transition={SUAVE} className="mt-6 w-full">
-      <div className={`flex items-center gap-3 rounded-xl3 border p-3 text-left ${
+      <div data-pieza="papeleta" className={`flex items-center gap-3 rounded-xl3 border p-3 text-left ${
         rechazado ? 'border-line bg-surface-2/60' : 'border-accent-line bg-accent-soft/50'}`}
       >
         <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface shadow-sm ${

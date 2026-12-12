@@ -1693,6 +1693,186 @@
 .panel-biblio [data-pieza="notas"]::placeholder { color: rgba(39,48,79,.45); }
 :root[data-tema="oscuro"] .panel-biblio [data-pieza="notas"] { background-color: #ddd3bb; }
 
+/* La sinopsis, la página de un libro: letra de imprenta con su capitular. */
+.hoja {
+  --color-bg: #fbf6e8;
+  --hoja-filo: rgba(90,60,25,.28);
+  --color-ink-mute: #7b6850;
+  --color-accent: #8a2e22;
+  color: #2e241a;
+}
+:root[data-tema="oscuro"] .panel-biblio .hoja { --color-bg: #ddd3bb; --hoja-filo: rgba(0,0,0,.4); }
+.hoja-cuerpo { padding: 14px 22px 16px 24px; }
+/* El lomo, donde la página se curva. Por encima de todo, sin tapar toques. */
+.hoja::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 8px 0;
+  width: 22px;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: 4px 0 0 4px;
+  background: linear-gradient(to right, rgba(90,55,20,.24), rgba(90,55,20,.07) 45%, transparent);
+}
+.hoja-vineta { display: block; width: 120px; margin: 0 auto 12px; color: var(--color-accent); opacity: .75; }
+.hoja-texto {
+  font-family: var(--font-display);
+  font-size: 14px;
+  line-height: 26px;
+  text-align: justify;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
+.hoja-texto::first-letter {
+  float: left;
+  font-size: 84px;
+  line-height: 72px;
+  font-weight: 700;
+  padding: 4px 8px 0 0;
+  color: var(--color-accent);
+}
+.hoja [data-pieza="pasar"] { margin: 10px auto 0; font-family: var(--font-display); font-size: 13px; font-style: italic; }
+/* En un móvil muy estrecho, sin justificar (quedaban huecos enormes) y sin el
+   adorno de la balda, que se salía. */
+@media (max-width: 359px) {
+  .hoja-texto { text-align: left; }
+  .ficha-adorno { display: none; }
+}
+/* El canto de las páginas de debajo. */
+.hoja-canto {
+  position: relative;
+  height: 8px;
+  margin: -1px 2px 0 1px;
+  border-radius: 0 0 5px 4px;
+  background: repeating-linear-gradient(to bottom, var(--color-bg) 0 1.5px, rgba(90,60,25,.38) 1.5px 2.3px);
+  box-shadow: 0 4px 7px -1px rgba(50,28,8,.4);
+}
+
+/* El audiolibro, una cinta de casete (screens/kokito/escuchar/Cinta.jsx). */
+.cinta { width: 100%; max-width: 300px; margin-inline: auto; }
+.cinta-caja {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+  box-shadow: 0 5px 9px rgba(40,20,6,.45);
+  touch-action: manipulation;
+}
+.cinta-bobina {
+  position: absolute;
+  top: 54.3%;   /* 101 de 186 */
+  width: 10.7%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  animation: cinta-gira 4.5s linear infinite paused;
+}
+.cinta-suena .cinta-bobina { animation-play-state: running; will-change: transform; }
+@keyframes cinta-gira { to { transform: rotate(-360deg); } }
+@media (prefers-reduced-motion: reduce) { .cinta-bobina { animation: none; } }
+.cinta-letra {
+  position: absolute;
+  left: 17.5%; right: 7%;
+  top: 8.4%;
+  text-align: left;
+  font-family: 'Caveat', cursive;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 24px;
+  color: #27304f;
+}
+.cinta-letra > span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cinta-letra-seguida { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+/* Las teclas de la pletina: se hunden al tocarlas, y la de sonar se queda
+   hundida mientras suena. */
+.cinta-teclas {
+  display: flex;
+  gap: 3px;
+  margin: -6px 10px 0;
+  padding: 11px 5px 6px;
+  border-radius: 0 0 9px 9px;
+  background: linear-gradient(to bottom, #120a06, #2c1a12);
+  box-shadow: 0 3px 6px rgba(40,20,6,.4), inset 0 -1px 0 rgba(255,220,170,.2);
+}
+.tecla {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  border-radius: 3px 3px 6px 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #3a2814;
+  background: linear-gradient(to bottom, #d9c9a4, #f6ecd2 22%, #e9dab6 82%, #c4b088);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 4px 0 #8f7a54, 0 5px 4px rgba(0,0,0,.5);
+  transition: transform .12s ease-out;
+  touch-action: manipulation;
+}
+.tecla-roja {
+  color: #f8ead0;
+  background: linear-gradient(to bottom, #6f2119, #a03a2c 22%, #8a2e22 82%, #641d15);
+  box-shadow: inset 0 1px 0 rgba(255,210,180,.3), 0 4px 0 #4a130d, 0 5px 4px rgba(0,0,0,.5);
+}
+.tecla:active { transform: translateY(3px); }
+.tecla[aria-pressed="true"] { transform: translateY(2px); box-shadow: inset 0 2px 5px rgba(0,0,0,.45), 0 2px 0 #4a130d; }
+
+/* «Leyendo vas por la pág. 344»: una nota pegada con celo. */
+.panel-biblio [data-pieza="nota-pagina"] {
+  position: relative;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  max-width: 284px;
+  margin: 20px auto 8px;
+  padding: 16px 16px 12px;
+  border: 0;
+  border-radius: 1px 1px 14px 1px;
+  --color-ink-dim: #3a2f1c; --color-ink-mute: #6d5c3c;
+  background: linear-gradient(to bottom, rgba(255,255,255,.35), transparent 40%), #f3dd92;
+  box-shadow: 0 3px 5px rgba(50,28,8,.32);
+}
+:root[data-tema="oscuro"] .panel-biblio [data-pieza="nota-pagina"] { background-color: #d8c27c; }
+.panel-biblio [data-pieza="nota-pagina"]::before {
+  content: '';
+  position: absolute;
+  top: -9px; left: calc(50% - 32px);
+  width: 64px; height: 18px;
+  rotate: -2deg;
+  background: rgba(255,250,225,.6);
+  box-shadow: 0 1px 1px rgba(60,40,10,.2);
+}
+.panel-biblio [data-pieza="nota-pagina"] > svg { display: none; }
+.panel-biblio [data-pieza="nota-pagina"] > span { font-family: 'Caveat', cursive; font-size: 19px; font-weight: 600; line-height: 22px; text-align: center; }
+.panel-biblio [data-pieza="nota-pagina"] > button {
+  padding-block: 8px;
+  border: 1.5px solid rgba(138,46,34,.55);
+  background: none;
+  color: #8a2e22;
+  font-size: 13px;
+}
+
+/* Pedir el audiolibro: la papeleta de préstamo, con su talón. */
+.panel-biblio [data-pieza="papeleta"] {
+  --color-ink-dim: #5a4a38; --color-ink-mute: #6b5a46; --color-accent: #8a2e22;
+  position: relative;
+  border: 0;
+  border-radius: 3px;
+  padding: 14px 14px 14px 12px;
+  gap: 22px;
+  color: #2b2118;
+  background:
+    linear-gradient(to bottom, rgba(138,46,34,.85) 0 2px, transparent 2px 4px, rgba(138,46,34,.5) 4px 5px, transparent 5px),
+    repeating-linear-gradient(to bottom, rgba(43,33,24,.4) 0 4px, transparent 4px 8px) 66px 0 / 1px 100% no-repeat,
+    #f7f0dd;
+  -webkit-mask: radial-gradient(circle 6px at 66px 0, transparent 96%, #000) top / 100% 51% no-repeat, radial-gradient(circle 6px at 66px 100%, transparent 96%, #000) bottom / 100% 51% no-repeat;
+          mask: radial-gradient(circle 6px at 66px 0, transparent 96%, #000) top / 100% 51% no-repeat, radial-gradient(circle 6px at 66px 100%, transparent 96%, #000) bottom / 100% 51% no-repeat;
+}
+:root[data-tema="oscuro"] .panel-biblio [data-pieza="papeleta"] { background-color: #d9ceb4; }
+.panel-biblio [data-pieza="papeleta"] > span:first-child { background: none; box-shadow: none; color: #8a2e22; }
+.panel-biblio [data-pieza="papeleta"] .text-xs { font-family: var(--tipo-maquina); }
+.panel-biblio [data-pieza="papeleta"] button.bg-accent-soft { background: #8a2e22; color: #f8ead0; border-color: #5f1a12; font-family: inherit; border-radius: 4px; }
+
 /* ── El cajón: las hojas que suben ── */
 [data-estilo="biblioteca"].cajon { background-color: var(--color-bg); }
 .cajon > .asa-biblio { padding-block: 11px 4px; }
