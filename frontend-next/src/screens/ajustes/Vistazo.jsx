@@ -5,7 +5,7 @@ import { recordado, recordar } from '../../platform/memoria'
 import { usarPreferencia } from '../../platform/preferencias'
 import { Cifras, Coleccion, Herramientas, LibrosLeyendo } from '../luniteca/Luniteca'
 import { LunaDelPanel, usarPanel } from '../luniteca/panel'
-import { CajaSeccion, SECCIONES_ESTANTERIA, TituloSeccion, huecoEntreSecciones, usarOrdenDeSecciones, usarSeparacion } from '../luniteca/separacion'
+import { CajaSeccion, FORMA_MUEBLE, SECCIONES_ESTANTERIA, TituloSeccion, huecoEntreSecciones, usarOrdenDeSecciones, usarSeparacion } from '../luniteca/separacion'
 import { generosDeAutores } from '../luniteca/shelf'
 
 // La vista previa de Ajustes: un trozo de TU Luniteca, con tus libros, pintado
@@ -61,7 +61,7 @@ export default function Vistazo() {
           </div>
         )}
         {/* Que se lea como lo que es: una muestra, no la pantalla de verdad. */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-bg to-transparent" />
+        <div data-pieza="difumina" className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-bg to-transparent" />
         <span className="pointer-events-none absolute bottom-2.5 right-3 rounded-full border border-line bg-surface px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ink-mute">
           Vista previa
         </span>
@@ -74,7 +74,8 @@ function MiniLuniteca({ shelf }) {
   // usarPanel sin colgarle la raíz (raiz): así no le cambia el fondo a la
   // pantalla de Ajustes, que es lo que hace en la Luniteca de verdad.
   const panel = usarPanel(true)
-  const [separacion] = usarSeparacion()
+  const [elegida] = usarSeparacion()
+  const separacion = panel.mueble ? FORMA_MUEBLE : elegida
   const [vista] = usarPreferencia('vista', 'grid')
   const generos = useMemo(() => generosDeAutores(shelf), [shelf])
   const [secciones] = usarOrdenDeSecciones()
@@ -90,7 +91,7 @@ function MiniLuniteca({ shelf }) {
   }, [shelf])
 
   return (
-    <div className={panel.claseRaiz}>
+    <div data-estilo={panel.estilo} className={panel.claseRaiz}>
       <header className={panel.claseCabecera}>
         <LunaDelPanel conPanel={panel.conPanel} />
         <h2 className="relative font-display text-[1.75rem] font-bold tracking-[-0.02em]">Luniteca</h2>
@@ -106,7 +107,7 @@ function MiniLuniteca({ shelf }) {
         onAbrirHoja={nada} onAnadir={nada}
         ordenActivo={false} filtrosActivos={false}
       />
-      <div className={`mt-5 ${huecoEntreSecciones(separacion)}`}>
+      <div className={`mt-5 ${huecoEntreSecciones(separacion)} ${panel.mueble ? 'mueble-entero' : ''}`}>
         {secciones.visibles.filter(id => muestra[id].length > 0).map(id => (
           <Fragment key={id}>
             <CajaSeccion variante={separacion} estado={id}>
@@ -121,7 +122,7 @@ function MiniLuniteca({ shelf }) {
               {id === 'reading'
                 ? <LibrosLeyendo entries={muestra.reading} vista={vista} onAbrir={nada} generosDeAutor={generos} />
                 : (
-                  <div className="pt-3">
+                  <div className="pt-3" data-hueco-libros>
                     <Coleccion entries={muestra[id]} vista={vista} onAbrir={nada} generosDeAutor={generos} />
                   </div>
                 )}

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { usarPreferencia } from '../../platform/preferencias'
 import { IconLuna } from '../../ui/icons'
+import { usarBiblioteca } from './estantes'
 
 // PRUEBA (2026-10-18, #79): la cabecera de las estanterías (Luniteca y el
 // club) como un panel teñido del color de la app, con una luna de fondo, que
@@ -21,7 +22,9 @@ export function usarCabeceraConPanel() {
 // Todo lo que cambia con el panel puesto. `listo`: si la pantalla ya ha
 // pintado su contenido (antes, `raiz` no apunta a nada).
 export function usarPanel(listo = true) {
-  const [conPanel] = usarCabeceraConPanel()
+  const [elegido] = usarCabeceraConPanel()
+  const mueble = usarBiblioteca()
+  const conPanel = elegido && !mueble
   const raiz = useRef(null)
 
   // El rebote del iPhone al tirar hacia abajo estando arriba deja ver el
@@ -34,6 +37,37 @@ export function usarPanel(listo = true) {
     zona.style.background = FONDO_REBOTE
     return () => { zona.style.background = '' }
   }, [conPanel, listo])
+
+  // PRUEBA: con el estilo «Biblioteca», lo que asoma por arriba y por abajo al
+  // estirar (el rebote de iOS) es la madera de la corona con su veta, y en un
+  // monitor ancho la pared. Con clase, por eso (index.css, rebote-biblioteca).
+  useEffect(() => {
+    const zona = mueble && listo && raiz.current?.closest('[data-scroll="pantalla"]')
+    if (!zona) return
+    zona.classList.add('rebote-biblioteca')
+    return () => zona.classList.remove('rebote-biblioteca')
+  }, [mueble, listo])
+
+  // La estantería como mueble. [contain:paint] aísla su pintado: sin él,
+  // cualquier cambio de alto del contenido desplazable (el hueco del teclado al
+  // tocar la lupa, ver hueco-kb en Shell.jsx) obligaba a Safari a repintar
+  // entera la parte visible, 100-150 ms con la madera y las sombras (medido en
+  // el simulador: de 24 teselas repintadas a 2). Recorta como overflow-clip,
+  // que se queda para la prolongación del zócalo. Ojo: hace de contenedor de
+  // cualquier position:fixed de dentro (el indicador de ZonaDeVista va por eso
+  // en un portal).
+  if (mueble) {
+    return {
+      conPanel,
+      raiz,
+      mueble,
+      estilo: 'biblioteca',
+      claseRaiz: '-mx-5 min-h-full px-5 py-6 [contain:paint] fondo-corona overflow-clip',
+      claseCabecera: 'corona relative -mx-5 -mt-6 px-5 pb-3 pt-6',
+      barra: 'corona-barra',
+      desdeTitulos: 'top-14',
+    }
+  }
 
   return {
     conPanel,

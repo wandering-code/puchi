@@ -222,7 +222,7 @@
      viewport bloqueado ese zoom se queda pegado sin forma de deshacerlo. */
   @media (max-width: 768px) {
     /* Menos los del estilo «Biblioteca», que van a más de 16px. */
-    :is(input, textarea, select):not(.panel-biblio :is([data-pieza="formulario"], [data-pieza="precio"], [data-pieza="fechador"]) *) { font-size: 16px !important; }
+    :is(input, textarea, select):not([data-estilo="biblioteca"] :is([data-pieza="formulario"], [data-pieza="precio"], [data-pieza="fechador"]) *) { font-size: 16px !important; }
   }
 
   /* Los campos de texto sí deben poder seleccionarse pese al -webkit-touch-callout
@@ -735,7 +735,7 @@
   --color-ink-dim:   #6b5643;
   --color-ink-mute:  #7f6b55;
   --color-accent:    #7c2d25;   /* cuero granate, el de los lomos viejos */
-  --color-accent-soft: rgba(124,45,37,0.11);
+  --color-accent-soft: rgba(196,146,60,0.24);  /* ámbar: en granate quedaba rosa */
   --color-accent-line: rgba(124,45,37,0.34);
   --color-on-accent: #f8efe0;
   --color-accent-2:  #3c5a3e;   /* verde de lámpara de biblioteca */
@@ -747,8 +747,8 @@
   /* Títulos con gracias, como los de un libro; el texto sigue en Inter. */
   --font-display: 'Libre Baskerville', Georgia, 'Times New Roman', serif;
   /* Esquinas de mueble y de papel, no de burbuja. */
-  --radius-xl2: 0.7rem;
-  --radius-xl3: 0.95rem;
+  --radius-xl2: 7px;
+  --radius-xl3: 8px;
   /* Más grano: papel que se nota al tacto. */
   --textura-papel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E");
   --filo-portada: rgba(55, 32, 14, 0.25);
@@ -1494,13 +1494,560 @@
 :root { --pared: #3b4a3d; --pared-raya: rgba(0,0,0,.1); --pared-filo: rgba(226,196,130,.13); }
 :root[data-tema="oscuro"] { --pared: #18201a; --pared-raya: rgba(0,0,0,.16); --pared-filo: rgba(226,196,130,.07); }
 
+/* ── PRUEBA: las piezas comunes del estilo «Biblioteca» ──────────────────
+   Toda la app comparte unas pocas formas (tarjeta, campo, botón, pastilla…) y
+   aquí cada una tiene su material. Con :where, sin especificidad: ganan a las
+   clases de Tailwind por ir fuera de capa, y cualquier regla de una pieza
+   concreta (data-pieza) les gana a ellas. */
+body[data-estilo="biblioteca"] #root > .bg-bg { background-image: var(--textura-papel); }
+
+/* Las tarjetas: cartulina, con su canto y su sombra. */
+:where([data-estilo="biblioteca"] :is(div, section, li, ul, article, a, form, label, p):is(.rounded-xl2, .rounded-xl3).border.bg-surface) {
+  border-color: color-mix(in srgb, var(--color-line) 70%, transparent);
+  border-radius: 4px;
+  background-image: radial-gradient(ellipse 120% 140% at 50% 40%, transparent 62%, rgba(150,110,50,.13));
+  box-shadow: 0 2px 4px rgba(50,28,8,.22), inset 0 1px 0 rgba(255,255,255,.35);
+}
+:where(:root[data-tema="oscuro"] [data-estilo="biblioteca"] :is(div, section, li, ul, article, a, form, label, p):is(.rounded-xl2, .rounded-xl3).border.bg-surface) {
+  box-shadow: 0 2px 5px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,230,190,.07);
+}
+/* Los campos: casillas de impreso, hundidas. */
+:where([data-estilo="biblioteca"] :is(input:not([type="checkbox"], [type="range"]), textarea, select).border) {
+  border-radius: 5px;
+  background-color: var(--color-surface);
+  box-shadow: inset 0 1px 3px rgba(60,35,15,.2);
+}
+/* El botón principal, de cuero con su costura. */
+:where([data-estilo="biblioteca"] :is(button, a).bg-accent:not(.rounded-full)) {
+  color: #f3e2bd;
+  border: 1px solid rgba(15,6,2,.55);
+  border-radius: 7px;
+  background-color: var(--cuero);
+  background-image: url('/texturas/cuero.jpg'), linear-gradient(to bottom, rgba(255,225,190,.12), transparent 50%, rgba(0,0,0,.18));
+  background-size: 128px 128px, 100% 100%;
+  background-blend-mode: overlay, normal;
+  box-shadow: inset 0 1px 0 rgba(255,220,170,.2), inset 0 -2px 3px rgba(0,0,0,.35), 0 2px 4px rgba(0,0,0,.3);
+  outline: 1px dashed var(--cuero-costura);
+  outline-offset: -5px;
+}
+/* Redondo y del acento: un botón de baquelita. */
+:where([data-estilo="biblioteca"] :is(button, a).rounded-full.bg-accent) {
+  color: #f8ead0;
+  background:
+    radial-gradient(ellipse 60% 34% at 46% 16%, rgba(255,235,215,.55), transparent),
+    linear-gradient(to bottom, #a03a2c, #8a2e22 45%, #5f1a12);
+  box-shadow: inset 0 0 0 1px rgba(60,12,6,.6), inset 0 -2px 3px rgba(0,0,0,.35), 0 2px 4px rgba(0,0,0,.4);
+}
+/* El secundario, de cartón kraft. */
+:where([data-estilo="biblioteca"] :is(button, a).bg-accent-soft) {
+  border: 1px solid rgba(80,50,20,.35);
+  border-radius: 5px;
+  color: #4a1d14;
+  background: linear-gradient(to bottom, rgba(255,240,210,.45), transparent 60%), var(--kraft);
+  box-shadow: 0 1px 2px rgba(50,28,8,.35), inset 0 1px 0 rgba(255,255,255,.3);
+}
+/* Los demás botones con borde, etiquetas de papel. */
+:where([data-estilo="biblioteca"] button.border:is(.rounded-xl2, .rounded-full)) {
+  border-radius: 5px;
+  box-shadow: 0 1px 2px rgba(50,28,8,.2);
+}
+/* Y los de icono, redondos, pomos de latón. */
+:where([data-estilo="biblioteca"] button.rounded-full:is(.h-8.w-8, .h-9.w-9, .h-10.w-10, .h-11.w-11, .h-12.w-12):is(.bg-surface, .bg-surface-2, .bg-accent-soft, .border, .bg-surface\/90):not([aria-pressed], [role="radio"])) {
+  border: 0;
+  border-radius: 999px;
+  color: #3a2410;
+  background:
+    radial-gradient(circle at 36% 26%, rgba(255,252,235,.9) 0 2px, transparent 9px),
+    radial-gradient(circle at 40% 32%, var(--laton-claro), var(--laton) 48%, var(--laton-oscuro));
+  box-shadow: inset 0 0 0 1px rgba(90,58,18,.5), inset 0 -3px 4px rgba(60,30,5,.35), 0 2px 4px rgba(0,0,0,.4);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+/* Las pastillas que solo informan, etiquetas. */
+:where([data-estilo="biblioteca"] span.rounded-full.border:not([data-pieza], .h-5, .h-3)) { border-radius: 4px; }
+/* Los titulillos en mayúsculas, con gracias. */
+:where([data-estilo="biblioteca"] .uppercase.text-ink-mute) { font-family: var(--font-display); font-weight: 700; letter-spacing: .07em; }
+/* Los selectores de varias opciones: una funda de cuero con la elegida de latón. */
+:where([data-estilo="biblioteca"] [role="radiogroup"].rounded-full) {
+  border-radius: 10px;
+  background-color: var(--cuero);
+  background-image: url('/texturas/cuero.jpg');
+  background-size: 128px 128px;
+  background-blend-mode: overlay;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,.45), 0 1px 0 rgba(255,255,255,.3);
+}
+:where([data-estilo="biblioteca"] [role="radiogroup"].rounded-full > button) { color: #ecd9b4; }
+:where([data-estilo="biblioteca"] [role="radiogroup"].rounded-full > button[aria-checked="true"]) { color: #3a2410; }
+:where([data-estilo="biblioteca"] .sombra-pastilla) {
+  border-radius: 7px;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 12%, rgba(255,250,225,.75), transparent 70%),
+    linear-gradient(to bottom, var(--laton-claro), var(--laton) 55%, var(--laton-oscuro));
+  box-shadow: inset 0 0 0 1px rgba(80,50,15,.45), 0 1px 2px rgba(0,0,0,.5);
+}
+
+/* ── La barra de arriba y el menú ── */
+[data-estilo="biblioteca"] :is([data-pieza="barra-app"], [data-pieza="armario"]) {
+  color: #efe0c4;
+  background-color: var(--corona-madera);
+  background-image: url('/texturas/veta-horizontal.jpg');
+  background-size: 420px 420px;
+  background-blend-mode: overlay;
+}
+[data-estilo="biblioteca"] [data-pieza="barra-app"] {
+  border-bottom: 0;
+  box-shadow: inset 0 -3px 0 var(--corona-moldura), inset 0 -4px 0 rgba(255,230,190,.22), 0 3px 7px rgba(20,10,4,.4);
+}
+[data-estilo="biblioteca"] [data-pieza="barra-app"] button { color: var(--laton-claro); border-radius: 8px; }
+[data-estilo="biblioteca"] [data-pieza="barra-app"] button:active { background: rgba(0,0,0,.25); }
+[data-estilo="biblioteca"] [data-pieza="barra-app"] p {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--laton);
+  text-shadow: 0 1px 0 rgba(0,0,0,.55);
+}
+/* El menú: un mueble fichero, cada sección en su cajoncito. */
+[data-estilo="biblioteca"] [data-pieza="armario"] {
+  border-right: 5px solid var(--corona-moldura);
+}
+[data-estilo="biblioteca"] [data-pieza="armario"] > div p:first-child { color: var(--laton); text-shadow: 0 1px 0 rgba(0,0,0,.55); }
+[data-estilo="biblioteca"] [data-pieza="cajoncito"] {
+  height: 50px;
+  margin-bottom: 7px;
+  padding-inline: 12px 44px;
+  border-radius: 3px;
+  background-image:
+    radial-gradient(circle at calc(100% - 22px) 50%, rgba(255,250,225,.9) 0 1px, var(--laton-claro) 2.5px, var(--laton) 6px, var(--laton-oscuro) 8.5px, rgba(0,0,0,.45) 9px, transparent 11px),
+    url('/texturas/veta-horizontal.jpg'),
+    linear-gradient(to bottom, rgba(255,230,190,.16), transparent 30%, rgba(0,0,0,.16)),
+    linear-gradient(var(--mueble-canto-oscuro), var(--mueble-canto-oscuro));
+  background-size: 100% 100%, 360px 360px, 100% 100%, 100% 100%;
+  background-blend-mode: normal, overlay, normal, normal;
+  box-shadow: 0 0 0 1px rgba(15,7,2,.7), inset 0 1px 0 rgba(255,230,190,.3), inset 0 -2px 3px rgba(0,0,0,.35), 0 2px 3px rgba(0,0,0,.4);
+}
+[data-estilo="biblioteca"] [data-pieza="cajoncito"] > svg { color: var(--laton-claro); }
+[data-estilo="biblioteca"] [data-pieza="cajoncito"] > span.text-\[15px\] {
+  padding: 3px 11px;
+  border-radius: 2px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: #2a1d13;
+  background: linear-gradient(to bottom, rgba(255,255,255,.3), transparent 50%), var(--placa-carton);
+  box-shadow: 0 0 0 1.5px var(--laton), 0 0 0 2.2px rgba(60,35,10,.6), 0 2px 3px rgba(0,0,0,.45);
+}
+/* La sección en la que estás: el rótulo, de latón. */
+[data-estilo="biblioteca"] [data-pieza="cajoncito"] > span.bg-accent-soft { background: rgba(255,205,130,.16); border-radius: 3px; }
+[data-estilo="biblioteca"] [data-pieza="cajoncito"][aria-current="page"] > span.text-\[15px\] {
+  background: radial-gradient(ellipse 70% 55% at 50% 12%, rgba(255,250,225,.8), transparent 70%), linear-gradient(to bottom, var(--laton-claro), var(--laton) 60%, var(--laton-oscuro));
+}
+[data-estilo="biblioteca"] [data-pieza="pie-armario"] {
+  border-top: 0;
+  background: rgba(0,0,0,.22);
+  box-shadow: inset 0 3px 0 var(--corona-moldura), inset 0 4px 0 rgba(0,0,0,.35);
+}
+[data-estilo="biblioteca"] [data-pieza="pie-armario"] .text-ink-mute { color: #cdb68f; }
+
+/* Lo que se apoya en madera: los colores de texto se cambian en el propio
+   contenedor, y todo lo de dentro los hereda. */
+[data-estilo="biblioteca"] :is([data-pieza="cabecera"], [data-pieza="barra-pestanas"], [data-pieza="barra-app"], [data-pieza="armario"], [data-pieza="frente-chat"], [data-pieza="escritorio"], [data-pieza="frente-lectura"], .mini-reproductor) {
+  --color-ink: #f3e6ca; --color-ink-dim: #dcc8a4; --color-ink-mute: #c2ab85;
+  --color-accent: var(--laton-claro); --color-line: rgba(236,208,138,.28);
+  --color-surface-2: rgba(0,0,0,.42);
+}
+body[data-estilo="biblioteca"] { --tinta-nombre: 62%; }
+:root[data-tema="oscuro"] body[data-estilo="biblioteca"] { --tinta-nombre: 100%; }
+
+/* La cabecera de cada pantalla, el remate de madera de un mueble, como el de
+   la Luniteca. De lado a lado aunque la pantalla vaya centrada, y por encima
+   hasta donde llegue el rebote de iOS. */
+[data-estilo="biblioteca"] [data-pieza="cabecera"] {
+  position: relative;
+  isolation: isolate;
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  color: #efe0c4;
+}
+[data-estilo="biblioteca"] [data-pieza="cabecera"]::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 50%; width: 100vw; margin-left: -50vw;
+  top: -70vh; bottom: 0;
+  background-color: var(--corona-madera);
+  background-image: url('/texturas/veta-horizontal.jpg');
+  background-size: 420px 420px;
+  background-position: 0 bottom;
+  background-blend-mode: overlay;
+  box-shadow: inset 0 -4px 0 var(--corona-moldura), inset 0 -5px 0 rgba(255,230,190,.25), 0 6px 12px -5px rgba(20,10,4,.55);
+}
+[data-estilo="biblioteca"] [data-pieza="cabecera"] h2 { color: var(--laton); text-shadow: 0 1px 0 rgba(0,0,0,.55), 0 -1px 0 rgba(255,235,190,.18); }
+/* Las pestañas de Administración, en la misma madera: funda de cuero y la
+   elegida de latón. */
+[data-estilo="biblioteca"] [data-pieza="cabecera"]:has(+ [data-pieza="barra-pestanas"]) { margin-bottom: 0; padding-bottom: 12px; }
+[data-estilo="biblioteca"] [data-pieza="cabecera"]:has(+ [data-pieza="barra-pestanas"])::before { box-shadow: none; }
+[data-estilo="biblioteca"] [data-pieza="barra-pestanas"] {
+  border: 0;
+  margin-right: -1.25rem;
+  padding: 4px 14px 16px;
+  background-color: var(--corona-madera);
+  background-image: url('/texturas/veta-horizontal.jpg');
+  background-size: 420px 420px;
+  background-blend-mode: overlay;
+  box-shadow: inset 0 -4px 0 var(--corona-moldura), inset 0 -5px 0 rgba(255,230,190,.25), 0 6px 12px -5px rgba(20,10,4,.55);
+}
+[data-estilo="biblioteca"] [data-pieza="barra-pestanas"] > div {
+  border-radius: 8px;
+  background: url('/texturas/cuero.jpg') 0 0 / 128px 128px, var(--cuero);
+  background-blend-mode: overlay;
+  box-shadow: 0 0 0 4px var(--cuero), 0 0 0 5px rgba(15,6,2,.6), 0 3px 6px 4px rgba(0,0,0,.35);
+}
+[data-estilo="biblioteca"] [data-pieza="barra-pestanas"] > div > span {
+  border-radius: 6px;
+  background: radial-gradient(ellipse 70% 55% at 50% 12%, rgba(255,250,225,.75), transparent 70%), linear-gradient(to bottom, var(--laton-claro), var(--laton) 55%, var(--laton-oscuro));
+  box-shadow: inset 0 0 0 1px rgba(80,50,15,.45), 0 1px 2px rgba(0,0,0,.5);
+}
+[data-estilo="biblioteca"] [data-pieza="barra-pestanas"] button { letter-spacing: -.03em; }
+[data-estilo="biblioteca"] [data-pieza="barra-pestanas"] button[aria-pressed="true"] { color: #3a2410; }
+
+/* El rótulo de cada apartado sobre el papel, con su raya doble. */
+[data-estilo="biblioteca"] [data-pieza="rotulo"] { display: flex; flex: 1; align-items: center; gap: 12px; color: var(--color-ink); }
+[data-estilo="biblioteca"] [data-pieza="rotulo"]::after { content: ''; flex: 1; height: 3px; margin-right: 4px; border-block: 1px solid var(--color-line); }
+
+/* Las caras, en un medallón de latón. */
+[data-estilo="biblioteca"] [data-pieza="retrato"] {
+  border: 0 !important;
+  border-radius: 999px;
+  /* En em: la letra de la cara es la mitad de su tamaño (ui/Avatar). */
+  box-shadow: 0 0 0 .11em var(--laton), 0 0 0 .16em var(--laton-oscuro), 0 .16em .3em .1em rgba(20,10,4,.4);
+}
+/* Los iconos de sección, en una chapa de latón. */
+[data-estilo="biblioteca"] [data-pieza="chapa"] {
+  border-radius: 999px;
+  color: #3a2410;
+  background:
+    radial-gradient(circle at 36% 26%, rgba(255,252,235,.9) 0 2px, transparent 10px),
+    radial-gradient(circle at 40% 32%, var(--laton-claro), var(--laton) 55%, var(--laton-oscuro));
+  box-shadow: inset 0 0 0 1px rgba(90,58,18,.5), 0 1px 3px rgba(40,20,6,.45);
+}
+/* Las tarjetas que crecen (ui/Marco): la sombra, solo en la pieza de abajo. */
+[data-estilo="biblioteca"] [data-pieza="marco"] > span { border-color: color-mix(in srgb, var(--color-line) 75%, transparent); }
+[data-estilo="biblioteca"] [data-pieza="marco"] > span:last-child { box-shadow: 0 2px 2px rgba(50,28,8,.28); }
+
+/* Cuando no hay nada: una tarjeta en blanco, escrita a máquina. */
+[data-estilo="biblioteca"] [data-pieza="vacio"] {
+  max-width: 340px;
+  margin: 28px auto;
+  padding: 34px 22px 22px;
+  border-radius: 3px;
+  text-align: center;
+  font-family: var(--tipo-maquina);
+  font-size: 13px;
+  line-height: 1.6;
+  color: #4d3d2c;
+  background:
+    linear-gradient(to bottom, transparent 20px, rgba(176,48,40,.55) 20px 21px, transparent 21px),
+    radial-gradient(ellipse 120% 140% at 50% 40%, transparent 60%, rgba(150,110,50,.16)),
+    #f7f0dd;
+  box-shadow: 0 2px 4px rgba(50,28,8,.28), 0 0 0 .5px rgba(90,60,25,.3);
+}
+:root[data-tema="oscuro"] [data-estilo="biblioteca"] [data-pieza="vacio"] { background-color: #d9ceb4; }
+/* Los avisos sin ver, en lacre rojo también sobre la madera. */
+[data-estilo="biblioteca"] :is([data-pieza="barra-app"], [data-pieza="armario"], [data-pieza="barra-pestanas"] button) span.bg-accent.text-on-accent { background: #a83a28; color: #fff3dc; box-shadow: 0 1px 2px rgba(0,0,0,.5); }
+/* Las filas que se desplazan recortan lo que sobresale: sitio para el aro de
+   las caras y la sombra de las fichas. */
+[data-estilo="biblioteca"] [data-pieza="caras"] { padding-top: 5px; }
+[data-estilo="biblioteca"] [data-pieza="caras"] button { gap: 9px; }
+[data-estilo="biblioteca"] [data-pieza="tarjetero"] { margin-inline: -5px; padding: 3px 5px; }
+
+/* Más formas comunes. Selectores con su funda de cuero: */
+:where([data-estilo="biblioteca"] .rounded-xl2.p-1:is(.bg-surface-2, .bg-surface-2\/70)) {
+  --color-ink: #3a2410; --color-ink-dim: #ecd9b4; --color-ink-mute: #cdb68f;
+  border-radius: 10px;
+  background-color: var(--cuero);
+  background-image: url('/texturas/cuero.jpg');
+  background-size: 128px 128px;
+  background-blend-mode: overlay;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,.45), 0 1px 0 rgba(255,255,255,.3);
+}
+:where([data-estilo="biblioteca"] .rounded-xl2.p-1:is(.bg-surface-2, .bg-surface-2\/70) > button.text-ink) { --color-ink-mute: #5a4020; }
+:where([data-estilo="biblioteca"] .rounded-xl2.p-1:is(.bg-surface-2, .bg-surface-2\/70) span.bg-surface.shadow-sm) {
+  border-radius: 7px;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 12%, rgba(255,250,225,.75), transparent 70%),
+    linear-gradient(to bottom, var(--laton-claro), var(--laton) 55%, var(--laton-oscuro));
+  box-shadow: inset 0 0 0 1px rgba(80,50,15,.45), 0 1px 2px rgba(0,0,0,.5);
+}
+/* Rótulos que no se marcan a mano, lo que no tiene nada y los errores. */
+:where([data-estilo="biblioteca"] h3.px-1.font-display.text-lg) { display: flex; align-items: center; gap: 12px; }
+:where([data-estilo="biblioteca"] h3.px-1.font-display.text-lg:not([data-pieza]))::after { content: ''; flex: 1; height: 3px; margin-right: 4px; border-block: 1px solid var(--color-line); }
+:where([data-estilo="biblioteca"] p.border-dashed) {
+  border: 0;
+  border-radius: 3px;
+  font-family: var(--tipo-maquina);
+  color: #4d3d2c;
+  background: linear-gradient(to bottom, rgba(176,48,40,.6) 0 2px, transparent 2px), #f7f0dd;
+  box-shadow: 0 2px 4px rgba(50,28,8,.28), 0 0 0 .5px rgba(90,60,25,.3);
+}
+:where(:root[data-tema="oscuro"] [data-estilo="biblioteca"] p.border-dashed) { background-color: #d9ceb4; }
+:where([data-estilo="biblioteca"] :is(div, button).rounded-xl2.border-accent-line:is(.bg-accent-soft\/50, .bg-accent-soft\/40, .bg-accent-soft)) {
+  border-radius: 4px;
+  border-color: var(--laton);
+  box-shadow: 0 2px 4px rgba(50,28,8,.22), inset 4px 0 0 var(--laton);
+}
+:where([data-estilo="biblioteca"] p.bg-danger\/10) { border-radius: 3px; box-shadow: inset 4px 0 0 var(--color-danger), 0 1px 3px rgba(50,28,8,.25); }
+/* Los titulillos con su raya ya puesta al lado. */
+[data-estilo="biblioteca"] [data-pieza="titulillo-solo"] { font-family: var(--font-display); font-size: 12px; font-weight: 700; letter-spacing: .08em; color: var(--color-ink-dim); }
+[data-estilo="biblioteca"] [data-pieza="titulillo-solo"] + .bg-line { height: 3px; background: none; border-block: 1px solid var(--color-line); }
+/* Las marcas de lista, a lápiz rojo. */
+[data-estilo="biblioteca"] [data-pieza="marca"] { border-radius: 4px; }
+/* La portada de pie en su balda, fuera de la ficha de un libro. */
+.ficha-mesa.mesa-suelta {
+  position: relative;
+  top: auto;
+  flex-direction: row;
+  align-self: stretch;
+  justify-content: center;
+  height: auto;
+  margin: -44px -24px 0;
+  padding: 56px 0 18px;
+  box-shadow: none;
+}
+@media (min-width: 900px) { .ficha-mesa.mesa-suelta { margin-top: 0; padding-top: 34px; border-radius: 5px 5px 0 0; overflow: hidden; } }
+/* La tarjeta de temporada, una postal con su filo. */
+[data-estilo="biblioteca"] [data-pieza="postal"] {
+  border: 0;
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(135deg, #9b3a26 0 9px, #f7f0dd 9px 18px, #3c5a3e 18px 27px, #f7f0dd 27px 36px) 0 0 / 100% 7px no-repeat,
+    radial-gradient(ellipse 120% 140% at 50% 40%, transparent 60%, rgba(150,110,50,.16)),
+    #f7f0dd;
+  --color-ink: #2b2118; --color-ink-dim: #4d3d2c; --color-accent: #8a2e22;
+  color: #2b2118;
+  padding-top: 24px;
+  box-shadow: 0 3px 6px rgba(50,28,8,.3), 0 0 0 .5px rgba(90,60,25,.3);
+}
+:root[data-tema="oscuro"] [data-estilo="biblioteca"] [data-pieza="postal"] { background-color: #d9ceb4; }
+[data-estilo="biblioteca"] [data-pieza="difumina"] { --tw-gradient-from: rgba(20,10,4,.55); }
+
+/* El club. Lo que se lee ahora, abierto sobre el atril; */
+[data-estilo="biblioteca"] [data-pieza="atril"] {
+  border: 0;
+  border-radius: 4px;
+  box-shadow: 0 3px 7px rgba(20,10,4,.5), inset 0 0 0 1px rgba(90,60,25,.25);
+}
+/* hasta dónde leer, una cinta de marcapáginas con su corte; */
+[data-estilo="biblioteca"] [data-pieza="marcapaginas"] {
+  --color-accent: #fbeed2;
+  border: 0;
+  border-radius: 2px 0 0 2px;
+  padding: 11px 34px 12px 18px;
+  text-align: left;
+  color: #fbeed2;
+  background:
+    linear-gradient(to bottom, rgba(255,255,255,.14), transparent 30%, rgba(0,0,0,.18)),
+    repeating-linear-gradient(to right, rgba(0,0,0,.05) 0 1px, transparent 1px 3px),
+    #8a2e22;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%);
+}
+/* y cada sesión, una hoja del acta con su margen. */
+[data-estilo="biblioteca"] [data-pieza="acta"] {
+  --color-ink-dim: #4d3d2c; --color-ink-mute: #6b5a46; --color-accent: #8a2e22;
+  border: 0;
+  border-radius: 2px;
+  padding: 13px 14px 14px;
+  color: #2b2118;
+  background: linear-gradient(to right, transparent 35px, rgba(176,48,40,.35) 35px 36px, transparent 36px), #fbf6e8;
+  box-shadow: 0 2px 4px rgba(50,28,8,.28), 0 0 0 .5px rgba(90,60,25,.3);
+}
+:root[data-tema="oscuro"] [data-estilo="biblioteca"] [data-pieza="acta"] { background-color: #ddd3bb; }
+
+/* La actividad, las fichas de préstamo de cada libro. */
+[data-estilo="biblioteca"] [data-pieza="prestamo"] {
+  --color-ink: #2b2118; --color-ink-dim: #4d3d2c; --color-ink-mute: #6b5a46;
+  position: relative;
+  border: 0;
+  border-radius: 3px;
+  padding: 14px 14px 12px 28px;
+  color: #2b2118;
+  background:
+    radial-gradient(circle at 13px 50%, var(--color-bg) 0 4px, rgba(80,50,20,.45) 4.4px 5px, transparent 5.4px),
+    linear-gradient(to bottom, rgba(176,48,40,.75) 0 2px, transparent 2px 4px, rgba(176,48,40,.4) 4px 5px, transparent 5px),
+    radial-gradient(ellipse 120% 140% at 50% 40%, transparent 60%, rgba(150,110,50,.16)),
+    #f7f0dd;
+  box-shadow: 0 2px 4px rgba(50,28,8,.28), 0 0 0 .5px rgba(90,60,25,.3);
+}
+[data-estilo="biblioteca"] [data-pieza="prestamo"][data-tuyo] { background-color: #efdfb9; }
+:root[data-tema="oscuro"] [data-estilo="biblioteca"] [data-pieza="prestamo"] { background-color: #d9ceb4; --tinta-nombre: 62%; }
+:root[data-tema="oscuro"] [data-estilo="biblioteca"] [data-pieza="prestamo"][data-tuyo] { background-color: #cdb98a; }
+[data-estilo="biblioteca"] [data-pieza="cuando"] {
+  width: fit-content;
+  margin-top: 6px;
+  font-family: var(--tipo-maquina);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: #8a2e22;
+}
+
+/* Los audiolibros en una lista: el estuche de su cinta, con el lomo. */
+[data-estilo="biblioteca"] [data-pieza="estuche"] {
+  position: relative;
+  border: 0;
+  border-radius: 5px;
+  padding: 12px 14px 12px 26px;
+  background:
+    linear-gradient(to right, rgba(0,0,0,.35) 0 1px, rgba(255,255,255,.22) 1px 2px, transparent 2px 10px, rgba(0,0,0,.3) 10px 12px, rgba(255,255,255,.35) 12px 13px, transparent 13px),
+    linear-gradient(to right, #4d3027 12px, transparent 12px),
+    linear-gradient(to bottom, rgba(255,255,255,.4), transparent 30%),
+    var(--color-surface);
+  box-shadow: 0 2px 5px rgba(50,28,8,.35), 0 0 0 1px rgba(90,60,25,.3);
+}
+:root[data-tema="oscuro"] [data-estilo="biblioteca"] [data-pieza="estuche"] {
+  background: linear-gradient(to right, rgba(0,0,0,.35) 0 1px, rgba(255,255,255,.14) 1px 2px, transparent 2px 10px, rgba(0,0,0,.5) 10px 12px, transparent 12px), linear-gradient(to right, #4d3027 12px, transparent 12px), var(--color-surface);
+}
+[data-estilo="biblioteca"] [data-pieza="marbete"] {
+  border-radius: 2px;
+  padding: 3px 8px 2px;
+  font-family: var(--tipo-maquina);
+  font-weight: 700;
+  color: #4a3826;
+  background: linear-gradient(to bottom, rgba(255,240,210,.35), transparent 60%), var(--kraft);
+  box-shadow: 0 1px 2px rgba(50,28,8,.3);
+}
+[data-estilo="biblioteca"] [data-pieza="marbete"][data-aviso] { background: none; color: var(--color-danger); box-shadow: inset 0 0 0 1.5px currentColor; }
+/* Subir un EPUB: el buzón de devoluciones. */
+[data-estilo="biblioteca"] [data-pieza="buzon"] {
+  --color-ink: #f3e6ca; --color-ink-dim: #dcc8a4;
+  border: 0;
+  border-radius: 6px;
+  background-color: var(--corona-madera);
+  background-image: url('/texturas/veta-horizontal.jpg');
+  background-size: 420px 420px;
+  background-blend-mode: overlay;
+  box-shadow: inset 0 0 0 4px var(--corona-moldura), inset 0 0 0 5px rgba(0,0,0,.4), 0 3px 6px rgba(40,20,6,.4);
+}
+[data-estilo="biblioteca"] [data-pieza="buzon"] > span:first-child {
+  color: #3a2410;
+  background: radial-gradient(circle at 36% 26%, rgba(255,252,235,.9) 0 2px, transparent 9px), radial-gradient(circle at 40% 32%, var(--laton-claro), var(--laton) 48%, var(--laton-oscuro));
+  box-shadow: inset 0 0 0 1px rgba(90,58,18,.5), 0 2px 4px rgba(0,0,0,.4);
+}
+
+/* Diskordkito: cada conversación, una ficha del tarjetero; los mensajes, notas
+   de papel; la cabecera y el campo de escribir, la tapa del escritorio. */
+[data-estilo="biblioteca"] [data-pieza="fila-chat"] {
+  margin-bottom: 8px;
+  padding: 11px 14px;
+  border-radius: 4px;
+  background: radial-gradient(ellipse 120% 140% at 50% 40%, transparent 62%, rgba(150,110,50,.13)), var(--color-surface);
+  box-shadow: 0 2px 4px rgba(50,28,8,.24), 0 0 0 .5px rgba(90,60,25,.3);
+}
+[data-estilo="biblioteca"] [data-pieza="fila-chat"][data-activa] { box-shadow: 0 2px 4px rgba(50,28,8,.24), inset 5px 0 0 var(--laton), inset 6px 0 0 var(--laton-oscuro); }
+[data-estilo="biblioteca"] :is([data-pieza="frente-chat"], [data-pieza="escritorio"], [data-pieza="frente-lectura"]) {
+  border: 0;
+  color: #efe0c4;
+  background-color: var(--corona-madera);
+  background-image: url('/texturas/veta-horizontal.jpg');
+  background-size: 420px 420px;
+  background-blend-mode: overlay;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+[data-estilo="biblioteca"] :is([data-pieza="frente-chat"], [data-pieza="frente-lectura"]) { padding-bottom: 10px; box-shadow: inset 0 -4px 0 var(--corona-moldura), inset 0 -5px 0 rgba(255,230,190,.25), 0 6px 10px -5px rgba(20,10,4,.55); }
+[data-estilo="biblioteca"] [data-pieza="escritorio"] { padding-top: 15px; box-shadow: inset 0 4px 0 var(--corona-moldura), inset 0 5px 0 rgba(0,0,0,.35), 0 -5px 10px -5px rgba(20,10,4,.45); }
+[data-estilo="biblioteca"] [data-pieza="escritorio"] textarea { color: #2a1d13; background: #fbf6e8; border-color: var(--laton-oscuro); }
+[data-estilo="biblioteca"] [data-pieza="escritorio"] textarea::placeholder { color: #8a7560; }
+[data-estilo="biblioteca"] [data-pieza="escritorio"] button:disabled { color: rgba(255,240,210,.45); background: rgba(0,0,0,.3); box-shadow: inset 0 1px 3px rgba(0,0,0,.6); }
+[data-estilo="biblioteca"] [data-pieza="burbuja"] {
+  --color-ink: #2b2118; --color-ink-mute: #6b5a46;
+  border: 0;
+  border-radius: 3px 3px 3px 12px;
+  color: #2b2118;
+  background: linear-gradient(to bottom, rgba(255,255,255,.4), transparent 40%), #f9f2e0;
+  box-shadow: 0 2px 4px rgba(50,28,8,.26), 0 0 0 .5px rgba(90,60,25,.25);
+}
+[data-estilo="biblioteca"] [data-pieza="burbuja"][data-mio] {
+  --color-on-accent: #3a2814;
+  border-radius: 3px 3px 12px 3px;
+  background: linear-gradient(to bottom, rgba(255,244,220,.5), transparent 55%), var(--kraft);
+}
+:root[data-tema="oscuro"] [data-estilo="biblioteca"] [data-pieza="burbuja"]:not([data-mio]) { background-color: #d9ceb4; }
+
+/* Los avisos que bajan: una nota con su canto de latón. */
+[data-estilo="biblioteca"] [data-pieza="aviso"] {
+  border-radius: 6px;
+  background: linear-gradient(to right, var(--laton-oscuro), var(--laton) 2px, var(--laton-claro) 4px, var(--laton-oscuro) 6px, transparent 6px), radial-gradient(ellipse 120% 140% at 50% 40%, transparent 62%, rgba(150,110,50,.13)), var(--color-surface);
+  box-shadow: 0 10px 26px -6px rgba(20,10,4,.6), 0 0 0 1px rgba(90,60,25,.35);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+
+/* El mini reproductor (y la barra de la lectura), un aparato de madera. */
+[data-estilo="biblioteca"] .mini-reproductor {
+  color: #f3e6ca;
+  border: 1px solid rgba(15,7,2,.8);
+  border-radius: 9px;
+  background: url('/texturas/veta-horizontal.jpg') 0 0 / 420px 420px, linear-gradient(to bottom, rgba(255,230,190,.14), transparent 30%, rgba(0,0,0,.2)), var(--corona-madera) !important;
+  background-blend-mode: overlay, normal, normal !important;
+  box-shadow: inset 0 0 0 2px rgba(236,208,138,.28), 0 2px 5px rgba(20,10,4,.5), 0 14px 30px -8px rgba(20,10,4,.7);
+}
+/* La pletina: una caja oscura con la raya del avance y las teclas. */
+[data-estilo="biblioteca"] [data-pieza="pletina"] {
+  --color-ink: #f3e6ca; --color-ink-dim: #dcc8a4; --color-ink-mute: #c2ab85;
+  --color-accent: #d0492f; --color-surface-2: #0f0805; --color-line: rgba(236,208,138,.3);
+  margin-top: 20px;
+  padding: 14px 14px 16px;
+  border-radius: 9px;
+  color: #f3e6ca;
+  background-color: var(--corona-madera);
+  background-image: url('/texturas/veta-horizontal.jpg');
+  background-size: 420px 420px;
+  background-blend-mode: overlay;
+  box-shadow: inset 0 0 0 1px rgba(15,7,2,.8), inset 0 0 0 3px rgba(236,208,138,.3), 0 4px 8px rgba(40,20,6,.45);
+}
+[data-estilo="biblioteca"] [data-pieza="pletina"] > div:first-child { margin-top: 0; font-family: var(--tipo-maquina); }
+[data-estilo="biblioteca"] [data-pieza="pletina"] > div:nth-child(2) { gap: 3px; margin-top: 10px; padding: 5px 5px 9px; border-radius: 7px; background: linear-gradient(to bottom, #120a06, #2c1a12); box-shadow: inset 0 2px 4px rgba(0,0,0,.7), 0 1px 0 rgba(255,230,190,.2); }
+[data-estilo="biblioteca"] [data-pieza="tecla"] {
+  flex: 1;
+  width: auto;
+  height: 54px;
+  border-radius: 3px 3px 6px 6px;
+  color: #3a2814;
+  background: linear-gradient(to bottom, #d9c9a4, #f6ecd2 22%, #e9dab6 82%, #c4b088);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 4px 0 #8f7a54, 0 5px 4px rgba(0,0,0,.5);
+}
+[data-estilo="biblioteca"] [data-pieza="tecla"].bg-accent { flex: 1.5; color: #f8ead0; background: linear-gradient(to bottom, #6f2119, #a03a2c 22%, #8a2e22 82%, #641d15); box-shadow: inset 0 1px 0 rgba(255,210,180,.3), 0 4px 0 #4a130d, 0 5px 4px rgba(0,0,0,.5); }
+[data-estilo="biblioteca"] [data-pieza="pletina"] button.border { color: #f3e6ca; background: rgba(0,0,0,.28); }
+[data-estilo="biblioteca"] [data-pieza="pletina"] button.border.bg-accent-soft { color: #3a2410; background: linear-gradient(to bottom, var(--laton-claro), var(--laton) 60%, var(--laton-oscuro)); }
+[data-estilo="biblioteca"] .barra-audio::-webkit-slider-runnable-track { height: 6px; box-shadow: inset 0 1px 2px rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.14); }
+[data-estilo="biblioteca"] .barra-audio::-webkit-slider-thumb {
+  width: 20px; height: 20px; margin-top: -7px;
+  background: radial-gradient(circle at 38% 30%, #fff6da 0 1.5px, var(--laton-claro) 4px, var(--laton) 55%, var(--laton-oscuro));
+  box-shadow: 0 1px 3px rgba(0,0,0,.6);
+}
+
+/* La lectura: la página de un libro, con letra de imprenta. */
+[data-estilo="biblioteca"] [data-pieza="pagina"] {
+  --color-ink: #2e241a; --color-ink-mute: #7b6850; --color-accent: #8a2e22; --color-accent-soft: rgba(201,134,47,.3);
+  --color-surface: #f4ead2; --color-bg: #fbf6e8; --color-surface-2: rgba(90,60,25,.16); --color-line: rgba(90,60,25,.3);
+  margin-top: 14px;
+  padding: 34px 26px 72px 32px;
+  color: #2e241a;
+  background:
+    linear-gradient(to right, rgba(90,55,20,.26), rgba(90,55,20,.07) 12px, transparent 26px),
+    #fbf6e8;
+  border-radius: 3px 5px 5px 3px;
+  box-shadow: 0 2px 8px rgba(50,28,8,.35), 3px 3px 0 -1px #efe4cb, 3px 3px 0 0 rgba(90,60,25,.35);
+}
+@media (max-width: 34rem) { [data-estilo="biblioteca"] [data-pieza="pagina"] { width: calc(100% - 20px); } }
+:root[data-tema="oscuro"] [data-estilo="biblioteca"] [data-pieza="pagina"] { background-color: #d8cdb3; --color-surface: #cbbd9c; --color-bg: #d8cdb3; box-shadow: 0 2px 10px rgba(0,0,0,.6); }
+[data-estilo="biblioteca"] [data-pieza="pagina"] .font-serif { font-family: var(--font-display); }
+
 /* ── PRUEBA: el estilo «Biblioteca» en lo que se abre ────────────────────
    La ficha del libro, las hojas (filtros, estado, fechas…) y añadir libro.
    Van en un portal, así que llevan su propio data-estilo (usarBiblioteca, en
    screens/luniteca/estantes.js). Dos piezas: el canto de madera de arriba, con
    su tirador, y el papel de dentro. Los detalles se marcan con data-pieza. */
+[data-estilo="biblioteca"] { --tipo-maquina: 'American Typewriter', 'Courier Prime', 'Courier New', Courier, monospace; }
 [data-estilo="biblioteca"].panel-biblio {
-  --tipo-maquina: 'American Typewriter', 'Courier Prime', 'Courier New', Courier, monospace;
   border-radius: 14px 14px 0 0;
   overflow: clip;
 }
@@ -1529,7 +2076,7 @@
 .papel-biblio { background-color: var(--color-bg); background-image: var(--textura-papel); }
 
 /* Los botones redondos, pomos de latón. */
-.panel-biblio [data-pieza="pomo"] {
+[data-estilo="biblioteca"] [data-pieza="pomo"] {
   border: 0;
   color: #3a2410;
   background:
@@ -1538,21 +2085,8 @@
   box-shadow: inset 0 0 0 1px rgba(90,58,18,.5), inset 0 -3px 4px rgba(60,30,5,.35), 0 2px 5px rgba(0,0,0,.5);
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
-/* El botón principal, de cuero con su costura. */
-.panel-biblio button.bg-accent:not(.rounded-full) {
-  color: #f3e2bd;
-  border: 1px solid rgba(15,6,2,.55);
-  background-color: var(--cuero);
-  background-image: url('/texturas/cuero.jpg'), linear-gradient(to bottom, rgba(255,225,190,.12), transparent 50%, rgba(0,0,0,.18));
-  background-size: 128px 128px, 100% 100%;
-  background-blend-mode: overlay, normal;
-  box-shadow: inset 0 1px 0 rgba(255,220,170,.2), inset 0 -2px 3px rgba(0,0,0,.35), 0 2px 4px rgba(0,0,0,.3);
-  outline: 1px dashed var(--cuero-costura);
-  outline-offset: -5px;
-}
-
 /* Los titulillos de cada apartado: versalitas con gracias y una raya doble. */
-.panel-biblio [data-pieza="titulillo"] {
+[data-estilo="biblioteca"] [data-pieza="titulillo"] {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1562,7 +2096,7 @@
   letter-spacing: .08em;
   color: var(--color-ink-dim);
 }
-.panel-biblio [data-pieza="titulillo"]::after {
+[data-estilo="biblioteca"] [data-pieza="titulillo"]::after {
   content: '';
   flex: 1;
   height: 3px;
@@ -1622,7 +2156,7 @@
 .ficha-papeles [data-pieza="tecnica"] { font-family: var(--tipo-maquina); font-size: 12px; }
 
 /* El estado, un sello de tampón. */
-.panel-biblio [data-pieza="sello"] {
+[data-estilo="biblioteca"] [data-pieza="sello"] {
   border-width: 2px;
   border-radius: 5px;
   padding: 4px 10px 3px;
@@ -1634,7 +2168,7 @@
   box-shadow: inset 0 0 0 1.5px var(--color-bg), inset 0 0 0 2.5px currentColor;
   opacity: .92;
 }
-.panel-biblio [data-pieza="estado"] {
+[data-estilo="biblioteca"] [data-pieza="estado"] {
   border-width: 2px;
   border-radius: 5px;
   font-family: var(--tipo-maquina);
@@ -1644,7 +2178,7 @@
   text-align: center;
 }
 /* Los demás datos, etiquetas de cartón con su agujero. */
-.panel-biblio [data-pieza="etiqueta"] {
+[data-estilo="biblioteca"] [data-pieza="etiqueta"] {
   border: 0;
   border-radius: 2px 5px 5px 2px;
   padding: 5px 11px 5px 22px;
@@ -1656,7 +2190,7 @@
   clip-path: polygon(7px 0, 100% 0, 100% 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
 }
 /* El progreso, una ficha de cartulina con su raya roja. */
-.panel-biblio [data-pieza="cartulina"] {
+[data-estilo="biblioteca"] [data-pieza="cartulina"] {
   border: 0;
   border-radius: 2px;
   padding: 9px 14px 12px;
@@ -1669,12 +2203,12 @@
     #f7f0dd;
   box-shadow: 0 1px 0 rgba(255,255,255,.5) inset, 0 2px 4px rgba(50,28,8,.28), 0 0 0 .5px rgba(90,60,25,.3);
 }
-:root[data-tema="oscuro"] .panel-biblio [data-pieza="cartulina"] { background-color: #d9ceb4; }
-.panel-biblio [data-pieza="cartulina"] > div:first-child { margin-bottom: 11px; }
-.panel-biblio [data-pieza="cartulina"] .h-1 { height: 6px; }
+:root[data-tema="oscuro"] [data-estilo="biblioteca"] [data-pieza="cartulina"] { background-color: #d9ceb4; }
+[data-estilo="biblioteca"] [data-pieza="cartulina"] > div:first-child { margin-bottom: 11px; }
+[data-estilo="biblioteca"] [data-pieza="cartulina"] .h-1 { height: 6px; }
 
 /* Las notas, a mano en una hoja rayada con su margen. */
-.panel-biblio [data-pieza="notas"] {
+[data-estilo="biblioteca"] [data-pieza="notas"] {
   --renglon: 28px;
   border: 0;
   border-radius: 2px;
@@ -1691,8 +2225,8 @@
     #fbf6e8;
   box-shadow: 0 2px 5px rgba(50,28,8,.28), 0 0 0 .5px rgba(90,60,25,.3);
 }
-.panel-biblio [data-pieza="notas"]::placeholder { color: rgba(39,48,79,.45); }
-:root[data-tema="oscuro"] .panel-biblio [data-pieza="notas"] { background-color: #ddd3bb; }
+[data-estilo="biblioteca"] [data-pieza="notas"]::placeholder { color: rgba(39,48,79,.45); }
+:root[data-tema="oscuro"] [data-estilo="biblioteca"] [data-pieza="notas"] { background-color: #ddd3bb; }
 
 /* La sinopsis, la página de un libro: letra de imprenta con su capitular. */
 .hoja {
@@ -1702,7 +2236,7 @@
   --color-accent: #8a2e22;
   color: #2e241a;
 }
-:root[data-tema="oscuro"] .panel-biblio .hoja { --color-bg: #ddd3bb; --hoja-filo: rgba(0,0,0,.4); }
+:root[data-tema="oscuro"] [data-estilo="biblioteca"] .hoja { --color-bg: #ddd3bb; --hoja-filo: rgba(0,0,0,.4); }
 .hoja-cuerpo { padding: 14px 22px 16px 24px; }
 /* El lomo, donde la página se curva. Por encima de todo, sin tapar toques. */
 .hoja::before {
@@ -1819,7 +2353,7 @@
 .tecla[aria-pressed="true"] { transform: translateY(2px); box-shadow: inset 0 2px 5px rgba(0,0,0,.45), 0 2px 0 #4a130d; }
 
 /* «Leyendo vas por la pág. 344»: una nota pegada con celo. */
-.panel-biblio [data-pieza="nota-pagina"] {
+[data-estilo="biblioteca"] [data-pieza="nota-pagina"] {
   position: relative;
   flex-direction: column;
   align-items: stretch;
@@ -1833,8 +2367,8 @@
   background: linear-gradient(to bottom, rgba(255,255,255,.35), transparent 40%), #f3dd92;
   box-shadow: 0 3px 5px rgba(50,28,8,.32);
 }
-:root[data-tema="oscuro"] .panel-biblio [data-pieza="nota-pagina"] { background-color: #d8c27c; }
-.panel-biblio [data-pieza="nota-pagina"]::before {
+:root[data-tema="oscuro"] [data-estilo="biblioteca"] [data-pieza="nota-pagina"] { background-color: #d8c27c; }
+[data-estilo="biblioteca"] [data-pieza="nota-pagina"]::before {
   content: '';
   position: absolute;
   top: -9px; left: calc(50% - 32px);
@@ -1843,9 +2377,9 @@
   background: rgba(255,250,225,.6);
   box-shadow: 0 1px 1px rgba(60,40,10,.2);
 }
-.panel-biblio [data-pieza="nota-pagina"] > svg { display: none; }
-.panel-biblio [data-pieza="nota-pagina"] > span { font-family: 'Caveat', cursive; font-size: 19px; font-weight: 600; line-height: 22px; text-align: center; }
-.panel-biblio [data-pieza="nota-pagina"] > button {
+[data-estilo="biblioteca"] [data-pieza="nota-pagina"] > svg { display: none; }
+[data-estilo="biblioteca"] [data-pieza="nota-pagina"] > span { font-family: 'Caveat', cursive; font-size: 19px; font-weight: 600; line-height: 22px; text-align: center; }
+[data-estilo="biblioteca"] [data-pieza="nota-pagina"] > button {
   padding-block: 8px;
   border: 1.5px solid rgba(138,46,34,.55);
   background: none;
@@ -1854,7 +2388,7 @@
 }
 
 /* Pedir el audiolibro: la papeleta de préstamo, con su talón. */
-.panel-biblio [data-pieza="papeleta"] {
+[data-estilo="biblioteca"] [data-pieza="papeleta"] {
   --color-ink-dim: #5a4a38; --color-ink-mute: #6b5a46; --color-accent: #8a2e22;
   position: relative;
   border: 0;
@@ -1869,10 +2403,10 @@
   -webkit-mask: radial-gradient(circle 6px at 66px 0, transparent 96%, #000) top / 100% 51% no-repeat, radial-gradient(circle 6px at 66px 100%, transparent 96%, #000) bottom / 100% 51% no-repeat;
           mask: radial-gradient(circle 6px at 66px 0, transparent 96%, #000) top / 100% 51% no-repeat, radial-gradient(circle 6px at 66px 100%, transparent 96%, #000) bottom / 100% 51% no-repeat;
 }
-:root[data-tema="oscuro"] .panel-biblio [data-pieza="papeleta"] { background-color: #d9ceb4; }
-.panel-biblio [data-pieza="papeleta"] > span:first-child { background: none; box-shadow: none; color: #8a2e22; }
-.panel-biblio [data-pieza="papeleta"] .text-xs { font-family: var(--tipo-maquina); }
-.panel-biblio [data-pieza="papeleta"] button.bg-accent-soft { background: #8a2e22; color: #f8ead0; border-color: #5f1a12; font-family: inherit; border-radius: 4px; }
+:root[data-tema="oscuro"] [data-estilo="biblioteca"] [data-pieza="papeleta"] { background-color: #d9ceb4; }
+[data-estilo="biblioteca"] [data-pieza="papeleta"] > span:first-child { background: none; box-shadow: none; color: #8a2e22; }
+[data-estilo="biblioteca"] [data-pieza="papeleta"] .text-xs { font-family: var(--tipo-maquina); }
+[data-estilo="biblioteca"] [data-pieza="papeleta"] button.bg-accent-soft { background: #8a2e22; color: #f8ead0; border-color: #5f1a12; font-family: inherit; border-radius: 4px; }
 
 /* ── El cajón: las hojas que suben ── */
 [data-estilo="biblioteca"].cajon { background-color: var(--color-bg); }
@@ -1955,13 +2489,13 @@
 }
 
 /* Cualquier interruptor: ranura oscura y mando de latón. */
-.panel-biblio [role="switch"] > span:first-child { background: #2a1a12; box-shadow: inset 0 2px 4px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.35); }
-.panel-biblio [role="switch"] > span:first-child > span:last-child {
+[data-estilo="biblioteca"] [role="switch"] > span:first-child { background: #2a1a12; box-shadow: inset 0 2px 4px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.35); }
+[data-estilo="biblioteca"] [role="switch"] > span:first-child > span:last-child {
   background: radial-gradient(circle at 38% 30%, #fff6da 0 1.5px, var(--laton-claro) 4px, var(--laton) 55%, var(--laton-oscuro));
   box-shadow: 0 1px 3px rgba(0,0,0,.6);
 }
 /* Lo que se rellena en papel: fichas y hojas de préstamo. */
-.panel-biblio [data-pieza="palanca"], .panel-biblio [data-pieza="formulario"], .panel-biblio [data-pieza="fechador"] {
+[data-estilo="biblioteca"] [data-pieza="palanca"], [data-estilo="biblioteca"] [data-pieza="formulario"], [data-estilo="biblioteca"] [data-pieza="fechador"] {
   --color-ink: #2b2118; --color-ink-dim: #4d3d2c; --color-ink-mute: #6b5a46; --color-accent: #8a2e22;
   border: 0;
   border-radius: 3px;
@@ -1969,13 +2503,13 @@
   background: radial-gradient(ellipse 120% 140% at 50% 40%, transparent 60%, rgba(150,110,50,.16)), #f7f0dd;
   box-shadow: 0 2px 4px rgba(50,28,8,.28), 0 0 0 .5px rgba(90,60,25,.3);
 }
-:root[data-tema="oscuro"] .panel-biblio :is([data-pieza="palanca"], [data-pieza="formulario"], [data-pieza="fechador"]) { background-color: #d9ceb4; }
-.panel-biblio [data-pieza="palanca"] { margin-top: 14px; }
+:root[data-tema="oscuro"] [data-estilo="biblioteca"] :is([data-pieza="palanca"], [data-pieza="formulario"], [data-pieza="fechador"]) { background-color: #d9ceb4; }
+[data-estilo="biblioteca"] [data-pieza="palanca"] { margin-top: 14px; }
 /* Las páginas: un renglón del impreso, «Páginas (eReader) …… 338». */
-.panel-biblio [data-pieza="formulario"] { margin-top: 12px; padding: 12px 16px 16px; border-top: 3px double rgba(176,48,40,.6); }
-.panel-biblio [data-pieza="formulario"] label { display: flex; align-items: baseline; gap: 10px; }
-.panel-biblio [data-pieza="formulario"] label > span { margin: 0; flex: 1; font-family: var(--tipo-maquina); }
-.panel-biblio [data-pieza="formulario"] input {
+[data-estilo="biblioteca"] [data-pieza="formulario"] { margin-top: 12px; padding: 12px 16px 16px; border-top: 3px double rgba(176,48,40,.6); }
+[data-estilo="biblioteca"] [data-pieza="formulario"] label { display: flex; align-items: baseline; gap: 10px; }
+[data-estilo="biblioteca"] [data-pieza="formulario"] label > span { margin: 0; flex: 1; font-family: var(--tipo-maquina); }
+[data-estilo="biblioteca"] [data-pieza="formulario"] input {
   width: 96px;
   height: 38px;
   padding: 0 4px;
@@ -1990,10 +2524,10 @@
   font-weight: 700;
   color: #27304f;
 }
-.panel-biblio [data-pieza="formulario"] input:focus { border-bottom: 2px solid #8a2e22; }
+[data-estilo="biblioteca"] [data-pieza="formulario"] input:focus { border-bottom: 2px solid #8a2e22; }
 /* Las fechas, estampadas con el fechador de la biblioteca. */
-.panel-biblio [data-pieza="fechador"] { gap: 0; padding: 6px; grid-template-columns: .75fr 2fr 1.1fr; }
-.panel-biblio [data-pieza="fechador"] select {
+[data-estilo="biblioteca"] [data-pieza="fechador"] { gap: 0; padding: 6px; grid-template-columns: .75fr 2fr 1.1fr; }
+[data-estilo="biblioteca"] [data-pieza="fechador"] select {
   height: 46px;
   padding: 0;
   border: 0;
@@ -2008,11 +2542,11 @@
   font-weight: 700;
   color: #8a2e22;
 }
-.panel-biblio [data-pieza="fechador"] select + select { border-left: 1px dashed rgba(43,33,24,.35); }
+[data-estilo="biblioteca"] [data-pieza="fechador"] select + select { border-left: 1px dashed rgba(43,33,24,.35); }
 
 /* Las carpetas, de cartulina con su pestaña; la del libro, sacada un poco y
    con la pestaña granate. */
-.panel-biblio [data-pieza="carpeta"] {
+[data-estilo="biblioteca"] [data-pieza="carpeta"] {
   position: relative;
   overflow: visible;
   margin-top: 9px;
@@ -2026,7 +2560,7 @@
   background: linear-gradient(to bottom, rgba(255,240,210,.45), transparent 55%), var(--kraft);
   box-shadow: 0 2px 4px rgba(50,28,8,.35), inset 0 1px 0 rgba(255,255,255,.35);
 }
-.panel-biblio [data-pieza="carpeta"]::before {
+[data-estilo="biblioteca"] [data-pieza="carpeta"]::before {
   content: '';
   position: absolute;
   left: 0; bottom: 100%;
@@ -2035,11 +2569,11 @@
   background: linear-gradient(rgba(255,240,210,.45), rgba(255,240,210,.45)), var(--kraft);
   clip-path: polygon(0 0, 88% 0, 100% 100%, 0 100%);
 }
-.panel-biblio [data-pieza="carpeta"][aria-pressed="true"] { color: #8a2e22; background: linear-gradient(to bottom, rgba(255,255,255,.5), transparent 55%), #f1e0b8; }
-.panel-biblio [data-pieza="carpeta"][aria-pressed="true"]::before { background: #8a2e22; }
+[data-estilo="biblioteca"] [data-pieza="carpeta"][aria-pressed="true"] { color: #8a2e22; background: linear-gradient(to bottom, rgba(255,255,255,.5), transparent 55%), #f1e0b8; }
+[data-estilo="biblioteca"] [data-pieza="carpeta"][aria-pressed="true"]::before { background: #8a2e22; }
 
 /* El precio, en su etiqueta de cartón colgada de un cordel. */
-.panel-biblio [data-pieza="precio"] {
+[data-estilo="biblioteca"] [data-pieza="precio"] {
   max-width: 290px;
   margin: 2px auto 0;
   padding: 16px 22px 16px 58px;
@@ -2051,8 +2585,8 @@
     var(--kraft);
   clip-path: polygon(20px 0, 100% 0, 100% 100%, 20px 100%, 0 calc(100% - 26px), 0 26px);
 }
-.panel-biblio [data-pieza="precio"] > span { font-family: var(--tipo-maquina); font-size: 12px; }
-.panel-biblio [data-pieza="precio"] input {
+[data-estilo="biblioteca"] [data-pieza="precio"] > span { font-family: var(--tipo-maquina); font-size: 12px; }
+[data-estilo="biblioteca"] [data-pieza="precio"] input {
   border: 0;
   border-bottom: 2px solid rgba(58,40,20,.4);
   border-radius: 0;
@@ -2064,10 +2598,10 @@
   font-weight: 700;
   color: #27304f;
 }
-.panel-biblio [data-pieza="precio"] div > span { right: 4px; font-family: 'Caveat', cursive; font-size: 30px; font-weight: 700; }
+[data-estilo="biblioteca"] [data-pieza="precio"] div > span { right: 4px; font-family: 'Caveat', cursive; font-size: 30px; font-weight: 700; }
 
 /* Las veces leído, en un contador mecánico. */
-.panel-biblio [data-pieza="contador"] {
+[data-estilo="biblioteca"] [data-pieza="contador"] {
   min-width: 76px;
   padding: 8px 16px 6px;
   border-radius: 5px;
@@ -2078,22 +2612,19 @@
 }
 
 /* Las opciones, etiquetas de papel; la elegida, de latón. */
-.panel-biblio [data-pieza="opcion"] {
+[data-estilo="biblioteca"] [data-pieza="opcion"] {
   border-radius: 4px;
   border-color: var(--color-line);
   background: var(--color-surface);
   box-shadow: 0 1px 2px rgba(50,28,8,.2);
 }
-.panel-biblio [data-pieza="opcion"][aria-pressed="true"] {
+[data-estilo="biblioteca"] [data-pieza="opcion"][aria-pressed="true"] {
   border-color: rgba(90,58,18,.6);
   color: #3a2410;
   background:
     radial-gradient(ellipse 70% 55% at 50% 12%, rgba(255,250,225,.75), transparent 70%),
     linear-gradient(to bottom, var(--laton-claro), var(--laton) 60%, var(--laton-oscuro));
 }
-
-/* Las pastillas pequeñas (géneros, tamaños), etiquetas como las demás. */
-.panel-biblio button.rounded-full.text-xs:not([data-pieza]) { border-radius: 4px; }
 
 /* ── Añadir libro: cabecera de madera y pestañas de fichero ── */
 .cabecera-madera {

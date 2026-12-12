@@ -7,7 +7,7 @@ import { useLiveUpdates } from '../../platform/live'
 import { useCapa } from '../../platform/capas'
 import { EMPTY_FILTERS, generosDeAutores, opcionesDeFiltro } from '../luniteca/shelf'
 import { BotonPlegarAnos, Coleccion, Herramientas, Plegable, ZonaDeVista, usarCambioDeVista } from '../luniteca/Luniteca'
-import { CajaSeccion, TituloSeccion, huecoEntreSecciones, usarSeparacion } from '../luniteca/separacion'
+import { CajaSeccion, FORMA_MUEBLE, TituloSeccion, huecoEntreSecciones, usarSeparacion } from '../luniteca/separacion'
 import { Cover } from '../luniteca/piezas'
 import { precargarColores } from '../luniteca/colorPortada'
 import { usarVuelo } from '../luniteca/usarVuelo'
@@ -50,10 +50,11 @@ export default function Club() {
   // La misma forma de mirar que tengas puesta en tu estantería: es tuya, no de
   // cada estantería (ver platform/preferencias).
   const { vista, vistaPedida, cambiando, cambiarVista } = usarCambioDeVista()
-  const [variante] = usarSeparacion()
+  const [varianteElegida] = usarSeparacion()
   // La misma cabecera que tengas puesta en tu Luniteca (prueba, ver panel.jsx).
   // `true` desde el principio: mientras carga se pinta la misma cabecera.
   const panel = usarPanel(true)
+  const variante = panel.mueble ? FORMA_MUEBLE : varianteElegida
   // Filtrar, ordenar y buscar aquí es cosa del momento: vive en la pantalla y
   // se deshace al salir, igual que en la estantería de otra persona.
   const [query, setQuery] = useState('')
@@ -126,9 +127,10 @@ export default function Club() {
   // «Lectura actual»: nada se recoloca al llegar los datos (como en la
   // Luniteca).
   const cargando = entradas === null
+  const hayMueble = panel.mueble && (cargando || grupos.visible.length > 0)
 
   return (
-    <div ref={panel.raiz} className={panel.claseRaiz}>
+    <div ref={panel.raiz} data-estilo={panel.estilo} className={panel.claseRaiz}>
       <header className={panel.claseCabecera}>
         <LunaDelPanel conPanel={panel.conPanel} />
         <h2 className="relative font-display text-[1.75rem] font-bold tracking-[-0.02em]">Club de lectura</h2>
@@ -172,16 +174,17 @@ export default function Club() {
 
       <ZonaDeVista vista={vista} cambiando={cambiando}>
       {cargando ? (
-        <div className={`mt-5 ${huecoEntreSecciones(variante)}`}>
+        <div className={`mt-5 ${huecoEntreSecciones(variante)} ${panel.mueble ? 'mueble-entero' : ''}`}>
           <CajaSeccion variante={variante} estado="reading">
             <TituloSeccion variante={variante} desde={panel.desdeTitulos} label="Lectura actual" cuenta={'\u00a0'} estado="reading" />
             {/* El alto de una TarjetaLecturaActual (medido). */}
             <div className="mt-3 h-[128px] rounded-xl2 bg-surface-2/60" aria-hidden />
           </CajaSeccion>
+          {panel.mueble && <div className="zocalo" aria-hidden />}
         </div>
       ) : (
       <div
-        className={`mt-5 ${huecoEntreSecciones(variante)} ${huboEspera.current ? 'entra' : ''}`}
+        className={`mt-5 ${huecoEntreSecciones(variante)} ${hayMueble ? 'mueble-entero' : ''} ${huboEspera.current ? 'entra' : ''}`}
         style={{ '--entra-desde': 'none', '--entra-dura': '220ms' }}
       >
         {grupos.actual.length > 0 && (
@@ -214,7 +217,7 @@ export default function Club() {
               onAlternar={() => alternar('propuestos')}
             />
             <Plegable abierta={!plegadas.propuestos}>
-              <div className="pt-3">
+              <div className="pt-3" data-hueco-libros>
                 <Coleccion entries={grupos.propuestos} vista={vista} onAbrir={abrirLibro} fueraId={fueraId} generosDeAutor={generosDeAutor} />
               </div>
             </Plegable>
@@ -241,7 +244,7 @@ export default function Club() {
               )}
             />
             <Plegable abierta={!plegadas.leidos}>
-              <div className="space-y-5 pt-3">
+              <div className="space-y-5 pt-3" data-hueco-anos>
                 {grupos.leidosPorAno.map(({ year, items }) => (
                   <div key={year}>
                     <TituloSeccion
@@ -254,7 +257,7 @@ export default function Club() {
                       onAlternar={() => alternarAno(year)}
                     />
                     <Plegable abierta={!anosPlegados.has(year)}>
-                      <div className="pt-2">
+                      <div className="pt-2" data-hueco-libros>
                         <Coleccion entries={items} vista={vista} onAbrir={abrirLibro} fueraId={fueraId} generosDeAutor={generosDeAutor} />
                       </div>
                     </Plegable>
@@ -264,6 +267,7 @@ export default function Club() {
             </Plegable>
           </CajaSeccion>
         )}
+        {hayMueble && <div className="zocalo" aria-hidden />}
       </div>
       )}
       </ZonaDeVista>
@@ -329,6 +333,7 @@ function TarjetaLecturaActual({ entrada, esAdmin, onAbrir, onCambiado, fuera = f
   return (
     <button
       onClick={() => onAbrir(entrada)}
+      data-pieza="atril"
       className={`relative isolate flex w-full items-stretch gap-3 rounded-xl2 border border-line bg-surface p-3 text-left transition-transform duration-300 active:scale-[0.985] ${fuera ? 'invisible' : ''}`}
     >
       <TinteDePortada url={libro.cover_url} />
@@ -418,11 +423,13 @@ function Aviso({ titulo, texto }) {
 function SinAcceso() {
   return (
     <div className="py-8">
-      <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Club de lectura</h2>
-      <p className="mt-2 max-w-prose text-sm leading-relaxed text-ink-dim">
-        Esta parte es solo para quien esté en el club de lectura. Si crees que deberías estar,
-        pídeselo al admin: es él quien da el acceso.
-      </p>
+      <header data-pieza="cabecera">
+        <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Club de lectura</h2>
+        <p className="mt-2 max-w-prose text-sm leading-relaxed text-ink-dim">
+          Esta parte es solo para quien esté en el club de lectura. Si crees que deberías estar,
+          pídeselo al admin: es él quien da el acceso.
+        </p>
+      </header>
     </div>
   )
 }

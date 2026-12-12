@@ -12,6 +12,7 @@ import SelectorPortada from '../luniteca/SelectorPortada'
 import SelectorLomo from '../luniteca/SelectorLomo'
 import { medidas, usarAnchoLomo } from '../luniteca/Lomos'
 import { TamanoLibro } from '../luniteca/BookEditForm'
+import { usarBiblioteca } from '../luniteca/estantes'
 import Avatar, { NombreJugador } from '../../ui/Avatar'
 import BotonPeligro from '../../ui/BotonPeligro'
 import { IconArrowLeft } from '../../ui/icons'
@@ -87,6 +88,21 @@ export default function ClubBookDetail({
     onEliminada()
   }
 
+  // PRUEBA: con el estilo «Biblioteca», el libro de pie en su balda, como en
+  // la ficha de tu estantería (BookDetail).
+  const biblio = usarBiblioteca()
+  // La marca del aterrizaje del libro que viene volando desde la balda, igual
+  // que en la ficha de tu estantería.
+  const portada = (
+    <div
+      className="w-[168px] shrink-0"
+      data-portada-ficha
+      style={{ opacity: vuelo && !vuelo.aterrizado ? 0 : 1 }}
+    >
+      <PortadaDelClub libro={libro} esAdmin={esAdmin} onAbrir={hojaPortada.abrir} />
+    </div>
+  )
+
   return (
     <PantallaInferior
       abierta={abierta}
@@ -99,6 +115,7 @@ export default function ClubBookDetail({
             onClick={onCerrar}
             aria-label="Volver a la estantería del club"
             data-pulsa="0.92"
+            data-pieza="pomo"
             className="pointer-events-auto mt-1 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface/90 text-ink shadow-sm backdrop-blur"
           >
             <IconArrowLeft className="h-5 w-5" />
@@ -106,17 +123,11 @@ export default function ClubBookDetail({
         </div>
       }
     >
-      <div className="mx-auto w-full max-w-md px-6 pb-kb">
+      <div className={biblio ? 'ficha-biblio' : 'mx-auto w-full max-w-md px-6 pb-kb'}>
+        {biblio && <div className="ficha-mesa"><div className="ficha-mesa-balda">{portada}</div></div>}
+        <div className={biblio ? 'ficha-papeles mx-auto w-full max-w-md px-6 pb-kb' : 'contents'}>
         <div className="flex flex-col items-center text-center">
-          {/* La marca del aterrizaje del libro que viene volando desde la
-              balda, igual que en la ficha de tu estantería. */}
-          <div
-            className="w-[168px] shrink-0"
-            data-portada-ficha
-            style={{ opacity: vuelo && !vuelo.aterrizado ? 0 : 1 }}
-          >
-            <PortadaDelClub libro={libro} esAdmin={esAdmin} onAbrir={hojaPortada.abrir} />
-          </div>
+          {!biblio && portada}
           {esAdmin && <AspectoDelClub entrada={entrada} portada={hojaPortada} onActualizar={actualizar} />}
 
           <h2 className="mt-5 font-display text-[1.6rem] font-bold leading-tight tracking-[-0.02em]">
@@ -125,7 +136,7 @@ export default function ClubBookDetail({
           {libro.author && <p className="mt-1.5 text-[15px] text-ink-dim">{libro.author}</p>}
 
           {(libro.genre || libro.year || paginas) && (
-            <p className="mt-3 text-xs text-ink-mute">
+            <p data-pieza="tecnica" className="mt-3 text-xs text-ink-mute">
               {[libro.genre, libro.year, paginas && `${paginas} pág.`].filter(Boolean).join(' · ')}
             </p>
           )}
@@ -213,6 +224,7 @@ export default function ClubBookDetail({
               />
             </div>
           )}
+        </div>
         </div>
       </div>
     </PantallaInferior>
@@ -336,6 +348,7 @@ function EstadoDelClub({ club, esAdmin, onCambiar }) {
   if (!esAdmin) {
     return (
       <span
+        data-pieza="sello"
         className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.06em]"
         style={{ borderColor: color, color }}
       >
@@ -360,6 +373,7 @@ function EstadoDelClub({ club, esAdmin, onCambiar }) {
               <button
                 key={id}
                 onClick={() => { hoja.cerrar(); if (!activo) onCambiar(id) }}
+                data-pieza="estado"
                 className="rounded-xl2 border px-4 py-3 text-left text-sm font-semibold transition-colors"
                 style={{
                   borderColor: c,
@@ -439,7 +453,7 @@ function NotasDelClub({ club, esAdmin, onActualizar }) {
     if (!club.club_notes) return null
     return (
       <Apartado titulo="Notas del club">
-        <p className="whitespace-pre-line text-[15px] leading-relaxed text-ink-dim">{club.club_notes}</p>
+        <p data-pieza="notas" className="whitespace-pre-line text-[15px] leading-relaxed text-ink-dim">{club.club_notes}</p>
       </Apartado>
     )
   }
@@ -462,6 +476,7 @@ function NotasDelClub({ club, esAdmin, onActualizar }) {
         onBlur={alSalir}
         rows={3}
         placeholder="Por qué se eligió, qué edición, lo que haya que recordar…"
+        data-pieza="notas"
         className="w-full resize-none rounded-xl2 border border-line bg-surface p-3 text-[15px] leading-relaxed outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line"
       />
       {guardado && <p className="mt-1 text-xs text-read">Guardado</p>}
@@ -472,7 +487,7 @@ function NotasDelClub({ club, esAdmin, onActualizar }) {
 function Apartado({ titulo, children }) {
   return (
     <section className="mb-8">
-      <h3 className="mb-2.5 text-[11px] uppercase tracking-[0.14em] text-ink-mute">{titulo}</h3>
+      <h3 data-pieza="titulillo" className="mb-2.5 text-[11px] uppercase tracking-[0.14em] text-ink-mute">{titulo}</h3>
       {children}
     </section>
   )

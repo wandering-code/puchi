@@ -5,7 +5,7 @@ import './index.css'
 import App from './App'
 import { AuthProvider } from './platform/auth'
 import { PreferenciasProvider } from './platform/preferencias'
-import { ASPECTO, aplicarAspecto, aplicarTema, aspectoGuardado, temaGuardado } from './platform/tema'
+import { ASPECTO, aplicarAspecto, aplicarEstilo, aplicarTema, aspectoGuardado, estiloGuardado, temaGuardado } from './platform/tema'
 import { aplicarEvento, cargarModos, decoracionGuardada, eventoActual } from './eventos'
 import { puedeVer } from './screens/secciones'
 import { iniciarActualizacion } from './platform/actualizar'
@@ -16,6 +16,7 @@ import { iniciarActualizacion } from './platform/actualizar'
 aplicarTema(temaGuardado())
 // Y el resto del aspecto (acento, textura, portadas), por lo mismo.
 for (const que of Object.keys(ASPECTO)) aplicarAspecto(que, aspectoGuardado(que))
+aplicarEstilo(estiloGuardado())
 // Y la decoración de temporada (Halloween…), por lo mismo: que el splash y el
 // login ya salgan disfrazados, o sin disfrazar si alguien la apagó.
 // Con la copia de lo que el admin tenía puesto; lo de ahora se pide ya y, si

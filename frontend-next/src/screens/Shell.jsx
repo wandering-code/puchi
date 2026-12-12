@@ -222,7 +222,7 @@ function TopBar({ titulo, onAbrirMenu }) {
   // por debajo, así que solo emborronaba el fondo de papel. No se veía, y le
   // costaba GPU a todas las pantallas todo el rato.
   return (
-    <header className="relative z-20 shrink-0 border-b border-line bg-bg/85 pt-safe">
+    <header data-pieza="barra-app" className="relative z-20 shrink-0 border-b border-line bg-bg/85 pt-safe">
       <div className="flex h-14 items-center gap-3 px-3">
         <button
           onClick={onAbrirMenu}
@@ -333,6 +333,7 @@ function MenuLateral({ abierto, onCerrar, onNavegar }) {
         }}
       >
       <motion.div
+        data-pieza="armario"
         className="relative flex h-full flex-col border-r border-line bg-surface pt-safe pb-safe pl-safe"
         ref={capaArrastre}
         style={{ x: arrastreX }}
@@ -372,6 +373,7 @@ function MenuLateral({ abierto, onCerrar, onNavegar }) {
             to={to}
             end={to === '/'}
             onClick={onNavegar}
+            data-pieza="cajoncito"
             className="relative mb-1 flex h-12 items-center gap-3 rounded-xl2 px-3"
           >
             {({ isActive }) => (
@@ -407,7 +409,7 @@ function MenuLateral({ abierto, onCerrar, onNavegar }) {
         ))}
       </nav>
 
-      <div className="relative flex items-center gap-3 border-t border-line bg-surface px-5 py-4">
+      <div data-pieza="pie-armario" className="relative flex items-center gap-3 border-t border-line bg-surface px-5 py-4">
         <Avatar jugador={player} size={36} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-display font-semibold leading-tight">{player?.name}</p>
@@ -428,8 +430,10 @@ function MenuLateral({ abierto, onCerrar, onNavegar }) {
 function Placeholder({ title, nota }) {
   return (
     <div className="py-8">
+      <header data-pieza="cabecera">
       <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">{title}</h2>
       <p className="mt-2 max-w-prose text-sm leading-relaxed text-ink-dim">{nota}</p>
+      </header>
     </div>
   )
 }

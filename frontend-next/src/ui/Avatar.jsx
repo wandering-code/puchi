@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { tintaDe } from './tinta'
 
 // La cara de un jugador: su foto si la tiene, si no su emoji sobre su color.
 //
@@ -50,6 +51,7 @@ export default function Avatar({ jugador, size = 32, className = '' }) {
 
   return (
     <span
+      data-pieza="retrato"
       className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-line ${className}`}
       style={{
         width: size,
@@ -78,7 +80,7 @@ export default function Avatar({ jugador, size = 32, className = '' }) {
 // toda la app.
 export function NombreJugador({ jugador, className = '' }) {
   return (
-    <span className={`truncate ${className}`} style={{ color: jugador?.color || 'var(--color-ink)' }}>
+    <span className={`truncate ${className}`} style={{ color: tintaDe(jugador?.color) }}>
       {jugador?.name || '—'}
     </span>
   )

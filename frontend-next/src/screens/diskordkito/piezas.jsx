@@ -1,5 +1,6 @@
 import { motion } from 'motion/react'
 import Avatar from '../../ui/Avatar'
+import { tintaDe } from '../../ui/tinta'
 
 // Las piezas del chat. Lo que las hace no parecerse a Discord:
 //
@@ -99,7 +100,7 @@ export function BloqueDeMensajes({ bloque, mio, conNombre, nuevo = false }) {
 
       <div className={`flex min-w-0 flex-col gap-0.5 ${mio ? 'items-end' : 'items-start'}`}>
         {conNombre && !mio && (
-          <span className="px-1 text-[11px] font-semibold" style={{ color: autor.color || 'var(--color-ink-dim)' }}>
+          <span className="px-1 text-[11px] font-semibold" style={{ color: tintaDe(autor.color, 'var(--color-ink-dim)') }}>
             {autor.name}
           </span>
         )}
@@ -138,6 +139,8 @@ function Burbuja({ mensaje, mio, primera, ultima, nuevo }) {
       // panel de sobra. Solo con el porcentaje, en una pantalla de ordenador un
       // mensaje largo cruzaba media pantalla y se leía fatal; solo con el fijo,
       // en el móvil no dejaba ver de quién era cada burbuja.
+      data-pieza="burbuja"
+      data-mio={mio || undefined}
       className={`max-w-[min(80%,32rem)] px-3.5 py-2 ${esquinas} ${
         mio
           ? 'bg-accent text-on-accent'

@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { LLEGADA, SALIDA } from '../ui/curvas'
 import { tf } from '../ui/transformar'
 import Lista from '../ui/Lista'
+import { tintaDe } from '../ui/tinta'
 
 // Los avisos de toda Puchi: un mensaje nuevo mientras estás en la Luniteca,
 // una llamada entrante mientras miras el club.
@@ -112,6 +113,7 @@ function Tarjeta({ aviso, onCerrar }) {
       dragConstraints={{ top: 0, bottom: 0 }}
       dragElastic={{ top: 0.5, bottom: 0 }}
       onDragEnd={(_, info) => { if (info.offset.y < -40 || info.velocity.y < -400) onCerrar() }}
+      data-pieza="aviso"
       className="pointer-events-auto relative mt-2 w-full max-w-md overflow-hidden rounded-xl3 border border-line bg-surface/95 sombra-panel"
       style={{
         // Teñida del color de quien la manda: reconocer de quién es un aviso
@@ -126,7 +128,7 @@ function Tarjeta({ aviso, onCerrar }) {
       >
         {icono}
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold" style={{ color: color || 'var(--color-ink)' }}>
+          <span className="block truncate text-sm font-semibold" style={{ color: tintaDe(color) }}>
             {titulo}
           </span>
           {texto && <span className="mt-0.5 block truncate text-[13px] text-ink-dim">{texto}</span>}

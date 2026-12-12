@@ -54,6 +54,7 @@ export default function PastillaLlamada() {
           drag
           dragMomentum={false}
           dragElastic={0.1}
+          data-pieza="aviso"
           className="fixed bottom-4 right-4 z-[64] flex items-center gap-2 rounded-full border border-line bg-surface/95 py-1.5 pl-1.5 pr-2 sombra-panel backdrop-blur-xl"
         >
           <button

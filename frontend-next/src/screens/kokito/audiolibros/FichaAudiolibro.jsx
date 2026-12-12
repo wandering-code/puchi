@@ -8,6 +8,8 @@ import { Cover } from '../../luniteca/piezas'
 import BotonPeligro from '../../../ui/BotonPeligro'
 import Interruptor from '../../../ui/Interruptor'
 import Avatar from '../../../ui/Avatar'
+import { tintaDe } from '../../../ui/tinta'
+import { usarBiblioteca } from '../../luniteca/estantes'
 import {
   IconArrowLeft, IconCheck, IconChevron, IconEnlace, IconPencil, IconRefresh, IconSearch, IconUnir, IconX,
 } from '../../../ui/icons'
@@ -306,7 +308,10 @@ export default function FichaAudiolibro({ id, onCerrar, onCambiar, onBorrar }) {
 function Cabecera({ ab, onEditar }) {
   return (
     <div className="flex flex-col items-center text-center">
-      <Cover url={ab.cover_url} title={ab.title} className="w-[132px]" relieve priority />
+      {/* PRUEBA: con el estilo «Biblioteca», de pie en su balda. */}
+      <div className={usarBiblioteca() ? 'ficha-mesa ficha-mesa-balda mesa-suelta' : 'contents'}>
+        <Cover url={ab.cover_url} title={ab.title} className="relative w-[132px]" relieve priority />
+      </div>
       <h2 className="mt-5 font-display text-[1.6rem] font-bold leading-tight tracking-[-0.02em]">{ab.title}</h2>
       {ab.author && <p className="mt-1.5 text-[15px] text-ink-dim">{ab.author}</p>}
       <motion.button
@@ -453,7 +458,7 @@ function Oyentes({ oyentes }) {
             <div key={o.id} className={`flex items-center gap-3 px-3.5 py-2.5 ${i ? 'border-t border-line/70' : ''}`}>
               <Avatar jugador={o} size={32} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold leading-tight" style={{ color: o.color || undefined }}>{o.name}</p>
+                <p className="truncate text-sm font-semibold leading-tight" style={{ color: tintaDe(o.color, undefined) }}>{o.name}</p>
                 <p className="mt-0.5 truncate text-[11px] text-ink-mute">
                   {ESTADOS[o.shelf_status]?.texto || 'En su estantería'}
                 </p>
@@ -475,11 +480,11 @@ function EstadoAviso({ oyente }) {
   const ultimo = (oyente.notices || []).filter(n => AVISO[n.kind]).at(-1)
   if (!oyente.requested && !ultimo) return null
   if (!ultimo) {
-    return <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-ink-dim">Lo pidió</span>
+    return <span data-pieza="marbete" className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-ink-dim">Lo pidió</span>
   }
   return (
     <span className="shrink-0 text-right">
-      <span className="block rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent">{AVISO[ultimo.kind]}</span>
+      <span data-pieza="marbete" className="block rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent">{AVISO[ultimo.kind]}</span>
       <span className="mt-0.5 block text-[10px] text-ink-mute">{ultimo.read ? 'Visto' : 'Sin ver'} · {haceCuanto(ultimo.at)}</span>
     </span>
   )
@@ -549,6 +554,7 @@ function FilaCapitulo({ cap, primera, onAbrir, onAlternar }) {
             transform: tf({ scale: cap.included ? 1 : 0.92 }),
           }}
           transition={{ type: 'spring', stiffness: 520, damping: 30 }}
+          data-pieza="marca"
           className="flex h-6 w-6 items-center justify-center rounded-full border-[1.5px] text-on-accent"
         >
           <AnimatePresence initial={false}>

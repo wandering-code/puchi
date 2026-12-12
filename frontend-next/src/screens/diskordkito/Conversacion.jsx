@@ -18,6 +18,7 @@ function BotonLlamar({ etiqueta, deshabilitado, onClick, children }) {
       disabled={deshabilitado}
       data-pulsa="0.9"
       aria-label={etiqueta}
+      data-pieza="pomo"
       title={deshabilitado ? 'Ya estás en una llamada' : etiqueta}
       className="flex h-10 w-10 items-center justify-center rounded-full bg-accent/[0.08] text-accent transition-colors active:bg-accent/20 disabled:bg-surface-2 disabled:text-ink-mute"
     >
@@ -101,7 +102,7 @@ function Tripas({ canalId, abierta, onCerrar, suelta, refCuerpo }) {
   const aLoAncho = suelta ? 'w-full px-4' : 'mx-auto w-full max-w-2xl px-3'
 
   const cabecera = (
-    <div className={`shrink-0 border-b border-line ${suelta ? 'bg-surface' : 'sticky top-0 z-10 bg-bg/90 backdrop-blur-xl'}`}>
+    <div data-pieza="frente-chat" className={`shrink-0 border-b border-line ${suelta ? 'bg-surface' : 'sticky top-0 z-10 bg-bg/90 backdrop-blur-xl'}`}>
       <div className={`flex items-center gap-3 py-2 ${aLoAncho}`}>
         {/* La flecha solo cuando esto tapa la pantalla. Con la lista al lado no
             hay nada de donde volver. */}
@@ -110,6 +111,7 @@ function Tripas({ canalId, abierta, onCerrar, suelta, refCuerpo }) {
             onClick={onCerrar}
             aria-label="Volver a las conversaciones"
             data-pulsa="0.92"
+            data-pieza="pomo"
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink transition-colors active:bg-surface-2"
           >
             <IconArrowLeft className="h-5 w-5" />
@@ -117,7 +119,7 @@ function Tripas({ canalId, abierta, onCerrar, suelta, refCuerpo }) {
         )}
 
         {esDelClub ? (
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
+          <span data-pieza="chapa" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
             <IconClub className="h-5 w-5" />
           </span>
         ) : (
@@ -197,6 +199,7 @@ function Tripas({ canalId, abierta, onCerrar, suelta, refCuerpo }) {
   const escribir = (
     <form
       onSubmit={mandar}
+      data-pieza="escritorio"
       // pb-escritura: el hueco de abajo crece con el teclado y además deja un
       // respiro propio, para que la caja no quede rozando el borde de la
       // pantalla ni la barra de Safari.
@@ -250,7 +253,7 @@ function Tripas({ canalId, abierta, onCerrar, suelta, refCuerpo }) {
       )}
 
       {bloques?.length === 0 && (
-        <p className="py-12 text-center text-sm leading-relaxed text-ink-mute">
+        <p data-pieza="vacio" className="py-12 text-center text-sm leading-relaxed text-ink-mute">
           {esDelClub
             ? 'Aquí no ha hablado nadie todavía. Estrénalo.'
             : `Todavía no os habéis dicho nada. Escribe a ${nombreDeCanal(canal)}.`}

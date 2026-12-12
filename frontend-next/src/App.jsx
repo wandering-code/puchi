@@ -3,7 +3,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import { SesionAlSalir, useAuth } from './platform/auth'
 import { useMobileViewport } from './platform/viewport'
 import { useLiveConnection } from './platform/live'
-import { usarAspecto, usarTema } from './platform/preferencias'
+import { usarAspecto, usarEstiloEnDocumento, usarTema } from './platform/preferencias'
+import { EstiloContext } from './screens/luniteca/estantes'
 import { usarEventoEnDocumento } from './eventos/usarEvento'
 import { AvisosProvider } from './platform/avisos'
 import { ChatProvider } from './platform/chat'
@@ -59,8 +60,10 @@ export default function App() {
   usarAspecto('colorDropped')
   // Lo mismo con la decoración de temporada (src/eventos): va con la cuenta.
   usarEventoEnDocumento()
+  const estilo = usarEstiloEnDocumento()
 
   return (
+    <EstiloContext.Provider value={estilo}>
     <div className="relative h-full w-full overflow-hidden bg-bg">
       {/* mode="wait" para que la pantalla que se va termine antes de que
           entre la siguiente: solapadas se ven las dos a la vez medio segundo
@@ -135,5 +138,6 @@ export default function App() {
         )}
       </AnimatePresence>
     </div>
+    </EstiloContext.Provider>
   )
 }

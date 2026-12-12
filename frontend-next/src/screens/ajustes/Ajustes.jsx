@@ -9,6 +9,7 @@ import { ACENTOS, COLORES_SECCION, cambiarDeTema, conCirculo } from '../../platf
 import { CON_AUDIOLIBROS } from '../../platform/variante'
 import { usarDecoracion, usarEventoDeTemporada } from '../../eventos/usarEvento'
 import { AvisosEnAjustes } from '../kokito/avisos/Avisos'
+import { usarBiblioteca } from '../luniteca/estantes'
 import { usarCabeceraConPanel } from '../luniteca/panel'
 import { CAJAS, DENSIDADES, SECCIONES_ESTANTERIA, TITULOS, usarOrdenDeSecciones, usarSeparacion } from '../luniteca/separacion'
 import { usarLomosTorcidos } from '../luniteca/Lomos'
@@ -31,6 +32,9 @@ export default function Ajustes() {
   const { player, logout } = useAuth()
   const [info, setInfo] = useState(() => snapshot())
   const sello = useVersion()
+  // El estilo «Biblioteca» trae sus colores, su papel y su mueble: lo que
+  // elige esas cosas no haría nada, así que no sale.
+  const biblio = usarBiblioteca()
 
   useEffect(() => {
     const id = setInterval(() => setInfo(snapshot()), 500)
@@ -39,8 +43,10 @@ export default function Ajustes() {
 
   return (
     <div className="py-8">
-      <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Ajustes</h2>
-      <p className="mt-2 text-sm text-ink-dim">Sesión de {player?.name}.</p>
+      <header data-pieza="cabecera">
+        <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Ajustes</h2>
+        <p className="mt-2 text-sm text-ink-dim">Sesión de {player?.name}.</p>
+      </header>
 
       {/* La vista previa se queda fija SOLO mientras se recorre la
           personalización: es su contenedor el que la acota (sticky dentro de
@@ -51,10 +57,8 @@ export default function Ajustes() {
           <Tarjeta>
             <Estilo />
             <Tema />
-            <Acento />
-            <div className="px-4 py-3">
-              <Textura />
-            </div>
+            {!biblio && <Acento />}
+            {!biblio && <div className="px-4 py-3"><Textura /></div>}
           </Tarjeta>
         </Apartado>
 
@@ -62,13 +66,15 @@ export default function Ajustes() {
           <Tarjeta>
             <Vista />
             <TamanoPortadas />
-            <div className="px-4 py-3"><CabeceraConPanel /></div>
+            {!biblio && <div className="px-4 py-3"><CabeceraConPanel /></div>}
             <div className="px-4 py-3"><ComoSeVeLeyendo /></div>
             <div className="px-4 py-3"><LomosTorcidos /></div>
           </Tarjeta>
-          <Tarjeta titulo="Bloques" nota="Cómo se ve cada sección de la estantería, y los años dentro de Leídos.">
-            <Bloques />
-          </Tarjeta>
+          {!biblio && (
+            <Tarjeta titulo="Bloques" nota="Cómo se ve cada sección de la estantería, y los años dentro de Leídos.">
+              <Bloques />
+            </Tarjeta>
+          )}
           <Tarjeta titulo="Secciones" nota="El orden en que salen, su color y cuáles se ven. Las ocultas no se borran: sus libros siguen en tu cuenta.">
             <OrdenDeSecciones />
           </Tarjeta>
@@ -114,7 +120,7 @@ export default function Ajustes() {
 function Apartado({ titulo, children }) {
   return (
     <div className="mt-8">
-      <h3 className="px-1 font-display text-lg font-bold tracking-[-0.01em]">{titulo}</h3>
+      <h3 data-pieza="rotulo" className="px-1 font-display text-lg font-bold tracking-[-0.01em]">{titulo}</h3>
       {children}
     </div>
   )
@@ -231,14 +237,14 @@ function Acento() {
   )
 }
 
-// PRUEBA (rama prueba/estanteria-cozy): el estilo «Biblioteca». De momento
-// solo viste la Luniteca (ver [data-estilo] en index.css y estantes.js).
+// PRUEBA (rama prueba/estanteria-cozy): el estilo «Biblioteca», para toda la
+// app (ver [data-estilo] en index.css y estantes.js).
 function Estilo() {
   const [estilo, poner] = usarPreferencia('estilo', 'puchi')
   return (
     <Segmentado
       etiqueta="Estilo"
-      nota="Biblioteca: madera, papel viejo y cuero, con la estantería como un mueble. De momento, solo en la Luniteca."
+      nota="Biblioteca: madera, papel viejo y cuero, con la estantería como un mueble y toda la app a juego."
       grupo="ajustes-estilo"
       opciones={[
         { id: 'puchi', nombre: 'Puchi' },

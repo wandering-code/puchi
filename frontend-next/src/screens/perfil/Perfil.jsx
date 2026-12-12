@@ -9,7 +9,8 @@ import HojaFiltros from '../luniteca/HojaFiltros'
 import { useHoja } from '../luniteca/HojaInferior'
 import { useCapa } from '../../platform/capas'
 import { usarVuelo } from '../luniteca/usarVuelo'
-import { CajaSeccion, TituloSeccion, huecoEntreSecciones, usarSeparacion } from '../luniteca/separacion'
+import { CajaSeccion, FORMA_MUEBLE, TituloSeccion, huecoEntreSecciones, usarSeparacion } from '../luniteca/separacion'
+import { usarPanel } from '../luniteca/panel'
 import { IconArrowLeft } from '../../ui/icons'
 import Avatar from '../../ui/Avatar'
 
@@ -38,7 +39,12 @@ export default function Perfil() {
   // estantería, no algo de cada estantería. Y cambiarla aquí te la cambia
   // también en la tuya, por lo mismo.
   const { vista, vistaPedida, cambiando, cambiarVista } = usarCambioDeVista()
-  const [variante] = usarSeparacion()
+  const [varianteElegida] = usarSeparacion()
+  // PRUEBA: con el estilo «Biblioteca», un mueble como el tuyo (panel.jsx).
+  // El panel de color de la prueba #79 aquí no se pone.
+  const panel = usarPanel(true)
+  const mueble = !!panel.mueble
+  const variante = mueble ? FORMA_MUEBLE : varianteElegida
   // Filtrar y ordenar aquí es cosa del momento: vive en la pantalla y se
   // deshace al salir, que lo que se busca en la estantería de otra persona no
   // tiene por qué seguir puesto cuando vuelvas a la tuya.
@@ -135,13 +141,15 @@ export default function Perfil() {
   }
 
   return (
-    <div className="py-6">
+    <div ref={mueble ? panel.raiz : undefined} data-estilo={panel.estilo} className={mueble ? panel.claseRaiz : 'py-6'}>
+      <div className={mueble ? panel.claseCabecera : 'contents'}>
       {/* Volver a donde se venía (normalmente Actividad). Instalada como app no
           hay barra del navegador que deshaga nada, así que la pantalla tiene
           que traer su propia salida. */}
       <button
         onClick={() => navegar(-1)}
         aria-label="Volver"
+        data-pieza="pomo"
         className="mb-3 -ml-2 flex h-10 w-10 items-center justify-center rounded-xl2 text-ink-dim transition-colors active:bg-surface-2"
       >
         <IconArrowLeft className="h-5 w-5" />
@@ -160,11 +168,13 @@ export default function Perfil() {
           </p>
         </div>
       </header>
+      </div>
 
       {/* Las MISMAS herramientas que en tu estantería: buscar, filtrar y las
           tres vistas, en el mismo sitio y con la misma pinta. Sin el botón de
           añadir, que aquí no hay nada que añadir. */}
       <Herramientas
+        panel={mueble ? panel.barra : null}
         vista={vistaPedida}
         onVista={cambiarVista}
         query={query}
@@ -181,18 +191,18 @@ export default function Perfil() {
       )}
 
       {shelf?.length === 0 && (
-        <p className="py-10 text-center text-sm text-ink-mute">{quien?.name || 'Esta persona'} no tiene libros todavía.</p>
+        <p data-pieza="vacio" className="py-10 text-center text-sm text-ink-mute">{quien?.name || 'Esta persona'} no tiene libros todavía.</p>
       )}
 
       {grupos?.ningunoVisible && (
-        <p className="py-10 text-center text-sm text-ink-mute">
+        <p data-pieza="vacio" className="py-10 text-center text-sm text-ink-mute">
           Ningún libro suyo coincide. Prueba a quitar algún filtro.
         </p>
       )}
 
       <ZonaDeVista vista={vista} cambiando={cambiando}>
       {grupos?.visible?.length > 0 && (
-        <div className={`mt-5 ${huecoEntreSecciones(variante)}`}>
+        <div className={`mt-5 ${huecoEntreSecciones(variante)} ${mueble ? 'mueble-entero' : ''}`}>
           {/* El `mt-5` es el mismo respiro bajo la barra de herramientas que en
               la tuya: sin él la primera sección salía pegada a ella.
 
@@ -227,7 +237,7 @@ export default function Perfil() {
                 )}
               />
               <Plegable abierta={!plegadas.read}>
-                <div className="space-y-5 pt-3">
+                <div className="space-y-5 pt-3" data-hueco-anos>
                   {grupos.readYearGroups.map(({ year, items }) => (
                     <div key={year}>
                       <TituloSeccion
@@ -239,7 +249,7 @@ export default function Perfil() {
                         onAlternar={() => alternarAno(year)}
                       />
                       <Plegable abierta={!anosPlegados.has(year)}>
-                        <div className="pt-2">
+                        <div className="pt-2" data-hueco-libros>
                           <Coleccion entries={items} vista={vista} onAbrir={abrirLibro} fueraId={fueraId} generosDeAutor={generosDeAutor} />
                         </div>
                       </Plegable>
@@ -263,13 +273,14 @@ export default function Perfil() {
                   estado={clave}
                 />
                 <Plegable abierta={!plegadas[clave]}>
-                  <div className="pt-3">
+                  <div className="pt-3" data-hueco-libros>
                     <Coleccion entries={entries} vista={vista} onAbrir={abrirLibro} fueraId={fueraId} generosDeAutor={generosDeAutor} />
                   </div>
                 </Plegable>
               </CajaSeccion>
             )
           ))}
+          {mueble && <div className="zocalo" aria-hidden />}
         </div>
       )}
       </ZonaDeVista>

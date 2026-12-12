@@ -180,6 +180,7 @@ function Inicio() {
   const aMano = usarEstilo() === 'biblioteca'
   return (
     <section
+      data-pieza="postal"
       className="entra relative mb-6 overflow-hidden rounded-xl3 border border-accent-line bg-accent-soft p-4 pr-24"
       style={{ '--entra-desde': 'translateY(10px)', '--entra-dura': '300ms' }}
     >

@@ -45,7 +45,7 @@ export default function Sesiones({ entradaId, sesiones, totalPaginas, esAdmin, o
   return (
     <section className="mb-8">
       <div className="mb-2.5 flex items-center gap-2">
-        <h3 className="text-[11px] uppercase tracking-[0.14em] text-ink-mute">
+        <h3 data-pieza="titulillo-solo" className="text-[11px] uppercase tracking-[0.14em] text-ink-mute">
           Sesiones{sesiones?.length ? ` · ${sesiones.length}` : ''}
         </h3>
         <span className="h-px flex-1 bg-line" />
@@ -129,7 +129,7 @@ function TarjetaSesion({ sesion, esAdmin, onEditar, onBorrar }) {
   const horas = [sesion.start_time === SIN_HORA ? null : sesion.start_time, sesion.end_time]
     .filter(Boolean).join(' – ')
   return (
-    <div className="flex items-start gap-3 rounded-xl2 border border-line bg-surface px-3.5 py-3">
+    <div data-pieza="acta" className="flex items-start gap-3 rounded-xl2 border border-line bg-surface px-3.5 py-3">
       <IconCalendario className="mt-0.5 h-4 w-4 shrink-0 text-ink-mute" />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -148,7 +148,7 @@ function TarjetaSesion({ sesion, esAdmin, onEditar, onBorrar }) {
         {/* Lo que se acordó aquí para la vez siguiente. Con su propio realce:
             de una sesión pasada esto es lo único que sigue haciendo falta. */}
         {sesion.next_page && (
-          <p className="mt-1.5 inline-flex rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent">
+          <p data-pieza="marbete" className="mt-1.5 inline-flex rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent">
             Después: hasta la página {sesion.next_page}
           </p>
         )}
@@ -258,6 +258,7 @@ function FormularioSesion({ inicial, totalPaginas, onGuardar, onCancelar }) {
             onChange={e => setNotas(e.target.value)}
             rows={3}
             placeholder="Lo que se dijo, lo que quedó pendiente…"
+            data-pieza="notas"
             className="w-full min-w-0 resize-none rounded-xl2 border border-line bg-bg p-3 text-[15px] leading-relaxed outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line"
           />
         </Campo>
@@ -308,7 +309,7 @@ function Bloque({ titulo, nota = null, children }) {
   return (
     <section className="mt-5 min-w-0 first:mt-1">
       <div className="mb-1 flex items-center gap-2">
-        <h4 className="shrink-0 text-[11px] uppercase tracking-[0.14em] text-ink-mute">{titulo}</h4>
+        <h4 data-pieza="titulillo-solo" className="shrink-0 text-[11px] uppercase tracking-[0.14em] text-ink-mute">{titulo}</h4>
         <span className="h-px flex-1 bg-line" />
       </div>
       {nota && <p className="mb-2 text-xs leading-relaxed text-ink-mute">{nota}</p>}

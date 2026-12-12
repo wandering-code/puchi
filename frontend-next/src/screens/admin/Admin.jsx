@@ -5,6 +5,7 @@ import { api } from '../../platform/api'
 import { esAdmin as esElAdmin, useAuth } from '../../platform/auth'
 import { useLiveUpdates } from '../../platform/live'
 import Avatar from '../../ui/Avatar'
+import { tintaDe } from '../../ui/tinta'
 import BotonPeligro from '../../ui/BotonPeligro'
 import Interruptor from '../../ui/Interruptor'
 import { IconCheck, IconX } from '../../ui/icons'
@@ -105,7 +106,7 @@ export default function Admin() {
 
   return (
     <div className="py-6">
-      <header className="mb-4">
+      <header data-pieza="cabecera" className="mb-4">
         <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Administración</h2>
         <p className="mt-1 text-sm text-ink-dim">Quién entra en Puchi, quién está en el club, los avisos de novedades y la decoración de temporada.</p>
       </header>
@@ -113,7 +114,7 @@ export default function Admin() {
       {/* Pegada arriba, como la barra de herramientas de la estantería: con
           varias cuentas hay que bajar, y cambiar de pestaña sin volver arriba
           es la diferencia entre usarlo y no usarlo. */}
-      <div className="deja-la-barra sticky top-0 z-20 -mx-5 border-b border-line bg-bg/85 px-5 py-2 backdrop-blur-xl">
+      <div data-pieza="barra-pestanas" className="deja-la-barra sticky top-0 z-20 -mx-5 border-b border-line bg-bg/85 px-5 py-2 backdrop-blur-xl">
         <div className="relative flex gap-1">
           {/* Una sola pastilla que se desliza con una transición CSS (en la GPU,
               a la frecuencia de la pantalla), como el selector de vista de la
@@ -169,7 +170,7 @@ export default function Admin() {
       {pestana === 'temporada' && <Temporada />}
 
       {ESTADO_DE[pestana] && jugadores !== null && visibles.length === 0 && (
-        <p className="mt-10 text-center text-sm text-ink-mute">{VACIO[pestana]}</p>
+        <p data-pieza="vacio" className="mt-10 text-center text-sm text-ink-mute">{VACIO[pestana]}</p>
       )}
 
       {/* Las tres listas se cruzan al cambiar de pestaña, y dentro de cada una
@@ -219,7 +220,7 @@ function FilaCuenta({ jugador, pestana, soyYo, clubAlAprobar, onClubAlAprobar, o
       <div className="flex items-center gap-3">
         <Avatar jugador={jugador} size={38} />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold leading-tight" style={{ color: jugador.color || 'var(--color-ink)' }}>
+          <p className="truncate font-semibold leading-tight" style={{ color: tintaDe(jugador.color) }}>
             {jugador.name}
             {soyYo && <span className="ml-2 align-middle text-xs font-normal text-ink-mute">tú</span>}
           </p>
@@ -324,10 +325,12 @@ function fecha(iso) {
 function SinAcceso() {
   return (
     <div className="py-8">
-      <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Administración</h2>
-      <p className="mt-2 max-w-prose text-sm leading-relaxed text-ink-dim">
-        Esta parte es solo del admin.
-      </p>
+      <header data-pieza="cabecera">
+        <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Administración</h2>
+        <p className="mt-2 max-w-prose text-sm leading-relaxed text-ink-dim">
+          Esta parte es solo del admin.
+        </p>
+      </header>
     </div>
   )
 }

@@ -49,7 +49,23 @@ export function ponerBarraDelEvento(barra) {
 function pintarBarra() {
   const tema = document.documentElement.dataset.tema === 'oscuro' ? 'oscuro' : 'claro'
   const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.setAttribute('content', barraDelEvento?.[tema] || BARRA[tema])
+  // Con el estilo «Biblioteca» la barra de arriba es de madera, haya o no evento.
+  const madera = document.body?.dataset.estilo === 'biblioteca'
+  if (meta) meta.setAttribute('content', madera ? MADERA[tema] : barraDelEvento?.[tema] || BARRA[tema])
+}
+
+// PRUEBA (#129): el estilo de la app, en <body> y no en <html>: así sus
+// variables ganan a las del tema, el acento y el evento (que van en :root) y
+// llegan también a lo que se pinta en un portal.
+const MADERA = { claro: '#3f2a1d', oscuro: '#1c120b' }
+export function estiloGuardado() {
+  try { return localStorage.getItem('luni_estilo') === 'biblioteca' ? 'biblioteca' : 'puchi' } catch { return 'puchi' }
+}
+export function aplicarEstilo(estilo) {
+  if (estilo === 'biblioteca') document.body.dataset.estilo = estilo
+  else delete document.body.dataset.estilo
+  pintarBarra()
+  try { localStorage.setItem('luni_estilo', estilo) } catch { /* Safari en privado */ }
 }
 
 // El cambio de tema, como encender y apagar la luz desde el propio botón.

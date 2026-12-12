@@ -88,6 +88,7 @@ export default function ObjetivoDeLectura({ club, libro, esAdmin, onCambiado, va
       ) : (
         <span
           {...gestos}
+          data-pieza="marcapaginas"
           className={`flex items-center gap-2 rounded-xl2 border border-accent-line bg-accent-soft px-3.5 py-3 ${editable ? 'cursor-pointer' : ''}`}
         >
           <span className="min-w-0 flex-1">

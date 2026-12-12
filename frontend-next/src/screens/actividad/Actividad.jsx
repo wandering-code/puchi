@@ -11,6 +11,7 @@ import BookDetail from '../luniteca/BookDetail'
 import { copiarAMiEstanteria } from '../luniteca/shelf'
 import { IconBooks, IconFilter } from '../../ui/icons'
 import { CON_AUDIOLIBROS } from '../../platform/variante'
+import { tintaDe } from '../../ui/tinta'
 import { tf } from '../../ui/transformar'
 import Lista from '../../ui/Lista'
 
@@ -200,7 +201,7 @@ export default function Actividad() {
 
   return (
     <div className="py-6">
-      <header className="mb-4">
+      <header data-pieza="cabecera" className="mb-4">
         <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Actividad</h2>
         {filtro && <p className="mt-2 text-sm text-ink-dim">Solo lo de {filtro.name}</p>}
       </header>
@@ -210,7 +211,7 @@ export default function Actividad() {
       {/* Mientras llegan las caras, su hueco: con la misma caja que la fila de
           verdad, para que la lista de debajo no baje al llegar (medido: 45px). */}
       {jugadores === null && (
-        <div className="-mx-5 mb-5 flex gap-3 overflow-hidden px-5 pb-1" aria-hidden>
+        <div data-pieza="caras" className="-mx-5 mb-5 flex gap-3 overflow-hidden px-5 pb-1" aria-hidden>
           {[0, 1, 2].map(i => (
             <span key={i} className="flex w-14 shrink-0 flex-col items-center gap-1.5">
               <span className="h-11 w-11 rounded-full border-2 border-line bg-surface-2" />
@@ -220,7 +221,7 @@ export default function Actividad() {
         </div>
       )}
       {otros.length > 0 && (
-        <div className="-mx-5 mb-5 flex gap-3 overflow-x-auto px-5 pb-1">
+        <div data-pieza="caras" className="-mx-5 mb-5 flex gap-3 overflow-x-auto px-5 pb-1">
           {otros.map(j => {
             const activo = filtro?.id === j.id
             return (
@@ -230,6 +231,7 @@ export default function Actividad() {
                 className="flex w-14 shrink-0 flex-col items-center gap-1.5"
               >
                 <span
+                  data-pieza="retrato"
                   className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border-2 text-lg transition-colors"
                   style={{ borderColor: activo ? 'var(--color-accent)' : (j.color || 'var(--color-line)'), background: j.color || 'var(--color-surface-2)' }}
                 >
@@ -256,7 +258,7 @@ export default function Actividad() {
       )}
 
       {items?.length === 0 && (
-        <p className="py-10 text-center text-sm text-ink-mute">
+        <p data-pieza="vacio" className="py-10 text-center text-sm text-ink-mute">
           {filtro ? `${filtro.name} no ha hecho nada por aquí todavía.` : 'Todavía no hay nada que contar.'}
         </p>
       )}
@@ -272,6 +274,8 @@ export default function Actividad() {
                 animate={{ opacity: 1, transform: tf({ y: 0 }) }}
                 transition={{ duration: 0.18 }}
                 onClick={() => abrirElLibro(item, tuyo)}
+                data-pieza="prestamo"
+                data-tuyo={tuyo || undefined}
                 className={`flex w-full gap-3 rounded-xl2 border p-3 text-left transition-[transform,opacity] active:scale-[0.99] ${abriendo === item.id ? 'opacity-60' : ''} ${tuyo ? 'border-accent/30 bg-accent/5' : 'border-line bg-surface'}`}
               >
                 {/* La entrada entera lleva al libro, se toque donde se toque.
@@ -283,7 +287,7 @@ export default function Actividad() {
                   <Cover url={item.book?.cover_url} title={item.book?.title} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: item.player?.color || 'var(--color-ink-dim)' }}>
+                  <p className="flex items-center gap-1.5 text-xs font-semibold" style={{ color: tintaDe(item.player?.color, 'var(--color-ink-dim)') }}>
                     {item.player?.name || '?'}
                     {tuyo && <span className="rounded bg-surface-2 px-1.5 py-px text-[10px] font-normal text-ink-mute">tú</span>}
                   </p>
@@ -291,7 +295,7 @@ export default function Actividad() {
                   {item.rating > 0 && (item.event_type === 'finished' || item.event_type === 'voted') && (
                     <div className="mt-1"><StarRating rating={item.rating} /></div>
                   )}
-                  <p className="mt-1 text-[11px] text-ink-mute">{haceCuanto(item.created_at)}</p>
+                  <p data-pieza="cuando" className="mt-1 text-[11px] text-ink-mute">{haceCuanto(item.created_at)}</p>
                 </div>
               </motion.button>
             )

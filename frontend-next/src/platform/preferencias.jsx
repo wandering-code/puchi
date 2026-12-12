@@ -1,7 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { api } from './api'
 import { useAuth } from './auth'
-import { aplicarAspecto, aplicarTema, aspectoGuardado, temaGuardado } from './tema'
+import { aplicarAspecto, aplicarEstilo, aplicarTema, aspectoGuardado, estiloGuardado, temaGuardado } from './tema'
 
 // Los gustos de cada uno viajan con la CUENTA, no con el navegador.
 //
@@ -68,6 +68,16 @@ export function usarAspecto(que) {
   const [valor, poner] = usarPreferencia(que, aspectoGuardado(que))
   useEffect(() => { aplicarAspecto(que, valor) }, [que, valor])
   return [valor, poner]
+}
+
+// PRUEBA (#129): el estilo («Puchi» o «Biblioteca») de toda la app. Sin
+// sesión, el último que se vio en este dispositivo.
+export function usarEstiloEnDocumento() {
+  const { player } = useAuth()
+  const [elegido] = usarPreferencia('estilo', player ? 'puchi' : estiloGuardado())
+  const estilo = elegido === 'biblioteca' ? 'biblioteca' : 'puchi'
+  useLayoutEffect(() => { aplicarEstilo(estilo) }, [estilo])
+  return estilo
 }
 
 // Una preferencia suelta, con su valor por defecto. Se usa como useState.

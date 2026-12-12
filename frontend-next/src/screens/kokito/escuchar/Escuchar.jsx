@@ -31,7 +31,7 @@ export default function Escuchar() {
 
   return (
     <div className="mx-auto max-w-2xl py-6">
-      <header className="mb-5">
+      <header data-pieza="cabecera" className="mb-5">
         <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Escuchar</h2>
         <p className="mt-1 text-sm text-ink-dim">Los audiolibros que ya se pueden escuchar.</p>
       </header>
@@ -74,7 +74,7 @@ export default function Escuchar() {
 function Grupo({ titulo, nota, children }) {
   return (
     <section className="mb-7">
-      <h3 className="px-1 font-display text-lg font-bold tracking-[-0.01em]">{titulo}</h3>
+      <h3 data-pieza="rotulo" className="px-1 font-display text-lg font-bold tracking-[-0.01em]">{titulo}</h3>
       {nota && <p className="mt-0.5 px-1 text-[13px] text-ink-dim">{nota}</p>}
       <Lista className="mt-3 space-y-2.5">
         <AnimatePresence initial={false} mode="popLayout">{children}</AnimatePresence>
@@ -137,7 +137,7 @@ function Tarjeta({ a, r, onCambio }) {
 
   return (
     <motion.div initial={{ opacity: 0, transform: tf({ y: 6 }) }} animate={{ opacity: 1, transform: tf({ y: 0 }) }} exit={{ opacity: 0, transform: tf({ scale: 0.97 }) }} transition={ENTRA}>
-      <div className={`flex items-center gap-3.5 rounded-xl2 border p-3 ${
+      <div data-pieza="estuche" className={`flex items-center gap-3.5 rounded-xl2 border p-3 ${
         sonando ? 'border-accent-line bg-accent-soft/40' : 'border-line bg-surface'} shadow-[0_1px_0_rgb(var(--color-sombra)/0.04)]`}
       >
         <button onClick={abrirVista} disabled={!a.mine} className="flex min-w-0 flex-1 items-center gap-3.5 text-left disabled:cursor-default">

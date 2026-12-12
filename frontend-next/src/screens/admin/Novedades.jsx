@@ -41,6 +41,7 @@ export default function Novedades() {
     <div className="mt-5">
       <button
         onClick={nuevo}
+        data-pieza="buzon"
         className="flex w-full items-center gap-3 rounded-xl3 border border-dashed border-accent-line bg-accent-soft/40 p-3.5 text-left transition-transform duration-150 active:scale-[0.98]"
       >
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent">

@@ -236,7 +236,7 @@ export default function PantallaLectura() {
       nivel={56}
       refCuerpo={cuerpo}
       cabecera={
-        <div className="sticky top-0 z-10 flex items-center gap-2 bg-bg/90 px-3 pb-2 backdrop-blur">
+        <div data-pieza="frente-lectura" className="sticky top-0 z-10 flex items-center gap-2 bg-bg/90 px-3 pb-2 backdrop-blur">
           <motion.button
             onClick={cerrar}
             aria-label="Cerrar la lectura"
@@ -283,7 +283,7 @@ export default function PantallaLectura() {
         />
       ) : null}
     >
-      <div className="mx-auto w-full max-w-[34rem] px-6 pb-16 pt-6">
+      <div data-pieza="pagina" className="mx-auto w-full max-w-[34rem] px-6 pb-16 pt-6">
         {cap && !tituloEnTexto && (
           <h2 className="mb-6 font-display text-[1.6rem] font-bold leading-tight tracking-[-0.02em]">{cap.title}</h2>
         )}

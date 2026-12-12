@@ -82,15 +82,17 @@ export default function Audiolibros() {
   if (!esAdmin(player)) {
     return (
       <div className="py-8">
-        <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Audiolibros</h2>
-        <p className="mt-2 text-sm text-ink-dim">Esta parte es solo del admin.</p>
+        <header data-pieza="cabecera">
+          <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Audiolibros</h2>
+          <p className="mt-2 text-sm text-ink-dim">Esta parte es solo del admin.</p>
+        </header>
       </div>
     )
   }
 
   return (
     <div className="mx-auto max-w-2xl py-6">
-      <header className="mb-5">
+      <header data-pieza="cabecera" className="mb-5">
         <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Audiolibros</h2>
         <p className="mt-1 text-sm text-ink-dim">Lo que te piden, el EPUB, sus capítulos y con qué libros va cada uno.</p>
       </header>
@@ -109,6 +111,7 @@ export default function Audiolibros() {
         onClick={() => entrada.current?.click()}
         disabled={!!subiendo}
         data-pulsa={subiendo ? undefined : '0.985'}
+        data-pieza="buzon"
         className="relative flex w-full items-center gap-4 overflow-hidden rounded-xl3 border border-dashed border-accent-line bg-accent-soft/60 px-5 py-4 text-left disabled:cursor-wait"
       >
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent shadow-sm">
@@ -147,7 +150,7 @@ export default function Audiolibros() {
       />
 
       {lista?.length > 0 && (
-        <h3 className="mb-3 mt-8 px-1 font-display text-lg font-bold tracking-[-0.01em]">Audiolibros</h3>
+        <h3 data-pieza="rotulo" className="mb-3 mt-8 px-1 font-display text-lg font-bold tracking-[-0.01em]">Audiolibros</h3>
       )}
 
       {lista === null && (
@@ -204,6 +207,7 @@ function Tarjeta({ ab, onAbrir }) {
     <motion.button
       onClick={onAbrir}
       data-pulsa="0.985"
+      data-pieza="estuche"
       className="flex w-full items-start gap-4 rounded-xl2 border border-line bg-surface p-3 text-left shadow-[0_1px_0_rgb(var(--color-sombra)/0.04)]"
     >
       <Cover url={ab.cover_url} title={ab.title} className="w-[60px] shrink-0" />
@@ -261,6 +265,8 @@ function CopiaDeSeguridad() {
 export function Etiqueta({ children, aviso = false }) {
   return (
     <span
+      data-pieza="marbete"
+      data-aviso={aviso || undefined}
       className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
         aviso ? 'bg-accent-soft text-accent' : 'bg-surface-2 text-ink-dim'
       }`}

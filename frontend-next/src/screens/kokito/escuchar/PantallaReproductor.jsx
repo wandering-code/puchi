@@ -3,6 +3,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useReproductor } from '../../../platform/reproductor'
 import { useCapa } from '../../../platform/capas'
 import HojaInferior from '../../luniteca/HojaInferior'
+import { usarBiblioteca } from '../../luniteca/estantes'
+import Cinta from './Cinta'
 import PantallaInferior from '../../luniteca/PantallaInferior'
 import { Cover } from '../../luniteca/piezas'
 import {
@@ -35,6 +37,8 @@ export default function PantallaReproductor() {
     return () => clearInterval(id)
   }, [abierta, generando, r])
 
+  const biblio = usarBiblioteca()
+
   if (!r) return null
   const { cap, sonando, cargando, t, dur } = r
   const pct = dur ? Math.min(100, (t / dur) * 100) : 0
@@ -58,10 +62,20 @@ export default function PantallaReproductor() {
       }
     >
       {libro && (
-        <div className="mx-auto w-full max-w-md px-6 pb-kb">
+        <div data-pieza="reproductor" className="mx-auto w-full max-w-md px-6 pb-kb">
           <div className="flex flex-col items-center text-center">
             {/* La portada crece un poco al sonar y se recoge al pausar: se
                 ve de lejos si está en marcha. */}
+            {biblio ? (
+              // PRUEBA: con el estilo «Biblioteca», la cinta de la ficha.
+              <Cinta
+                titulo={libro.title}
+                detalle={[libro.title, libro.author].filter(Boolean).join(' · ')}
+                fraccion={escuchado(libro.chapters, cap, t)}
+                sonando={!!sonando}
+                onVista={cap ? r.alternar : undefined}
+              />
+            ) : (
             <motion.div
               className="w-[210px]"
               animate={{ transform: tf({ scale: sonando ? 1 : 0.92 }) }}
@@ -69,6 +83,7 @@ export default function PantallaReproductor() {
             >
               <Cover url={libro.cover_url} title={libro.title} priority relieve realce={false} ajustar className="sombra-portada" />
             </motion.div>
+            )}
 
             <p className="mt-6 text-xs font-semibold uppercase tracking-[0.14em] text-accent">
               {cap ? `Capítulo ${cap.number} de ${libro.chapters_total}` : 'Audiolibro'}
@@ -80,7 +95,7 @@ export default function PantallaReproductor() {
           </div>
 
           {cap ? (
-            <>
+            <div data-pieza="pletina">
               <div className="mt-7">
                 <input
                   type="range" min="0" max={dur || 0} step="1" value={Math.min(t, dur || 0)}
@@ -102,6 +117,7 @@ export default function PantallaReproductor() {
                   onClick={r.alternar}
                   aria-label={sonando ? 'Pausa' : 'Reproducir'}
                   data-pulsa="0.93"
+                  data-pieza="tecla"
                   className="flex h-[76px] w-[76px] items-center justify-center rounded-full bg-accent text-on-accent shadow-lg"
                 >
                   <AnimatePresence mode="wait" initial={false}>
@@ -136,7 +152,7 @@ export default function PantallaReproductor() {
                   <IconLibroFisico className="h-4 w-4" />
                 </PastillaIcono>
               </div>
-            </>
+            </div>
           ) : (
             <p className="mt-8 rounded-xl2 bg-accent-soft/60 px-4 py-3 text-center text-sm text-ink-dim">
               Todavía no hay ningún capítulo listo. Se están generando: vuelve en un rato.
@@ -145,7 +161,7 @@ export default function PantallaReproductor() {
 
           <section className="mt-10">
             <div className="mb-2 flex items-baseline justify-between px-1">
-              <h3 className="font-display text-lg font-bold">Capítulos</h3>
+              <h3 data-pieza="rotulo" className="font-display text-lg font-bold">Capítulos</h3>
               <span className="text-xs tabular-nums text-ink-mute">
                 {libro.chapters_ready === libro.chapters_total
                   ? duracion(libro.audio_minutes)
@@ -200,6 +216,14 @@ export default function PantallaReproductor() {
       <HojaDormir abierta={hojaDormir.abierta} onCerrar={hojaDormir.cerrar} />
     </PantallaInferior>
   )
+}
+
+// Lo escuchado del libro, de 0 a 1, para las bobinas de la cinta.
+function escuchado(capitulos, cap, t) {
+  const total = capitulos.reduce((s, c) => s + (c.duration_s || 0), 0)
+  if (!total || !cap) return 0
+  const i = capitulos.findIndex(c => c.id === cap.id)
+  return (capitulos.slice(0, i).reduce((s, c) => s + (c.duration_s || 0), 0) + t) / total
 }
 
 const VELOCIDADES = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.5, 1.75, 2]
@@ -319,6 +343,7 @@ function Boton({ onClick, etiqueta, pequeno = false, children }) {
       onClick={onClick}
       aria-label={etiqueta}
       data-pulsa="0.88"
+      data-pieza="tecla"
       className={`flex items-center justify-center rounded-full active:bg-surface-2 ${pequeno ? 'h-11 w-11 text-ink-dim' : 'h-14 w-14 text-ink'}`}
     >
       {children}

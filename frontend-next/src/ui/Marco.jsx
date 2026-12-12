@@ -1,4 +1,5 @@
 import { useImperativeHandle, useRef } from 'react'
+import { usarBiblioteca } from '../screens/luniteca/estantes'
 
 // El marco (fondo, borde y esquinas redondas) de una tarjeta que se pliega y
 // se despliega, para que encoja y crezca con el telón (ui/Desplegable) en vez
@@ -31,7 +32,9 @@ const RESALTE = 'pointer-events-none absolute border-accent-line transition-opac
 // de camino no asome una raya entre piezas.
 const SOLAPE = 1
 
-export default function Marco({ ref, radio = 28, resaltado = false, fondo = 'bg-surface', borde = null }) {
+export default function Marco({ ref, radio: pedido = 28, resaltado = false, fondo = 'bg-surface', borde = null }) {
+  // PRUEBA: con el estilo «Biblioteca», esquinas de cartulina.
+  const radio = usarBiblioteca() ? 6 : pedido
   const caja = useRef(null)
   const cuerpo = useRef(null)
   const pie = useRef(null)
@@ -62,7 +65,7 @@ export default function Marco({ ref, radio = 28, resaltado = false, fondo = 'bg-
   const pieza = `${PIEZA} ${fondo} ${borde ? '' : 'border-line'}`
   const color = borde ? { borderColor: borde } : null
   return (
-    <span ref={caja} aria-hidden className="contents">
+    <span ref={caja} aria-hidden data-pieza="marco" className="contents">
       <span className={`${pieza} top-0 border-x border-t`} style={{ ...color, height: r, borderTopLeftRadius: r, borderTopRightRadius: r }}>
         <span className={`${RESALTE} -inset-x-px -top-px border-x border-t`} style={{ ...resalte, bottom: 0, borderTopLeftRadius: r, borderTopRightRadius: r }} />
       </span>

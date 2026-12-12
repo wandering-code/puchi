@@ -17,7 +17,7 @@ import {
 import HojaFiltros from './HojaFiltros'
 import AnadirLibro from './AnadirLibro'
 import Lomos, { ALTO_FILA as ALTO_BALDA } from './Lomos'
-import { EstiloContext, usarEstante, usarEstilo } from './estantes'
+import { usarBiblioteca, usarEstante } from './estantes'
 import { BotonDecorar, ProveedorDecoracion } from './decoracion/decoracion'
 import { Expositor, Fichero } from './expositor'
 import { precargarColores } from './colorPortada'
@@ -74,8 +74,7 @@ export default function Luniteca() {
   // PRUEBA: con el estilo «Biblioteca» y la estantería, las secciones son
   // compartimentos de un único mueble (FORMA_MUEBLE, en separacion.jsx).
   // Ronda 3: también con la cuadrícula (expositor) y la lista (fichero).
-  const estilo = usarEstilo()
-  const enMueble = estilo === 'biblioteca'
+  const enMueble = usarBiblioteca()
   const separacion = enMueble ? FORMA_MUEBLE : separacionElegida
   const [secciones] = usarOrdenDeSecciones()
   // La cabecera con panel, si está puesta (prueba, ver panel.jsx).
@@ -324,44 +323,16 @@ export default function Luniteca() {
   // portadas que no se parecía en nada, y al llegar los datos se recolocaba
   // la pantalla entera (medido con capturas, a 440 ms de cada apertura).
   const cargando = shelf === null
-  // PRUEBA: con el estilo «Biblioteca», lo que asoma por arriba al estirar
-  // (el rebote de iOS) es la madera de la corona, no el tinte del panel. En
-  // la estantería, también por abajo: debajo del mueble va la madera oscura
-  // de la corona (ver fondo-corona), y no el papel claro.
-  useEffect(() => {
-    if (estilo !== 'biblioteca') return
-    const zona = panel.raiz.current?.closest('[data-scroll="pantalla"]')
-    if (!zona) return
-    // Con su veta, no solo su color: estirando, en el iPhone se veía un
-    // marrón liso por encima de la corona y por debajo del mueble, y se
-    // notaba que ahí se acababa la madera.
-    // Con clase y no con estilos a mano: en un monitor ancho asoma la pared
-    // (ver «En el ordenador» en index.css).
-    zona.classList.add('rebote-biblioteca')
-    return () => zona.classList.remove('rebote-biblioteca')
-  }, [estilo, panel.conPanel, panel.raiz])
 
   return (
-    // PRUEBA: con el estilo «Biblioteca» (estantes.js) la Luniteca se viste
-    // entera con sus colores, su letra y su fondo; el resto de la app no.
-    <EstiloContext.Provider value={estilo}>
     <ProveedorDecoracion shelf={shelf} activa={enMueble && vista === 'lomos' && !cargando && !grupos.vacia}>
       <div
         ref={panel.raiz}
-        data-estilo={estilo === 'biblioteca' ? 'biblioteca' : undefined}
-        // [contain:paint] aísla el pintado de la Luniteca: sin él, cualquier
-        // cambio de alto del contenido desplazable (el hueco del teclado al
-        // tocar la lupa, ver hueco-kb en Shell.jsx) obligaba a Safari a
-        // repintar entera la parte visible, y con la madera, las sombras y
-        // los textos con sombra eran 100-150 ms (medido en el simulador:
-        // de 24 teselas repintadas a 2). Recorta como overflow-clip, que se
-        // queda para la prolongación del zócalo. Ojo: hace de contenedor de
-        // cualquier position:fixed de dentro (el indicador de ZonaDeVista va
-        // por eso en un portal).
-        className={estilo === 'biblioteca' ? `-mx-5 min-h-full px-5 py-6 [contain:paint] ${enMueble ? 'fondo-corona overflow-clip' : ''}` : panel.claseRaiz}
+        data-estilo={panel.estilo}
+        className={panel.claseRaiz}
       >
-        <header className={estilo === 'biblioteca' ? 'corona relative -mx-5 -mt-6 px-5 pb-3 pt-6' : panel.claseCabecera}>
-          {estilo !== 'biblioteca' && <LunaDelPanel conPanel={panel.conPanel} />}
+        <header className={panel.claseCabecera}>
+          <LunaDelPanel conPanel={panel.conPanel} />
           <h2 className="relative font-display text-[1.75rem] font-bold tracking-[-0.02em]">Luniteca</h2>
           <p className="relative mt-1 text-sm text-ink-dim">
             {cargando
@@ -374,7 +345,7 @@ export default function Luniteca() {
         </header>
 
         <Herramientas
-          panel={estilo === 'biblioteca' ? 'corona-barra' : panel.barra}
+          panel={panel.barra}
           vista={vistaPedida} onVista={cambiarVista}
           query={query} onQuery={setQuery}
           onAbrirHoja={hojaFiltros.abrir}
@@ -557,7 +528,6 @@ export default function Luniteca() {
         {enVuelo}
       </div>
     </ProveedorDecoracion>
-    </EstiloContext.Provider>
   )
 }
 

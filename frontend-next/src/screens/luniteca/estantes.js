@@ -11,13 +11,10 @@ export function usarEstilo() {
   return estilo === 'biblioteca' ? 'biblioteca' : 'puchi'
 }
 
-// Dónde se ha puesto el estilo: la Luniteca lo da a lo que lleva dentro. El
-// club y las demás estanterías no lo tienen, así que siguen como siempre.
+// El estilo puesto, para toda la app (lo da App.jsx).
 export const EstiloContext = createContext('puchi')
 
-// ¿Se viste de Biblioteca lo que se abre desde aquí? La ficha, las hojas y
-// «añadir libro» se pintan en un portal, fuera de la Luniteca, pero el contexto
-// sí les llega: con esto se ponen su data-estilo.
+// Para lo que, además de vestirse (index.css), cambia de forma.
 export function usarBiblioteca() {
   return useContext(EstiloContext) === 'biblioteca'
 }

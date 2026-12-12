@@ -162,7 +162,7 @@ export default function Inicio() {
 
   return (
     <div className="py-6">
-      <header className="mb-6">
+      <header data-pieza="cabecera" className="mb-6">
         <div className="flex items-center gap-2.5">
           <Logo className="h-8 w-8 shrink-0" />
           <h2 className="font-display text-[1.75rem] font-bold leading-none tracking-[-0.02em]">
@@ -216,7 +216,7 @@ function Bloque({ bloque: b, orden, abierto, onAlternar }) {
     >
       <Marco ref={marco} radio={28} resaltado={abierto} />
       <button onClick={onAlternar} aria-expanded={abierto} className="relative flex w-full items-center gap-3 p-4 text-left">
-        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl2 transition-colors ${abierto && !b.fondoFijo ? 'bg-accent text-on-accent' : 'bg-accent-soft text-accent'}`}>
+        <span data-pieza="chapa" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl2 transition-colors ${abierto && !b.fondoFijo ? 'bg-accent text-on-accent' : 'bg-accent-soft text-accent'}`}>
           <Icon className="h-5 w-5" />
         </span>
         <span className="min-w-0 flex-1">

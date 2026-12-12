@@ -65,7 +65,7 @@ export default function Puntuaciones({ entradaId, onCambiado }) {
   return (
     <section className="mb-8">
       <div className="mb-2.5 flex items-center gap-2">
-        <h3 className="text-[11px] uppercase tracking-[0.14em] text-ink-mute">
+        <h3 data-pieza="titulillo-solo" className="text-[11px] uppercase tracking-[0.14em] text-ink-mute">
           Puntuaciones{votos?.length ? ` · ${votos.length}` : ''}
         </h3>
         <span className="h-px flex-1 bg-line" />
@@ -77,6 +77,7 @@ export default function Puntuaciones({ entradaId, onCambiado }) {
               animate={{ opacity: 1, transform: tf({ y: 0 }) }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
+              data-pieza="marbete"
               className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold tabular-nums text-accent"
             >
               {media.toLocaleString('es')} de media

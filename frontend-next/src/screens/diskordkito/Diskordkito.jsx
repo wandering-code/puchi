@@ -109,7 +109,7 @@ export default function Diskordkito() {
   const conectados = otros.filter(p => estaOnline(p.id)).length
 
   const lista = (
-    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+    <div data-pieza="tarjetero" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       {canalDelClub && (
         <FilaDelClub
           canal={canalDelClub}
@@ -127,7 +127,7 @@ export default function Diskordkito() {
       </Desplegable>
 
       {gente.length === 0 ? (
-        <p className="px-1 py-6 text-sm leading-relaxed text-ink-mute">
+        <p data-pieza="vacio" className="px-1 py-6 text-sm leading-relaxed text-ink-mute">
           Todavía no hay nadie más en el club.
         </p>
       ) : (
@@ -153,7 +153,7 @@ export default function Diskordkito() {
   if (ancha) {
     return (
       <div className="flex h-full min-h-0 flex-col py-5">
-        <header className="mx-auto mb-3 w-full max-w-[1180px] shrink-0">
+        <header data-pieza="cabecera" className="mx-auto mb-3 w-full max-w-[1180px] shrink-0">
           <h2 className="font-display text-[1.6rem] font-bold leading-none tracking-[-0.02em]">Diskordkito</h2>
           <p className="mt-1 text-sm text-ink-dim">{textoConectados(conectados)}</p>
         </header>
@@ -178,7 +178,7 @@ export default function Diskordkito() {
   // ── Una columna ─────────────────────────────────────────────────────────
   return (
     <div className="flex h-full min-h-0 flex-col py-6">
-      <header className="mb-4 shrink-0">
+      <header data-pieza="cabecera" className="mb-4 shrink-0">
         <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Diskordkito</h2>
         <p className="mt-1 text-sm text-ink-dim">{textoConectados(conectados)}</p>
       </header>
@@ -217,9 +217,11 @@ function FilaDelClub({ canal, activa, sinLeer, ultimo, onTocar }) {
   return (
     <button
       onClick={onTocar}
+      data-pieza="fila-chat"
+      data-activa={activa || undefined}
       className={`${FILA} ${activa ? 'bg-accent-soft' : 'active:bg-surface-2'}`}
     >
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent">
+      <span data-pieza="chapa" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent">
         <IconClub className="h-5 w-5" />
       </span>
       <span className="min-w-0 flex-1">
@@ -242,6 +244,8 @@ function FilaPersona({ persona, canal, activa, conectada, sinLeer, ultimo, abrie
   return (
     <button
       onClick={onTocar}
+      data-pieza="fila-chat"
+      data-activa={activa || undefined}
       className={`${FILA} ${activa ? 'bg-accent-soft' : 'active:bg-surface-2'} ${abriendo ? 'opacity-60' : ''}`}
     >
       <span className="relative shrink-0">
@@ -306,7 +310,7 @@ function Cargando({ ancha }) {
   if (ancha) {
     return (
       <div className="flex h-full min-h-0 flex-col py-5">
-        <header className="mx-auto mb-3 w-full max-w-[1180px] shrink-0">
+        <header data-pieza="cabecera" className="mx-auto mb-3 w-full max-w-[1180px] shrink-0">
           <h2 className="font-display text-[1.6rem] font-bold leading-none tracking-[-0.02em]">Diskordkito</h2>
           <p className="mt-1 text-sm text-ink-dim">&nbsp;</p>
         </header>
@@ -319,7 +323,7 @@ function Cargando({ ancha }) {
   }
   return (
     <div className="flex h-full min-h-0 flex-col py-6">
-      <header className="mb-4 shrink-0">
+      <header data-pieza="cabecera" className="mb-4 shrink-0">
         <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Diskordkito</h2>
         <p className="mt-1 text-sm text-ink-dim">&nbsp;</p>
       </header>
@@ -343,10 +347,12 @@ function FilaCargando() {
 function SinAcceso() {
   return (
     <div className="py-8">
-      <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Diskordkito</h2>
-      <p className="mt-2 max-w-prose text-sm leading-relaxed text-ink-dim">
-        Hablar por aquí es cosa del club de lectura. Si crees que deberías estar, pídeselo al admin.
-      </p>
+      <header data-pieza="cabecera">
+        <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Diskordkito</h2>
+        <p className="mt-2 max-w-prose text-sm leading-relaxed text-ink-dim">
+          Hablar por aquí es cosa del club de lectura. Si crees que deberías estar, pídeselo al admin.
+        </p>
+      </header>
     </div>
   )
 }
