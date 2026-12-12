@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { motion } from 'motion/react'
 import { IconX } from '../../ui/icons'
 import { useCapa } from '../../platform/capas'
+import { usarBiblioteca } from './estantes'
 import { useArrastreParaCerrar } from '../../ui/arrastre'
 import { LLEGADA, SALIDA, enCss } from '../../ui/curvas'
 
@@ -15,6 +16,8 @@ import { LLEGADA, SALIDA, enCss } from '../../ui/curvas'
 // transform propios, y desde ahí un elemento fijo no puede taparlo todo.
 export default function HojaInferior({ abierta, titulo, onCerrar, children, pie }) {
   const arrastre = useArrastreParaCerrar(onCerrar, { umbral: 90 })
+  // PRUEBA: con el estilo «Biblioteca», la hoja es un cajón (index.css).
+  const biblio = usarBiblioteca()
   // El armazón de la hoja (portal, velo y panel) se queda montado y solo se
   // mueve. Construirlo dentro del propio toque costaba, medido en WebKit,
   // 19ms de hilo principal por apertura, frente a los 4ms del menú lateral,
@@ -75,7 +78,7 @@ export default function HojaInferior({ abierta, titulo, onCerrar, children, pie 
           <div
             role="dialog"
             aria-label={titulo}
-            className="fixed inset-x-0 bottom-0 z-[60]"
+            className={`fixed inset-x-0 bottom-0 z-[60] ${biblio ? 'caja-biblio caja-cajon' : ''}`}
             inert={!abierta}
             style={{
               transform: abierta ? 'translateY(0%)' : 'translateY(100%)',
@@ -86,7 +89,8 @@ export default function HojaInferior({ abierta, titulo, onCerrar, children, pie 
             onTransitionEnd={ev => { if (ev.target === ev.currentTarget) setColocandose(false) }}
           >
           <motion.div
-            className="flex max-h-[85dvh] flex-col rounded-t-[28px] border-t border-line bg-surface pb-safe"
+            data-estilo={biblio ? 'biblioteca' : undefined}
+            className={`flex max-h-[85dvh] flex-col pb-safe ${biblio ? 'panel-biblio cajon' : 'rounded-t-[28px] border-t border-line bg-surface'}`}
             ref={arrastre.panel}
             style={{ y: arrastre.y }}
           >
@@ -97,16 +101,17 @@ export default function HojaInferior({ abierta, titulo, onCerrar, children, pie 
                 con el dedo. */}
             <div
               {...arrastre.asa}
-              className="flex shrink-0 cursor-grab justify-center pb-2 pt-3 active:cursor-grabbing"
+              className={`flex shrink-0 cursor-grab justify-center pb-2 pt-3 active:cursor-grabbing ${biblio ? 'asa-biblio' : ''}`}
             >
               <span className="h-1 w-10 rounded-full bg-line" />
             </div>
 
-            <div className="flex shrink-0 items-center gap-3 px-5 pb-3 pt-1">
-              <h3 className="flex-1 font-display text-lg font-bold tracking-[-0.01em]">{titulo}</h3>
+            <div data-pieza="frente" className="flex shrink-0 items-center gap-3 px-5 pb-3 pt-1">
+              <h3 className="flex-1 font-display text-lg font-bold tracking-[-0.01em]">{biblio ? <span className="placa"><span className="placa-texto">{titulo}</span></span> : titulo}</h3>
               <button
                 onClick={() => onCerrar()}
                 aria-label="Cerrar"
+                data-pieza="pomo"
                 className="flex h-9 w-9 items-center justify-center rounded-full text-ink-mute transition-colors active:bg-surface-2"
               >
                 <IconX className="h-4 w-4" />
@@ -122,7 +127,7 @@ export default function HojaInferior({ abierta, titulo, onCerrar, children, pie 
             </div>
 
             {pie && (
-              <div className="flex shrink-0 gap-2 border-t border-line px-5 pb-2 pt-3">{pie}</div>
+              <div data-pieza="pie" className="flex shrink-0 gap-2 border-t border-line px-5 pb-2 pt-3">{pie}</div>
             )}
           </motion.div>
           </div>

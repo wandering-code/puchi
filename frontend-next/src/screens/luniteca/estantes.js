@@ -15,6 +15,13 @@ export function usarEstilo() {
 // club y las demás estanterías no lo tienen, así que siguen como siempre.
 export const EstiloContext = createContext('puchi')
 
+// ¿Se viste de Biblioteca lo que se abre desde aquí? La ficha, las hojas y
+// «añadir libro» se pintan en un portal, fuera de la Luniteca, pero el contexto
+// sí les llega: con esto se ponen su data-estilo.
+export function usarBiblioteca() {
+  return useContext(EstiloContext) === 'biblioteca'
+}
+
 export function usarEstante() {
   return useContext(EstiloContext) === 'biblioteca' ? 'mueble' : 'actual'
 }

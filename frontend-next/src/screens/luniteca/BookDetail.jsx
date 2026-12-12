@@ -13,6 +13,8 @@ import { IconArrowLeft, IconCheck, IconPencil } from '../../ui/icons'
 import Avatar from '../../ui/Avatar'
 import BookEditForm from './BookEditForm'
 import PantallaInferior from './PantallaInferior'
+import { usarBiblioteca } from './estantes'
+import { AdornoDeFicha } from './decoracion/decoracion'
 import { useHoja } from './HojaInferior'
 import { HojaSugerencia, Relacionados, useRelacionados } from './Relacionados'
 import { useDeshacerAlta } from './deshacerAlta'
@@ -91,6 +93,27 @@ export default function BookDetail({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [libro.id, abierta])
 
+  // PRUEBA: en el estilo «Biblioteca» el libro está de pie en una balda
+  // (ficha-mesa en index.css), y lo demás va en papel, debajo o al lado.
+  const biblio = usarBiblioteca()
+  const portada = (
+    <div
+      className="w-[168px] shrink-0"
+      data-portada-ficha
+      style={{ opacity: vuelo && !vuelo.aterrizado ? 0 : 1 }}
+    >
+      <Cover
+        url={libro.cover_url}
+        title={libro.title}
+        priority
+        relieve
+        realce={false}
+        ajustar
+        className="sombra-portada"
+      />
+    </div>
+  )
+
   return (
     <PantallaInferior
       abierta={abierta}
@@ -111,6 +134,7 @@ export default function BookDetail({
             onClick={() => (editando ? setEditando(false) : onCerrar())}
             aria-label={editando ? 'Descartar cambios' : 'Volver a la estantería'}
             data-pulsa="0.92"
+            data-pieza="pomo"
             className="pointer-events-auto mt-1 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface/90 text-ink shadow-sm backdrop-blur"
           >
             <IconArrowLeft className="h-5 w-5" />
@@ -124,7 +148,8 @@ export default function BookDetail({
               onClick={() => setEditando(true)}
               aria-label="Editar los datos del libro"
               data-pulsa="0.92"
-              className="pointer-events-auto mt-1 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface/90 text-ink shadow-sm backdrop-blur"
+              data-pieza="pomo"
+            className="pointer-events-auto mt-1 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface/90 text-ink shadow-sm backdrop-blur"
             >
               <IconPencil className="h-[18px] w-[18px]" />
             </motion.button>
@@ -144,7 +169,16 @@ export default function BookDetail({
           onGuardar={async (borrador) => { await onGuardarLibro(borrador); setEditando(false) }}
         />
       ) : (
-      <div ref={contenido} className="mx-auto w-full max-w-md px-6 pb-kb">
+      <div ref={contenido} className={biblio ? 'ficha-biblio' : 'mx-auto w-full max-w-md px-6 pb-kb'}>
+        {biblio && (
+          <div className="ficha-mesa">
+            <div className="ficha-mesa-balda">
+              {portada}
+              <AdornoDeFicha libroId={libro.id} />
+            </div>
+          </div>
+        )}
+        <div className={biblio ? 'ficha-papeles mx-auto w-full max-w-md px-6 pb-kb' : 'contents'}>
         <div className="flex flex-col items-center text-center">
           {/* La marca es para la animación de abrir desde la estantería: ahí
               es donde tiene que aterrizar el libro que sale volando. */}
@@ -155,21 +189,7 @@ export default function BookDetail({
               mismo tamaño, así que el relevo es invisible si se hace de golpe.
               Con una transición quedaba un parpadeo con el hueco vacío, entre
               que el libro se retira y la portada acaba de aparecer. */}
-          <div
-            className="w-[168px] shrink-0"
-            data-portada-ficha
-            style={{ opacity: vuelo && !vuelo.aterrizado ? 0 : 1 }}
-          >
-            <Cover
-              url={libro.cover_url}
-              title={libro.title}
-              priority
-              relieve
-              realce={false}
-              ajustar
-              className="sombra-portada"
-            />
-          </div>
+          {!biblio && portada}
 
           <h2 className="mt-5 font-display text-[1.6rem] font-bold leading-tight tracking-[-0.02em]">
             {libro.title}
@@ -189,7 +209,7 @@ export default function BookDetail({
           {/* La ficha técnica del libro, que no se edita desde aquí: es del
               libro compartido, no de tu copia. */}
           {(libro.genre || libro.year || paginas) && (
-            <p className="mt-3 text-xs text-ink-mute">
+            <p data-pieza="tecnica" className="mt-3 text-xs text-ink-mute">
               {[libro.genre, libro.year, paginas && `${paginas} pág.`].filter(Boolean).join(' · ')}
             </p>
           )}
@@ -266,6 +286,7 @@ export default function BookDetail({
           <OtrasLecturas libroId={libro.id} exceptoId={deQuien?.id} />
 
           <Relacionados parte="autor" libro={libro} lista={relacionadosListos} relacionados={relacionados} onElegir={hojaSugerencia.abrir} />
+        </div>
         </div>
         </div>
       )}
@@ -388,7 +409,7 @@ const ESTADOS_TEXTO = {
 function Apartado({ titulo, children }) {
   return (
     <section className="mb-8">
-      <h3 className="mb-2.5 text-[11px] uppercase tracking-[0.14em] text-ink-mute">{titulo}</h3>
+      <h3 data-pieza="titulillo" className="mb-2.5 text-[11px] uppercase tracking-[0.14em] text-ink-mute">{titulo}</h3>
       {children}
     </section>
   )
@@ -474,7 +495,7 @@ function VisorProgreso({ entry }) {
   return (
     <div>
       {hayDos && <InterruptorLado lado={lado} onCambiar={setLado} />}
-      <div className={CAJA_PROGRESO}>
+      <div data-pieza="cartulina" className={CAJA_PROGRESO}>
         <TripasProgreso pagina={pagina} total={total} />
       </div>
     </div>
@@ -551,6 +572,7 @@ function EditorProgreso({ entry, onActualizar }) {
         onContextMenu={(ev) => { if (editando) ev.preventDefault() }}
         animate={{ transform: `scale(${editando ? ZOOM_PROGRESO : 1})` }}
         transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+        data-pieza="cartulina"
         title="Mantén pulsado para ajustar el progreso"
         // Mismo motivo que en la puntuación: la página se ajusta de lado y el
         // desplazamiento vertical sigue siendo del scroll. Esta barra ocupa 300px
@@ -592,6 +614,7 @@ function EditorNotas({ notes, onGuardar }) {
   return (
     <div>
       <textarea
+        data-pieza="notas"
         value={texto}
         onChange={e => setTexto(e.target.value)}
         onBlur={alSalir}

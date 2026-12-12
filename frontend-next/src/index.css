@@ -1493,6 +1493,273 @@
 :root { --pared: #3b4a3d; --pared-raya: rgba(0,0,0,.1); --pared-filo: rgba(226,196,130,.13); }
 :root[data-tema="oscuro"] { --pared: #18201a; --pared-raya: rgba(0,0,0,.16); --pared-filo: rgba(226,196,130,.07); }
 
+/* ── PRUEBA: el estilo «Biblioteca» en lo que se abre ────────────────────
+   La ficha del libro, las hojas (filtros, estado, fechas…) y añadir libro.
+   Van en un portal, así que llevan su propio data-estilo (usarBiblioteca, en
+   screens/luniteca/estantes.js). Dos piezas: el canto de madera de arriba, con
+   su tirador, y el papel de dentro. Los detalles se marcan con data-pieza. */
+[data-estilo="biblioteca"].panel-biblio {
+  --tipo-maquina: 'American Typewriter', 'Courier Prime', 'Courier New', Courier, monospace;
+  border-radius: 14px 14px 0 0;
+  overflow: clip;
+}
+.asa-biblio, .cabecera-madera, .cajon > [data-pieza="frente"], .fondo-biblio, .ficha-mesa {
+  background-color: var(--corona-madera);
+  background-image: url('/texturas/veta-horizontal.jpg');
+  background-size: 420px 420px;
+  background-blend-mode: overlay;
+}
+.asa-biblio {
+  padding-block: 9px 8px;
+  box-shadow: inset 0 1px 0 rgba(255,230,190,.28), inset 0 2px 0 rgba(255,230,190,.08);
+}
+/* El tirador: una barra de latón entre dos topes. */
+.asa-biblio > span {
+  width: 62px; height: 7px;
+  background: linear-gradient(to bottom, var(--laton-claro), var(--laton) 45%, var(--laton-oscuro));
+  box-shadow: 0 2px 3px rgba(0,0,0,.55), inset 0 0 0 .5px rgba(80,50,15,.5);
+}
+/* Lo que asoma al estirar: arriba, la madera; abajo, el papel. */
+.fondo-biblio {
+  background-image: linear-gradient(to bottom, transparent 50%, var(--color-bg) 50%), url('/texturas/veta-horizontal.jpg');
+  background-size: 100% 100%, 420px 420px;
+  background-blend-mode: normal, overlay;
+}
+.papel-biblio { background-color: var(--color-bg); background-image: var(--textura-papel); }
+
+/* Los botones redondos, pomos de latón. */
+.panel-biblio [data-pieza="pomo"] {
+  border: 0;
+  color: #3a2410;
+  background:
+    radial-gradient(circle at 36% 26%, rgba(255,252,235,.9) 0 2px, transparent 9px),
+    radial-gradient(circle at 40% 32%, var(--laton-claro), var(--laton) 48%, var(--laton-oscuro));
+  box-shadow: inset 0 0 0 1px rgba(90,58,18,.5), inset 0 -3px 4px rgba(60,30,5,.35), 0 2px 5px rgba(0,0,0,.5);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+/* El botón principal, de cuero con su costura. */
+.panel-biblio button.bg-accent:not(.rounded-full) {
+  color: #f3e2bd;
+  border: 1px solid rgba(15,6,2,.55);
+  background-color: var(--cuero);
+  background-image: url('/texturas/cuero.jpg'), linear-gradient(to bottom, rgba(255,225,190,.12), transparent 50%, rgba(0,0,0,.18));
+  background-size: 128px 128px, 100% 100%;
+  background-blend-mode: overlay, normal;
+  box-shadow: inset 0 1px 0 rgba(255,220,170,.2), inset 0 -2px 3px rgba(0,0,0,.35), 0 2px 4px rgba(0,0,0,.3);
+  outline: 1px dashed var(--cuero-costura);
+  outline-offset: -5px;
+}
+
+/* Los titulillos de cada apartado: versalitas con gracias y una raya doble. */
+.panel-biblio [data-pieza="titulillo"] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  color: var(--color-ink-dim);
+}
+.panel-biblio [data-pieza="titulillo"]::after {
+  content: '';
+  flex: 1;
+  height: 3px;
+  border-block: 1px solid var(--color-line);
+}
+
+/* ── La ficha del libro ── */
+.ficha-mesa {
+  position: relative;
+  /* El hueco de una estantería: el fondo con su veta, en penumbra y con la luz
+     cayendo sobre el libro. */
+  background-color: var(--mueble-fondo);
+  background-image:
+    url('/texturas/veta-vertical.jpg'),
+    radial-gradient(ellipse 62% 78% at 50% 38%, rgba(255, 205, 130, .42), transparent 100%),
+    linear-gradient(to bottom, rgba(15,7,2,.62) 0, transparent 46px),
+    linear-gradient(to right, rgba(15,7,2,.5), transparent 24%, transparent 76%, rgba(15,7,2,.5));
+  background-size: 420px 420px, 100% 100%, 100% 100%, 100% 100%;
+  background-blend-mode: overlay, normal, normal, normal;
+  /* El botón de volver flota encima (40px): la madera sube por detrás. */
+  margin-top: -44px;
+  padding-top: 44px;
+}
+.ficha-mesa-balda {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding-bottom: 18px;
+}
+/* La balda donde apoya, con su sombra encima y la que echa sobre el papel. */
+.ficha-mesa-balda::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 18px;
+  background-image:
+    url('/texturas/veta-horizontal.jpg'),
+    linear-gradient(to bottom, var(--mueble-tablero) 0 4px, var(--mueble-canto-luz) 4px 5px, var(--mueble-canto) 5px 15px, var(--mueble-canto-oscuro) 15px);
+  background-size: 360px 360px, 100% 100%;
+  background-blend-mode: overlay, normal;
+  box-shadow: 0 8px 14px -6px rgba(30,15,4,.5);
+}
+.ficha-mesa-balda::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 110px); width: 220px; bottom: 12px; height: 16px;
+  background: radial-gradient(ellipse 50% 50%, rgba(10,4,0,.62), transparent);
+}
+.ficha-mesa-balda > [data-portada-ficha] { position: relative; }
+.ficha-adorno {
+  position: absolute !important;
+  bottom: 17px;
+  left: calc(50% + 100px);
+}
+.ficha-papeles { padding-top: 4px; }
+.ficha-papeles [data-pieza="tecnica"] { font-family: var(--tipo-maquina); font-size: 12px; }
+
+/* El estado, un sello de tampón. */
+.panel-biblio [data-pieza="sello"] {
+  border-width: 2px;
+  border-radius: 5px;
+  padding: 4px 10px 3px;
+  background: none;
+  font-family: var(--tipo-maquina);
+  font-size: 13px;
+  letter-spacing: .04em;
+  rotate: -2.5deg;
+  box-shadow: inset 0 0 0 1.5px var(--color-bg), inset 0 0 0 2.5px currentColor;
+  opacity: .92;
+}
+.panel-biblio [data-pieza="estado"] {
+  border-width: 2px;
+  border-radius: 5px;
+  font-family: var(--tipo-maquina);
+  font-size: 15px;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  text-align: center;
+}
+/* Los demás datos, etiquetas de cartón con su agujero. */
+.panel-biblio [data-pieza="etiqueta"] {
+  border: 0;
+  border-radius: 2px 5px 5px 2px;
+  padding: 5px 11px 5px 22px;
+  color: #3a2814 !important;
+  background:
+    radial-gradient(circle at 11px 50%, var(--color-bg) 0 3px, rgba(80,50,20,.55) 3.4px 4.2px, transparent 4.6px),
+    linear-gradient(to bottom, rgba(255,240,210,.3), transparent 60%),
+    var(--kraft);
+  clip-path: polygon(7px 0, 100% 0, 100% 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
+}
+/* El progreso, una ficha de cartulina con su raya roja. */
+.panel-biblio [data-pieza="cartulina"] {
+  border: 0;
+  border-radius: 2px;
+  padding: 9px 14px 12px;
+  font-family: var(--tipo-maquina);
+  color: #2b2118;
+  --color-ink-dim: #4d3d2c; --color-accent: #8a2e22; --color-surface-2: rgba(43,33,24,.16);
+  background:
+    linear-gradient(to bottom, transparent 27px, rgba(176,48,40,.55) 27px 28px, transparent 28px),
+    radial-gradient(ellipse 120% 140% at 50% 40%, transparent 60%, rgba(150,110,50,.16)),
+    #f7f0dd;
+  box-shadow: 0 1px 0 rgba(255,255,255,.5) inset, 0 2px 4px rgba(50,28,8,.28), 0 0 0 .5px rgba(90,60,25,.3);
+}
+:root[data-tema="oscuro"] .panel-biblio [data-pieza="cartulina"] { background-color: #d9ceb4; }
+.panel-biblio [data-pieza="cartulina"] > div:first-child { margin-bottom: 11px; }
+.panel-biblio [data-pieza="cartulina"] .h-1 { height: 6px; }
+
+/* Las notas, a mano en una hoja rayada con su margen. */
+.panel-biblio [data-pieza="notas"] {
+  --renglon: 28px;
+  border: 0;
+  border-radius: 2px;
+  padding: 6px 14px 10px 44px;
+  min-height: calc(var(--renglon) * 5 + 16px);
+  color: #27304f;
+  caret-color: #8a2e22;
+  font-family: 'Caveat', cursive;
+  font-size: 21px;
+  line-height: var(--renglon);
+  background:
+    linear-gradient(to right, transparent 33px, rgba(176,48,40,.45) 33px 34px, transparent 34px),
+    repeating-linear-gradient(to bottom, transparent 0 calc(var(--renglon) - 1px), rgba(70,105,160,.28) calc(var(--renglon) - 1px) var(--renglon)) 0 4px / 100% 100% local,
+    #fbf6e8;
+  box-shadow: 0 2px 5px rgba(50,28,8,.28), 0 0 0 .5px rgba(90,60,25,.3);
+}
+.panel-biblio [data-pieza="notas"]::placeholder { color: rgba(39,48,79,.45); }
+:root[data-tema="oscuro"] .panel-biblio [data-pieza="notas"] { background-color: #ddd3bb; }
+
+/* ── El cajón: las hojas que suben ── */
+[data-estilo="biblioteca"].cajon { background-color: var(--color-bg); }
+.cajon > .asa-biblio { padding-block: 11px 4px; }
+.cajon > [data-pieza="frente"] {
+  padding-block: 4px 13px;
+  box-shadow: inset 0 -4px 0 var(--corona-moldura), inset 0 -5px 0 rgba(255,230,190,.25), 0 8px 12px -8px rgba(20,10,4,.6);
+  position: relative;
+  z-index: 1;
+}
+.cajon > [data-pieza="frente"] + div { padding-top: 20px; }
+.cajon > [data-pieza="pie"] { background: var(--color-surface); }
+.cajon select, .cajon input:not([type="checkbox"]):not([type="range"]), .cajon textarea:not([data-pieza]) { background-color: var(--color-surface); box-shadow: inset 0 1px 3px rgba(60,35,15,.18); }
+/* Las opciones, etiquetas de papel; la elegida, de latón. */
+.panel-biblio [data-pieza="opcion"] {
+  border-radius: 4px;
+  border-color: var(--color-line);
+  background: var(--color-surface);
+  box-shadow: 0 1px 2px rgba(50,28,8,.2);
+}
+.panel-biblio [data-pieza="opcion"][aria-pressed="true"] {
+  border-color: rgba(90,58,18,.6);
+  color: #3a2410;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 12%, rgba(255,250,225,.75), transparent 70%),
+    linear-gradient(to bottom, var(--laton-claro), var(--laton) 60%, var(--laton-oscuro));
+}
+
+/* Las pastillas pequeñas (géneros, tamaños), etiquetas como las demás. */
+.panel-biblio button.rounded-full.text-xs:not([data-pieza]) { border-radius: 4px; }
+
+/* ── Añadir libro: cabecera de madera y pestañas de fichero ── */
+.cabecera-madera {
+  box-shadow: 0 8px 14px -8px rgba(20,10,4,.6);
+  background-position: 0 -20px;
+}
+.cabecera-madera h2 { color: var(--laton); text-shadow: 0 1px 0 rgba(0,0,0,.55), 0 -1px 0 rgba(255,235,190,.18); }
+.pestanas { padding-top: 4px; }
+.pestanas > div > span {
+  border-radius: 8px 8px 0 0;
+  background: var(--textura-papel), var(--color-bg);
+  box-shadow: 0 -1px 0 rgba(255,245,220,.5), 0 -3px 6px rgba(10,4,0,.35);
+}
+.pestanas button { color: #d9c4a0; border-radius: 8px 8px 0 0; box-shadow: inset 0 0 0 1px rgba(236,208,138,.2); }
+.pestanas button[aria-pressed="true"] { color: var(--color-ink); box-shadow: none; }
+
+/* En el ordenador: el panel deja de ir de lado a lado, y en la ficha el libro
+   se queda a la izquierda, quieto, con los papeles a la derecha. */
+@media (min-width: 900px) {
+  .caja-biblio { margin-inline: auto; width: min(1080px, calc(100vw - 48px)); }
+  .caja-cajon { width: min(620px, calc(100vw - 48px)); }
+  .ficha-biblio { display: grid; grid-template-columns: 430px minmax(0, 1fr); margin-top: -44px; }
+  .ficha-mesa {
+    position: sticky;
+    top: 0;
+    margin-top: 0;
+    /* El alto que se ve: la pantalla menos el hueco de arriba y el asa. */
+    height: calc(100dvh - 2rem - 24px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-shadow: inset -10px 0 14px -8px rgba(15,7,2,.6);
+  }
+  .ficha-mesa [data-portada-ficha] { width: 236px; }
+  .ficha-adorno { left: calc(50% + 126px); }
+  .ficha-papeles { max-width: 560px; padding-top: 48px; }
+}
+
 /* ── Aspecto: acento, textura y portadas ────────────────────────────────
    Los elige cada uno en Ajustes y van con su cuenta; los pone platform/tema.js
    (aplicarAspecto) en <html>, antes del primer pintado. Al final del archivo a

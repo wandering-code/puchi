@@ -151,7 +151,7 @@ export function Relacionados({ libro, lista, parte, relacionados, onElegir }) {
       {(reservaAutor || (parte === 'autor' && delAutor.length > 0)) && (
         <Desplegable key={`autor-${libro.id}`}>
           <section className="mb-8">
-            <h3 className="mb-3 text-[11px] uppercase tracking-[0.14em] text-ink-mute">
+            <h3 data-pieza="titulillo" className="mb-3 text-[11px] uppercase tracking-[0.14em] text-ink-mute">
               Más de {libro.author}
             </h3>
             {reservaAutor ? (
@@ -261,7 +261,7 @@ function Saga({ grupo, onElegir }) {
 
   return (
     <section className="mb-8">
-      <h3 className="mb-3 flex items-baseline justify-between gap-3 text-[11px] uppercase tracking-[0.14em] text-ink-mute">
+      <h3 data-pieza="titulillo" className="mb-3 flex items-baseline justify-between gap-3 text-[11px] uppercase tracking-[0.14em] text-ink-mute">
         <span className="min-w-0 truncate">{grupo.label}</span>
         {actual && (
           <span className="shrink-0 normal-case tracking-normal">

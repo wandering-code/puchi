@@ -348,6 +348,34 @@ export function usarHuecos() {
   }
 }
 
+// El adorno que acompaña al libro en su ficha (BookDetail.jsx): uno pequeño,
+// siempre el mismo para cada libro. Hace lo suyo al tocarlo, y nada más.
+const DE_FICHA = ['palmatoria', 'cactus', 'taza', 'arena', 'suculenta', 'buho', 'reloj']
+export function AdornoDeFicha({ libroId }) {
+  const p = DE_FICHA[libroId % DE_FICHA.length]
+  const { w, h, luz, dura, dice, colores, nombre, Dibujo } = PIEZAS[p]
+  const [tocada, setTocada] = useState(false)
+  const [apagada, setApagada] = useState(false)
+  useEffect(() => {
+    if (!tocada) return
+    const id = setTimeout(() => setTocada(false), dura)
+    return () => clearTimeout(id)
+  }, [tocada, dura])
+  return (
+    <span className="deco deco-pie ficha-adorno" style={{ width: w, height: h }}>
+      {luz && <LuzQueSeApaga encendida={!apagada} x={luz.x} y={luz.y} tam={h * luz.tam} />}
+      <button
+        type="button"
+        aria-label={luz ? `${apagada ? 'Encender' : 'Apagar'} ${nombre}` : dice}
+        onClick={() => { setTocada(true); if (luz) setApagada(!apagada) }}
+        className={`relative block h-full w-full [touch-action:manipulation] ${tocada ? 'deco-toque deco-on' : ''}`}
+      >
+        <Dibujo v={Math.floor(libroId / DE_FICHA.length) % colores} encendida={!apagada} />
+      </button>
+    </span>
+  )
+}
+
 // ── Los mandos ──────────────────────────────────────────────────────────
 
 export function BotonDecorar({ Boton }) {

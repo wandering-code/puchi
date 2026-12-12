@@ -25,6 +25,7 @@ export function Pastilla({ children, onClick, color }) {
     <motion.button
       onClick={onClick}
       data-pulsa="0.96"
+      data-pieza={color ? 'sello' : 'etiqueta'}
       transition={{ type: 'spring', stiffness: 500, damping: 30 }}
       className="inline-flex items-center gap-1.5 rounded-full border bg-accent-soft px-3 py-1.5 text-xs transition-colors"
       style={{
@@ -54,6 +55,8 @@ export function EditorEstado({ entry, onActualizar }) {
                   <button
                     key={id}
                     onClick={() => { hoja.cerrar(); if (id !== entry.status) onActualizar(statusPatch(id, entry)) }}
+                    data-pieza="estado"
+                    aria-pressed={activo}
                     className="rounded-xl2 border px-4 py-3 text-left text-sm font-semibold transition-colors"
                     style={{
                       borderColor: color,

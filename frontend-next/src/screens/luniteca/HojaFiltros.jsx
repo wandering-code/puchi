@@ -53,6 +53,8 @@ export default function HojaFiltros({
                   // tercer toque lo quita: sin botón aparte.
                   ? (sort.dir === 'asc' ? { field, dir: 'desc' } : { field: '', dir: 'asc' })
                   : { field, dir: 'asc' })}
+                data-pieza="opcion"
+                aria-pressed={activo}
                 className={`flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm transition-colors ${
                   activo ? 'border-accent-line bg-accent-soft text-accent' : 'border-line text-ink-dim'
                 }`}
@@ -72,6 +74,7 @@ export default function HojaFiltros({
           <button
             onClick={() => onFilters({ ...filters, audio: filters.audio ? '' : 'si' })}
             aria-pressed={!!filters.audio}
+            data-pieza="opcion"
             className={`flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm transition-colors ${
               filters.audio ? 'border-accent-line bg-accent-soft text-accent' : 'border-line text-ink-dim'
             }`}
@@ -110,7 +113,7 @@ export default function HojaFiltros({
 function Apartado({ titulo, children }) {
   return (
     <section className="mb-5">
-      <h4 className="mb-2.5 text-[11px] uppercase tracking-[0.14em] text-ink-mute">{titulo}</h4>
+      <h4 data-pieza="titulillo" className="mb-2.5 text-[11px] uppercase tracking-[0.14em] text-ink-mute">{titulo}</h4>
       {children}
     </section>
   )

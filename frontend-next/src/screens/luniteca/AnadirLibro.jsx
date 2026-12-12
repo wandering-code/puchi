@@ -11,6 +11,7 @@ import { useDeshacerAlta } from './deshacerAlta'
 import { IconCheck, IconPlus, IconSearch, IconX } from '../../ui/icons'
 import { LLEGADA, enCss } from '../../ui/curvas'
 import { LunaDelPanel, TINTE, usarCabeceraConPanel } from './panel'
+import { usarBiblioteca } from './estantes'
 import TinteDePortada from './TinteDePortada'
 
 // Añadir un libro: buscándolo (en lo que ya tiene el club y en Open Library) o
@@ -50,7 +51,11 @@ export default function AnadirLibro({ onCerrar, onAnadido, onImportado, estanter
   // La cabecera como la de la Luniteca con el panel de la prueba #79: teñida
   // del color de la app, con la luna, acabando en esquinas redondeadas (#85).
   // Va con el mismo ajuste, para que las dos se vean igual.
-  const [conPanel] = usarCabeceraConPanel()
+  // PRUEBA: en el estilo «Biblioteca», la cabecera es de madera y las pestañas,
+  // las de un fichero (index.css).
+  const biblio = usarBiblioteca()
+  const [elegido] = usarCabeceraConPanel()
+  const conPanel = elegido && !biblio
 
   return (
     <PantallaInferior
@@ -59,7 +64,7 @@ export default function AnadirLibro({ onCerrar, onAnadido, onImportado, estanter
       cabecera={
         <div className={conPanel
           ? `relative mb-5 overflow-hidden rounded-b-[26px] shadow-[0_10px_24px_-14px_rgb(var(--color-sombra)/.45)] ${TINTE}`
-          : ''}
+          : biblio ? 'cabecera-madera mb-5' : ''}
         >
         <LunaDelPanel conPanel={conPanel} />
         <div className="relative mx-auto w-full max-w-md px-6">
@@ -70,6 +75,7 @@ export default function AnadirLibro({ onCerrar, onAnadido, onImportado, estanter
             <button
               onClick={onCerrar}
               aria-label="Cerrar"
+              data-pieza="pomo"
               className="flex h-9 w-9 items-center justify-center rounded-full text-ink-mute transition-colors active:bg-surface-2"
             >
               <IconX className="h-4 w-4" />
@@ -79,7 +85,7 @@ export default function AnadirLibro({ onCerrar, onAnadido, onImportado, estanter
           {/* Con el panel, las pestañas van sobre su propia superficie, como
               los botones de la barra de la Luniteca. El relleno va fuera: la
               pastilla mide su ancho y su sitio contra la caja de dentro. */}
-          <div className={conPanel ? 'mb-4 rounded-[18px] bg-surface/70 p-1' : 'mb-4'}>
+          <div className={conPanel ? 'mb-4 rounded-[18px] bg-surface/70 p-1' : biblio ? 'pestanas' : 'mb-4'}>
           <div className="relative flex gap-1">
             {/* Una sola pastilla que se desliza con una transición CSS, en la
                 GPU (con layoutId Motion la movía desde JavaScript, a 60
@@ -98,6 +104,7 @@ export default function AnadirLibro({ onCerrar, onAnadido, onImportado, estanter
               <button
                 key={id}
                 onClick={() => setModo(id)}
+                aria-pressed={modo === id}
                 className={`relative flex-1 rounded-xl2 py-2.5 text-[13px] font-semibold transition-colors ${
                   modo === id ? 'text-accent' : 'text-ink-dim'
                 }`}

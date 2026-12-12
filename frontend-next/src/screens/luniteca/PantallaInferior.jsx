@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { motion, usePresence } from 'motion/react'
 import { useArrastreParaCerrar } from '../../ui/arrastre'
 import { FONDO_REBOTE, TINTE } from './panel'
+import { usarBiblioteca } from './estantes'
 
 // Una pantalla completa que sube desde abajo: la ficha de un libro y añadir
 // libro. Es la hermana mayor de HojaInferior — misma llegada y mismo gesto para
@@ -41,6 +42,10 @@ export default function PantallaInferior({
   // también, porque entonces la portada se movería mientras el libro aterriza
   // sobre ella.
   const subiendo = aparicion === 'subir'
+  // PRUEBA: con el estilo «Biblioteca», el panel es un mueble: el asa, un
+  // tirador de latón en un canto de madera, y dentro, papel (panel-biblio en
+  // index.css).
+  const biblio = usarBiblioteca()
   // Igual que HojaInferior y que el menú lateral: el armazón se queda montado
   // y solo se mueve. Quien la usa la mantiene montada con la última ficha que
   // se abrió, así que al abrir la siguiente no hay que levantar nada.
@@ -187,7 +192,7 @@ export default function PantallaInferior({
           abajo del todo antes de plantarse en su sitio. */}
       <div
         data-panel="pantalla"
-        className="fixed inset-x-0 bottom-0"
+        className={`fixed inset-x-0 bottom-0 ${biblio ? 'caja-biblio' : ''}`}
         style={{
           zIndex: nivel,
           top: HUECO,
@@ -205,13 +210,14 @@ export default function PantallaInferior({
         }}
       >
       <motion.div
-        className="flex h-full flex-col rounded-t-[28px] border-t border-line bg-bg sombra-panel"
+        data-estilo={biblio ? 'biblioteca' : undefined}
+        className={`flex h-full flex-col bg-bg sombra-panel ${biblio ? 'panel-biblio' : 'rounded-t-[28px] border-t border-line'}`}
         ref={arrastre.panel}
         style={{ y: arrastre.y }}
       >
         {/* El asa ya no necesita apartarse de la zona segura: el panel entero
             empieza por debajo de ella. */}
-        <div {...arrastre.asa} className={`flex shrink-0 cursor-grab justify-center pb-1 pt-2 active:cursor-grabbing ${cabeceraTenida ? `rounded-t-[28px] ${TINTE}` : ''}`}>
+        <div {...arrastre.asa} className={`flex shrink-0 cursor-grab justify-center pb-1 pt-2 active:cursor-grabbing ${biblio ? 'asa-biblio' : cabeceraTenida ? `rounded-t-[28px] ${TINTE}` : ''}`}>
           <span className="h-1 w-10 rounded-full bg-line" />
         </div>
 
@@ -222,11 +228,11 @@ export default function PantallaInferior({
             (también bajo las esquinas redondeadas de la cabecera). */}
         <div
           ref={ponerCuerpo}
-          className="flex-1 overflow-y-auto overscroll-contain"
-          style={cabeceraTenida ? { background: FONDO_REBOTE } : undefined}
+          className={`flex-1 overflow-y-auto overscroll-contain ${biblio ? 'fondo-biblio' : ''}`}
+          style={cabeceraTenida && !biblio ? { background: FONDO_REBOTE } : undefined}
         >
-          {cabeceraTenida ? (
-            <div className="min-h-full bg-bg">
+          {cabeceraTenida || biblio ? (
+            <div className={`min-h-full ${biblio ? 'papel-biblio' : 'bg-bg'}`}>
               {cabecera}
               {children}
             </div>
