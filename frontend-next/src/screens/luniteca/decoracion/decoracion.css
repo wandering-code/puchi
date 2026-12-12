@@ -116,6 +116,23 @@
   text-align: center;
 }
 
+/* Arrastrando una pieza (arrastre.js): la copia que va con el dedo. */
+.deco-agarre { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.deco-copia { position: fixed; z-index: 55; pointer-events: none; will-change: transform; }
+.deco-copia-dentro {
+  height: 100%;
+  transform: scale(1.1);
+  transform-origin: 50% 100%;
+  transition: transform 200ms ease-out;
+  animation: deco-alza 180ms ease-out;
+}
+.deco-copia-dentro.deco-posada { transform: none; }
+@keyframes deco-alza { from { transform: none; } }
+.deco-marca-fija { position: fixed; z-index: 54; }
+.deco-marca-fija::before { top: 4px; }
+.deco-arrastrando, .deco-arrastrando * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
+.deco-arrastrando .deco-marca:not(.deco-marca-fija) { opacity: 0 !important; }
+
 .deco-barra {
   position: fixed;
   inset-inline: 0.75rem;

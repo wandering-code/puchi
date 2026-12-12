@@ -7,6 +7,7 @@ import { fogonazo, LuzQueSeApaga } from '../../../eventos/comun/encendibles'
 import { Humo } from '../../../eventos/comun/piezas'
 import { IconPlanta } from '../../../ui/icons'
 import HojaInferior, { useHoja } from '../HojaInferior'
+import { buscarHueco, usarArrastre } from './arrastre'
 import { GRUPOS, PIEZAS } from './piezas'
 import './decoracion.css'
 
@@ -39,6 +40,17 @@ function medidas(pieza) {
   const c = PIEZAS[pieza.p]
   const escala = Math.min(TALLAS[pieza.t] ?? 1, ALTO_MAX / c.h)
   return { w: Math.round(c.w * escala), h: Math.round(c.h * escala) }
+}
+
+// La lista sin una pieza. Si era la que se apartaba a la derecha y llevaba otras
+// detrás, la siguiente ocupa su papel: si no, se irían todas a la izquierda.
+function sinPieza(lista, id) {
+  const ida = lista.find(x => x.id === id)
+  const resto = lista.filter(x => x.id !== id)
+  if (!ida?.der) return resto
+  const i = resto.findIndex((x, n) => n >= lista.indexOf(ida) && x.s === ida.s && x.a?.[0] === ida.a?.[0])
+  if (i >= 0) resto[i] = { ...resto[i], der: 1 }
+  return resto
 }
 
 // En qué sección cae un libro: las mismas que monta agruparEstanteria.
@@ -119,29 +131,32 @@ export function ProveedorDecoracion({ shelf, activa, children }) {
   }, [lista, shelf, evento])
 
   // `hueco`: { s, a, antesDe } — antesDe, la pieza delante de la que va.
-  const colocar = useCallback((pieza, hueco) => cambiar(l => {
-    const puesta = { ...pieza, s: hueco.s, a: hueco.a }
-    const resto = l.filter(x => x.id !== pieza.id)
+  const colocar = useCallback((pieza, { hueco, der }) => cambiar(l => {
+    const puesta = { ...(l.find(x => x.id === pieza.id) || pieza), s: hueco.s, a: hueco.a, der: der ? 1 : 0 }
+    const resto = sinPieza(l, pieza.id)
     const i = hueco.antesDe ? resto.findIndex(x => x.id === hueco.antesDe) : -1
+    // Si se pone delante de una apartada a la derecha, es ella la que se
+    // aparta ahora, y la otra va detrás.
+    if (der && i >= 0 && resto[i].der) resto[i] = { ...resto[i], der: 0 }
     return i < 0 ? [...resto, puesta] : [...resto.slice(0, i), puesta, ...resto.slice(i)]
   }), [cambiar])
   const retocar = useCallback((id, cambios) => cambiar(l => l.map(x => (x.id === id ? { ...x, ...cambios } : x))), [cambiar])
-  const quitar = useCallback(id => cambiar(l => l.filter(x => x.id !== id)), [cambiar])
+  const quitar = useCallback(id => cambiar(l => sinPieza(l, id)), [cambiar])
 
   const abrirCatalogo = catalogo.abrir, abrirEdicion = edicion.abrir
-  const tocarHueco = useCallback(hueco => {
+  const tocarHueco = useCallback(sitio => {
     if (moviendo) {
-      if (hueco.antesDe !== moviendo.id) colocar(moviendo, hueco)
+      colocar(moviendo, sitio)
       setMoviendo(null)
-    } else abrirCatalogo(hueco)
+    } else abrirCatalogo(sitio)
   }, [moviendo, colocar, abrirCatalogo])
   const tocarPieza = useCallback((pieza, final) => abrirEdicion({ id: pieza.id, final }), [abrirEdicion])
 
   const abrirModo = modo.abrir
   const valor = useMemo(() => ({
     porAncla, decorando, moviendo, eligiendo: !!catalogo.abierta, activa,
-    tocarHueco, tocarPieza, retocar, abrirModo, cerrarModo,
-  }), [porAncla, decorando, moviendo, catalogo.abierta, activa, tocarHueco, tocarPieza, retocar, abrirModo, cerrarModo])
+    tocarHueco, tocarPieza, retocar, colocar, abrirModo, cerrarModo,
+  }), [porAncla, decorando, moviendo, catalogo.abierta, activa, tocarHueco, tocarPieza, retocar, colocar, abrirModo, cerrarModo])
 
   // Lo último que enseñaron las hojas, para que no se vacíen mientras bajan.
   const ultima = useRef(null)
@@ -167,10 +182,10 @@ export function ProveedorDecoracion({ shelf, activa, children }) {
             <Catalogo
               evento={evento}
               onElegir={p => {
-                const hueco = catalogo.abierta
-                if (!hueco) return
+                const sitio = catalogo.abierta
+                if (!sitio) return
                 // Al principio de la balda, el sujetalibros va mirando al otro lado.
-                colocar({ id: nuevoId(), p, v: 0, t: 1, e: p === 'sujetalibros' && !hueco.a.length ? 1 : 0 }, hueco)
+                colocar({ id: nuevoId(), p, v: 0, t: 1, e: p === 'sujetalibros' && !sitio.hueco.a.length ? 1 : 0 }, sitio)
                 catalogo.cerrar()
               }}
             />
@@ -224,11 +239,11 @@ export function PiezasDe({ ancla, alto, final = false }) {
   const piezas = deco?.porAncla.get(ancla)
   if (!piezas) return null
   return piezas.map(p => (
-    <PiezaEnBalda key={p.id} pieza={p} alto={alto} final={final} decorando={deco.decorando} moviendose={deco.moviendo?.id === p.id} onEditar={deco.tocarPieza} onRetocar={deco.retocar} />
+    <PiezaEnBalda key={p.id} pieza={p} alto={alto} final={final} decorando={deco.decorando} moviendose={deco.moviendo?.id === p.id} onEditar={deco.tocarPieza} onRetocar={deco.retocar} onColocar={deco.colocar} />
   ))
 }
 
-const PiezaEnBalda = memo(function PiezaEnBalda({ pieza, alto, final, decorando, moviendose, onEditar, onRetocar }) {
+const PiezaEnBalda = memo(function PiezaEnBalda({ pieza, alto, final, decorando, moviendose, onEditar, onRetocar, onColocar }) {
   const { nombre, luz, dura, dice, humo, Dibujo } = PIEZAS[pieza.p]
   const { w, h } = medidas(pieza)
   const encendida = !pieza.off
@@ -237,6 +252,9 @@ const PiezaEnBalda = memo(function PiezaEnBalda({ pieza, alto, final, decorando,
   // piezas.jsx). Las que no son luces no se interrumpen a medias.
   const [tocada, setTocada] = useState(0)
   const [apagones, setApagones] = useState([])
+  // Mantenida pulsada, se arrastra a otro sitio.
+  const [arrastrada, setArrastrada] = useState(false)
+  const arrastre = usarArrastre(pieza.id, { onCambio: setArrastrada, onSoltar: sitio => onColocar(pieza, sitio) })
   useEffect(() => {
     if (!tocada) return
     const id = setTimeout(() => setTocada(0), dura)
@@ -258,6 +276,7 @@ const PiezaEnBalda = memo(function PiezaEnBalda({ pieza, alto, final, decorando,
           <LuzQueSeApaga capa={capaLuz} encendida={encendida} x={pieza.e ? `${100 - parseFloat(luz.x)}%` : luz.x} y={luz.y} tam={h * luz.tam} />
         )}
         <button
+          {...arrastre}
           type="button"
           aria-label={decorando ? `Cambiar ${nombre}` : luz ? `${encendida ? 'Apagar' : 'Encender'} ${nombre}` : dice}
           onClick={() => {
@@ -268,7 +287,7 @@ const PiezaEnBalda = memo(function PiezaEnBalda({ pieza, alto, final, decorando,
             else if (humo) setApagones(l => [...l, Date.now()])
             onRetocar(pieza.id, { off: encendida ? 1 : 0 })
           }}
-          className={`pointer-events-auto relative block h-full w-full [touch-action:manipulation] ${decorando ? 'deco-marcada' : tocada ? `deco-toque ${encendida ? 'deco-on' : 'deco-off'}` : ''} ${moviendose ? 'deco-moviendose' : ''}`}
+          className={`pointer-events-auto relative block h-full w-full [touch-action:manipulation] ${decorando ? 'deco-marcada' : tocada ? `deco-toque ${encendida ? 'deco-on' : 'deco-off'}` : ''} ${moviendose || arrastrada ? 'deco-moviendose' : ''} deco-agarre`}
         >
           {dibujo}
         </button>
@@ -284,31 +303,17 @@ const PiezaEnBalda = memo(function PiezaEnBalda({ pieza, alto, final, decorando,
 // cercano entre dos cosas. Los huecos de verdad miden 6px y no hay quien los
 // acierte, y abrir sitio para un botón en cada uno movería todos los libros.
 // Devuelve lo que hay que ponerle al contenedor y la marca de dónde va.
-export function usarHuecos(seccion) {
+export function usarHuecos() {
   const deco = usarDecoracion()
   const marca = useRef(null)
   const decorando = !!deco?.decorando
   const eligiendo = !!deco?.eligiendo
 
+  // En coordenadas de la balda, que es donde está la marca.
   const buscar = (caja, x, y) => {
     const base = caja.getBoundingClientRect()
-    const cosas = [...caja.querySelectorAll(':scope > [data-lomo], :scope > [data-pieza-deco]')]
-    let mejor = null
-    cosas.forEach((el, i) => {
-      const r = el.getBoundingClientRect()
-      const dy = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0
-      for (const [bx, k] of [[r.left - 3, i], [r.right + 3, i + 1]]) {
-        const d = Math.abs(x - bx) + dy * 1000      // primero la fila, luego el hueco
-        if (!mejor || d < mejor.d) mejor = { d, k, x: bx - base.left, y: r.top - base.top }
-      }
-    })
-    if (!mejor) return null
-    const antes = []
-    for (let j = mejor.k - 1; j >= 0 && antes.length < ANTERIORES; j--) {
-      const id = cosas[j].dataset.lomo
-      if (id) antes.push(Number(id))
-    }
-    return { ...mejor, hueco: { s: seccion, a: antes, antesDe: cosas[mejor.k]?.dataset.piezaDeco || null } }
+    const sitio = buscarHueco(caja, x, y, { sin: deco.moviendo?.id, anteriores: ANTERIORES })
+    return sitio && { ...sitio, x: sitio.x - base.left, y: sitio.y - base.top }
   }
   const marcar = sitio => {
     const m = marca.current
@@ -334,7 +339,7 @@ export function usarHuecos(seccion) {
         const sitio = buscar(ev.currentTarget, x, y)
         if (!sitio) return
         marcar(sitio)
-        deco.tocarHueco(sitio.hueco)
+        deco.tocarHueco(sitio)
       },
       onPointerMove: ev => { if (ev.pointerType === 'mouse' && !eligiendo) marcar(buscar(ev.currentTarget, ev.clientX, ev.clientY)) },
       onPointerLeave: ev => { if (ev.pointerType === 'mouse' && !eligiendo) marcar(null) },
@@ -366,7 +371,7 @@ function BarraDecorar({ abierta, moviendo, hayPiezas, onListo, onSola, onVaciar 
     <div className="deco-barra pb-kb-fijo" data-abierta={abierta || undefined} inert={!abierta}>
       <div className="mini-reproductor mx-auto mb-3 flex max-w-[460px] items-center gap-2 rounded-[22px] py-2.5 pl-4 pr-2.5">
         <p className="min-w-0 flex-1 text-[13px] leading-snug text-ink-dim">
-          {moviendo ? 'Toca dónde quieres ponerlo.' : hayPiezas ? 'Toca entre dos libros para poner algo, o un adorno para cambiarlo.' : 'Toca entre dos libros para poner algo.'}
+          {moviendo ? 'Toca dónde quieres ponerlo.' : hayPiezas ? 'Toca entre dos libros para poner algo, o un adorno para cambiarlo. Para moverlo, mantenlo pulsado y arrástralo.' : 'Toca entre dos libros para poner algo.'}
         </p>
         {!moviendo && (hayPiezas ? (
           <button

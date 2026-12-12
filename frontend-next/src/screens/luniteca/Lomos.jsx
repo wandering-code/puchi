@@ -653,7 +653,7 @@ export function usarLomosTorcidos() {
 
 export default function Lomos({ entries, onAbrir, fueraId = null, generosDeAutor = null, progreso = null, seccion = null }) {
   const deco = usarDecoracion()
-  const { caja, marca } = usarHuecos(seccion)
+  const { caja, marca } = usarHuecos()
   const [torcidos] = usarLomosTorcidos()
   const estante = usarEstante()
   const piezaDelEvento = usarPiezaDeAdorno('entreLibros')
@@ -730,6 +730,7 @@ export default function Lomos({ entries, onAbrir, fueraId = null, generosDeAutor
   return (
     <div
       {...caja}
+      data-balda={estante === 'mueble' ? seccion : undefined}
       className={`relative flex flex-wrap items-end gap-x-1.5 ${caja ? 'cursor-pointer' : ''}`}
       // La balda, dibujada con un degradado que se repite cada fila. Así no
       // hace falta partir los libros en filas a mano ni saber cuántos caben.
