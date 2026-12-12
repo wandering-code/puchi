@@ -1371,28 +1371,9 @@
     linear-gradient(to bottom, var(--laton-claro), var(--laton) 50%, var(--laton-oscuro));
   box-shadow: inset 0 0 0 1px rgba(80,50,15,.45), inset 0 -1px 1px rgba(0,0,0,.25), 0 1px 2px rgba(0,0,0,.5);
 }
-/* La lupa activa (buscando) sigue siendo de cuero: un disco de la misma funda,
-   debajo de ella. Al buscar, la funda se funde y deja ver el disco, así que
-   se ve encoger la funda hasta la lupa en vez de cambiar de material. */
+/* La lupa activa (buscando) sigue siendo de cuero: la funda encoge hasta ella
+   (FundaDeLupa en Luniteca.jsx), así que el botón no lleva fondo propio. */
 .corona-barra button[data-pieza="seleccion"] { background: none; color: #ecd9b4; }
-.corona-barra button[data-pieza="seleccion"]::before {
-  content: '';
-  position: absolute;
-  top: -4px; bottom: -4px; left: -4px;
-  width: 40px;
-  border-radius: 9999px;
-  z-index: -1;
-  border: 1px solid rgba(15,6,2,.6);
-  background-color: var(--cuero);
-  background-image:
-    url('/texturas/cuero.jpg'),
-    linear-gradient(to bottom, rgba(255,225,190,.12), transparent 50%, rgba(0,0,0,.18));
-  background-size: 128px 128px, 100% 100%;
-  background-blend-mode: overlay, normal;
-  box-shadow: inset 0 1px 0 rgba(255,220,170,.2), inset 0 -2px 3px rgba(0,0,0,.35), 0 2px 4px rgba(0,0,0,.45);
-  outline: 1px dashed var(--cuero-costura);
-  outline-offset: -3px;
-}
 .corona-barra [data-pieza="laton"] {
   background:
     radial-gradient(circle at 36% 26%, rgba(255,252,235,.9) 0 2px, transparent 9px),

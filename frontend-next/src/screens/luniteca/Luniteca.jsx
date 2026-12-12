@@ -779,21 +779,17 @@ export function Herramientas({
         {/* Lupa y filtros comparten píldora, como el selector de vista de la
             derecha: son las dos formas de cambiar QUÉ se ve. La píldora es un
             fondo aparte y no una caja alrededor, para no tocar la búsqueda,
-            que crece desde la lupa por encima de lo demás (ver abajo). Al
-            buscar se apaga, y la lupa se queda sola con su color de activa. */}
+            que crece desde la lupa (ver abajo). Al buscar, ELLA MISMA encoge
+            hasta ser el botón redondo de la lupa, y por donde se retira va
+            apareciendo el campo (FundaDeLupa). */}
         {/* Los fundidos de las fundas y los botones, con transiciones CSS y
             su capa preparada de antes (will-change): Safari los anima por su
             cuenta, sin pasar por JavaScript, y no tiene que crear ni pintar
             la capa (con el cuero del estilo Biblioteca) justo al arrancar. */}
-        <span
-          aria-hidden
-          data-pieza="funda"
-          className="pointer-events-none absolute left-0 top-1/2 h-10 w-[84px] -translate-y-1/2 rounded-full border border-line bg-surface sombra-pastilla"
-          style={{ opacity: visto ? 0 : 1, transition: FUNDIDO, willChange: 'opacity' }}
-        />
+        <FundaDeLupa encogida={visto} />
         <BotonHerramienta
           agrupado
-          className="ml-1"
+          className="z-[2] ml-1"
           activo={buscando}
           {...lupa}
           etiqueta={buscando ? 'Cerrar búsqueda' : 'Buscar'}
@@ -808,8 +804,16 @@ export function Herramientas({
             trompicones. Así no hay nada que construir, solo dos opacidades. */}
         <div className="relative flex min-w-0 flex-1 items-center gap-1">
           <div
-            className="flex items-center gap-1"
-            style={{ pointerEvents: buscando ? 'none' : 'auto', opacity: visto ? 0 : 1, transition: FUNDIDO, willChange: 'opacity' }}
+            // Por encima de la funda (z-[1]), que va por encima del campo. Se
+            // va un poco hacia la lupa, con la funda que se recoge.
+            className="relative z-[2] flex items-center gap-1"
+            style={{
+              pointerEvents: buscando ? 'none' : 'auto',
+              opacity: visto ? 0 : 1,
+              transform: visto ? 'translateX(-16px)' : 'none',
+              transition: `${FUNDIDO}, transform 0.24s ${CURVA_BUSCAR}`,
+              willChange: 'opacity, transform',
+            }}
             inert={buscando}
           >
               {/* Un solo botón para filtrar y ordenar: los dos viven en la
@@ -874,9 +878,12 @@ export function Herramientas({
             <div
               className="relative flex h-full min-w-0 items-center gap-2 px-3"
               style={{
+                // Al cerrar, el texto se apaga antes de que el campo se recoja:
+                // no encoge con él y se quedaba fuera, flotando en la barra.
+                opacity: visto ? 1 : 0,
                 transform: visto ? 'none' : 'translateX(-10px)',
-                transition: `transform 0.24s ${CURVA_BUSCAR}`,
-                willChange: 'transform',
+                transition: `transform 0.24s ${CURVA_BUSCAR}, opacity ${visto ? '0.12s ease 0.05s' : '0.05s ease'}`,
+                willChange: 'transform, opacity',
               }}
             >
               <input
@@ -952,6 +959,33 @@ export function Herramientas({
         </div>
       </div>
     </div>
+  )
+}
+
+// La funda que comparten la lupa y los filtros (84px), y que al buscar encoge
+// hasta un círculo de 40 alrededor de la lupa. Animar el ancho va en el hilo
+// principal y escalar deformaría los extremos redondos (y la costura del
+// cuero), así que son dos copias enteras de la funda, cada una recortada a su
+// lado: la izquierda casi no se mueve, y la derecha se desliza hacia ella y se
+// esconde detrás. El recorte (clip-path) está quieto; solo se mueve transform,
+// así que lo lleva la GPU aunque Safari esté montando el teclado.
+// Los 2px de la izquierda centran el círculo en la lupa.
+function FundaDeLupa({ encogida }) {
+  const mitad = 'absolute inset-0 rounded-full border border-line bg-surface sombra-pastilla'
+  const mover = x => ({
+    transform: encogida ? `translateX(${x}px)` : 'none',
+    transition: `transform 0.24s ${CURVA_BUSCAR}`,
+    willChange: 'transform',
+  })
+  return (
+    <span aria-hidden className="pointer-events-none absolute left-0 top-1/2 z-[1] h-10 w-[84px] -translate-y-1/2">
+      <span className="absolute inset-0" style={{ clipPath: 'inset(-8px -8px -8px 20px)' }}>
+        <span data-pieza="funda" className={mitad} style={mover(-42)} />
+      </span>
+      <span className="absolute inset-0" style={{ clipPath: 'inset(-8px 63px -8px -8px)' }}>
+        <span data-pieza="funda" className={mitad} style={mover(2)} />
+      </span>
+    </span>
   )
 }
 
