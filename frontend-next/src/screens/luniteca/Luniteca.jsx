@@ -18,6 +18,7 @@ import HojaFiltros from './HojaFiltros'
 import AnadirLibro from './AnadirLibro'
 import Lomos, { ALTO_FILA as ALTO_BALDA } from './Lomos'
 import { EstiloContext, usarEstante, usarEstilo } from './estantes'
+import { BotonDecorar, ProveedorDecoracion } from './decoracion/decoracion'
 import { Expositor, Fichero } from './expositor'
 import { precargarColores } from './colorPortada'
 import { precargarProporciones } from './proporcionLomo'
@@ -344,6 +345,7 @@ export default function Luniteca() {
     // PRUEBA: con el estilo «Biblioteca» (estantes.js) la Luniteca se viste
     // entera con sus colores, su letra y su fondo; el resto de la app no.
     <EstiloContext.Provider value={estilo}>
+    <ProveedorDecoracion shelf={shelf} activa={enMueble && vista === 'lomos' && !cargando && !grupos.vacia}>
       <div
         ref={panel.raiz}
         data-estilo={estilo === 'biblioteca' ? 'biblioteca' : undefined}
@@ -377,6 +379,7 @@ export default function Luniteca() {
           query={query} onQuery={setQuery}
           onAbrirHoja={hojaFiltros.abrir}
           onAnadir={hojaAnadir.abrir}
+          extra={<BotonDecorar Boton={BotonHerramienta} />}
           ordenActivo={!!sort.field}
           filtrosActivos={grupos.filtrosActivos}
         />
@@ -457,7 +460,7 @@ export default function Luniteca() {
                       />
                       <Plegable abierta={!anosPlegados.has(year)}>
                         <div className="pt-2" data-hueco-libros>
-                          <Coleccion entries={items} vista={vista} onAbrir={abrirLibro} fueraId={fueraId} generosDeAutor={generosDeAutor} />
+                          <Coleccion seccion={`read:${year}`} entries={items} vista={vista} onAbrir={abrirLibro} fueraId={fueraId} generosDeAutor={generosDeAutor} />
                         </div>
                       </Plegable>
                     </div>
@@ -553,6 +556,7 @@ export default function Luniteca() {
 
         {enVuelo}
       </div>
+    </ProveedorDecoracion>
     </EstiloContext.Provider>
   )
 }
@@ -707,6 +711,8 @@ export function Herramientas({
   // El fondo de la barra cuando cierra un panel de cabecera (Luniteca); sin
   // él, la de siempre, del color de la página y con su raya.
   panel = null,
+  // Otro botón más, detrás del de añadir (decorar, en el estilo Biblioteca).
+  extra = null,
 }) {
   // Que la búsqueda esté abierta es cosa SOLO de esta barra: si vive arriba,
   // abrirla vuelve a renderizar la estantería entera y el toque se comía 49ms
@@ -839,6 +845,7 @@ export function Herramientas({
                   <IconPlus className="h-[18px] w-[18px]" />
                 </BotonHerramienta>
               )}
+              {extra}
           </div>
 
           {/* Crece desde la lupa, que es de donde sale, en vez de encenderse
@@ -1118,7 +1125,7 @@ const SeccionPlegable = memo(function SeccionPlegable({ variante, desde = 'top-1
       <TituloSeccion variante={variante} desde={desde} label={label} cuenta={entries.length} plegada={plegada} onAlternar={onAlternar} estado={estado} />
       <Plegable abierta={!plegada}>
         <div className="pt-3" data-hueco-libros>
-          <Coleccion entries={entries} vista={vista} onAbrir={onAbrir} fueraId={fueraId} generosDeAutor={generosDeAutor} />
+          <Coleccion seccion={estado} entries={entries} vista={vista} onAbrir={onAbrir} fueraId={fueraId} generosDeAutor={generosDeAutor} />
         </div>
       </Plegable>
     </CajaSeccion>
@@ -1137,7 +1144,7 @@ export function LibrosLeyendo({ entries, vista, onAbrir, fueraId = null, generos
   if (comoLaVista) {
     return (
       <div className="mt-3" data-hueco-libros>
-        <Coleccion entries={entries} vista={vista} onAbrir={onAbrir} fueraId={fueraId} generosDeAutor={generosDeAutor} conProgreso />
+        <Coleccion seccion="reading" entries={entries} vista={vista} onAbrir={onAbrir} fueraId={fueraId} generosDeAutor={generosDeAutor} conProgreso />
       </div>
     )
   }
@@ -1150,7 +1157,7 @@ export function LibrosLeyendo({ entries, vista, onAbrir, fueraId = null, generos
   )
 }
 
-export const Coleccion = memo(function Coleccion({ entries, vista, onAbrir, fueraId = null, generosDeAutor = null, conProgreso = false }) {
+export const Coleccion = memo(function Coleccion({ entries, vista, onAbrir, fueraId = null, generosDeAutor = null, conProgreso = false, seccion = null }) {
   // Páginas o porcentaje: la misma preferencia que las tarjetas de «Leyendo».
   // Solo llega a los libros cuando se pinta su progreso; al resto se les pasa
   // null, que no cambia, para que no se repinten por esto.
@@ -1163,7 +1170,7 @@ export const Coleccion = memo(function Coleccion({ entries, vista, onAbrir, fuer
   // Vista de estantería: los libros de canto. Es una vista aparte y aislada —
   // si no acaba de convencer se quita ella sola, sin tocar las otras dos.
   const estante = usarEstante()
-  if (vista === 'lomos') return <Lomos entries={entries} onAbrir={onAbrir} fueraId={fueraId} generosDeAutor={generosDeAutor} progreso={progreso} />
+  if (vista === 'lomos') return <Lomos entries={entries} onAbrir={onAbrir} fueraId={fueraId} generosDeAutor={generosDeAutor} progreso={progreso} seccion={seccion} />
 
   // PRUEBA, estilo «Biblioteca»: la cuadrícula es un expositor con las
   // portadas de frente y la lista, un fichero de biblioteca (expositor.jsx).

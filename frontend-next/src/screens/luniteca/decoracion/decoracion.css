@@ -1,0 +1,102 @@
+/* PRUEBA: la decoración que cada uno coloca en su estantería (decoracion.jsx
+   y piezas.jsx). Los --ev-* son los de las piezas comunes de los eventos
+   (la vela y su luz): aquí, cera de marfil y luz de lámpara. */
+.deco {
+  --ev-cera: #efe3c6; --ev-cera-sombra: #d3c09a; --ev-mecha: #3a2615;
+  --ev-llama: #f3a53b; --ev-llama-centro: #ffe9ad;
+  --ev-halo: rgba(255, 206, 120, .58); --ev-halo-medio: rgba(255, 190, 95, .24);
+}
+:root[data-tema="oscuro"] .deco {
+  --ev-cera: #d8caa8; --ev-cera-sombra: #b09c76;
+  --ev-halo: rgba(255, 196, 100, .5); --ev-halo-medio: rgba(255, 176, 80, .2);
+}
+/* La sombra donde apoya, para que no flote. */
+.deco-pie::before {
+  content: '';
+  position: absolute;
+  left: 4%; right: 4%; bottom: -2px; height: 7px;
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(10, 4, 0, .5), transparent);
+}
+
+/* Lo poco que se mueve solo: el gato respira y la taza humea. */
+@keyframes deco-respira { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.035); } }
+@keyframes deco-vapor { 0%, 100% { opacity: .35; transform: translateY(1px); } 50% { opacity: .9; transform: translateY(-1px); } }
+.deco-respira { transform-box: fill-box; transform-origin: 50% 100%; animation: deco-respira 4.2s ease-in-out infinite; }
+.deco-vapor { animation: deco-vapor 3.4s ease-in-out infinite; }
+
+/* ── Decorando ──────────────────────────────────────────────────────── */
+.deco-marcada::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 1.5px dashed rgba(255, 232, 180, .75);
+  border-radius: 8px;
+}
+.deco-moviendose { opacity: .45; }
+
+/* Dónde va a ir: una raya de latón en el hueco, con su «+». */
+.deco-marca {
+  position: absolute;
+  left: 0; top: 0;
+  width: 0; height: 190px;
+  z-index: 3;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease-out;
+}
+.deco-marca::before {
+  content: '';
+  position: absolute;
+  left: -1.5px; top: 14px; bottom: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--laton-claro);
+  box-shadow: 0 0 0 1px rgba(30, 14, 4, .45);
+}
+.deco-marca i {
+  position: absolute;
+  left: -13px; top: 2px;
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: var(--laton-claro);
+  box-shadow: 0 1px 4px rgba(20, 8, 0, .5);
+  color: #3a2410;
+  font: 600 20px/25px system-ui, sans-serif;
+  text-align: center;
+}
+
+.deco-barra {
+  position: fixed;
+  inset-inline: 0.75rem;
+  bottom: 0;
+  z-index: 50;
+  pointer-events: none;
+  transform: translateY(110%);
+  transition: transform 300ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.deco-barra[data-abierta] { transform: none; }
+.deco-barra[data-abierta] > * { pointer-events: auto; }
+
+/* Un trozo de balda, para ver las piezas donde van a ir. */
+.deco-vitrina {
+  overflow: hidden;
+  border-radius: 14px;
+  padding-bottom: 12px;
+  background:
+    linear-gradient(to top, var(--mueble-canto-oscuro) 0 2px, var(--mueble-canto) 2px 11px, var(--mueble-canto-luz) 11px 12px, transparent 12px),
+    radial-gradient(ellipse 80% 90% at 50% 0%, var(--mueble-luz), transparent),
+    var(--mueble-fondo);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deco-respira, .deco-vapor { animation: none; }
+  .deco-barra { transition: none; }
+}
+
+/* El botón de decorar, sobre la madera de la corona. */
+.corona-barra .deco-boton {
+  background: rgba(20, 8, 2, .28);
+  color: #f0deb8;
+  box-shadow: inset 0 0 0 1px rgba(236, 208, 138, .38);
+}
+.corona-barra .deco-boton[aria-pressed="true"] { background: var(--laton-claro); color: #3a2410; }

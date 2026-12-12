@@ -170,6 +170,13 @@ export const IconImagen = (p) => (
   </svg>
 )
 
+export const IconPlanta = (p) => (
+  <svg {...base} {...p}>
+    <path d="M7.5 15h9l-1 5h-7zM12 15V9" />
+    <path d="M12 10c0-3.5 2-6 6-6 0 4-2.5 6-6 6ZM12 12.5c0-2.8-1.8-4.7-5.5-4.7 0 3.2 2.2 4.7 5.5 4.7Z" />
+  </svg>
+)
+
 export const IconPlus = (p) => (
   <svg {...base} {...p}><path d="M12 5v14M5 12h14" /></svg>
 )

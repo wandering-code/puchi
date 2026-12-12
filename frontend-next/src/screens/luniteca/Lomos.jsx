@@ -2,6 +2,7 @@ import { Fragment, memo, useEffect, useRef, useState } from 'react'
 import { claveDeAutor, totalPages } from './shelf'
 import { usarPreferencia } from '../../platform/preferencias'
 import { estiloMueble, usarEstante } from './estantes'
+import { PiezasDe, usarDecoracion, usarHuecos } from './decoracion/decoracion'
 import Adorno, { usarPiezaDeAdorno } from '../../eventos/Adorno'
 import { progressPct } from './shelf'
 import { colorConocido, colorDePortada } from './colorPortada'
@@ -649,7 +650,9 @@ export function usarLomosTorcidos() {
   return [torcidos !== false, poner]
 }
 
-export default function Lomos({ entries, onAbrir, fueraId = null, generosDeAutor = null, progreso = null }) {
+export default function Lomos({ entries, onAbrir, fueraId = null, generosDeAutor = null, progreso = null, seccion = null }) {
+  const deco = usarDecoracion()
+  const { caja, marca } = usarHuecos(seccion)
   const [torcidos] = usarLomosTorcidos()
   const estante = usarEstante()
   const EntreLibros = usarPiezaDeAdorno('entreLibros')
@@ -721,7 +724,8 @@ export default function Lomos({ entries, onAbrir, fueraId = null, generosDeAutor
 
   return (
     <div
-      className="flex flex-wrap items-end gap-x-1.5"
+      {...caja}
+      className={`relative flex flex-wrap items-end gap-x-1.5 ${caja ? 'cursor-pointer' : ''}`}
       // La balda, dibujada con un degradado que se repite cada fila. Así no
       // hace falta partir los libros en filas a mano ni saber cuántos caben.
       //
@@ -743,6 +747,9 @@ export default function Lomos({ entries, onAbrir, fueraId = null, generosDeAutor
         ].join(', '),
       }}
     >
+      {/* PRUEBA: lo que ha puesto cada uno (decoracion/decoracion.jsx): al
+          principio de la balda y detrás de cada libro. */}
+      <PiezasDe ancla={`ini:${seccion}`} alto={ALTO_FILA} />
       {entries.map((e, i) => (
         <Fragment key={e.id}>
         <Lomo
@@ -767,11 +774,13 @@ export default function Lomos({ entries, onAbrir, fueraId = null, generosDeAutor
             tiene delante, se apuntaba a su lado (una balda vacía con velas y
             calabazas). El final de la estantería es cosa de `balda`, que solo
             sale si cabe junto al último libro. */}
-        {EntreLibros && i < entries.length - 1 && <EntreLibros indice={i} clave={e.id} alto={ALTO_FILA} />}
+        <PiezasDe ancla={e.id} alto={ALTO_FILA} final={i === entries.length - 1} />
+        {EntreLibros && i < entries.length - 1 && !deco?.porAncla.has(e.id) && <EntreLibros indice={i} clave={e.id} alto={ALTO_FILA} />}
         </Fragment>
       ))}
       {/* Lo que el evento de temporada apoya en la balda (src/eventos). */}
       <Adorno sitio="balda" alto={ALTO_FILA} clave={`fin-${entries[0]?.id}`} />
+      {marca}
     </div>
   )
 }
@@ -990,6 +999,7 @@ const Lomo = memo(function Lomo({ entry, onAbrir, volando = false, sinPrisa = fa
     // Cada lomo ocupa una fila de alto fijo y se apoya abajo, para que todos
     // descansen sobre la misma balda aunque midan distinto.
     <div
+      data-lomo={entry.id}
       className="flex items-end"
       style={{
         height: ALTO_FILA,
