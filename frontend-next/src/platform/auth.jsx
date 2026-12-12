@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, useMemo } from 'react'
+import { api } from './api'
 import { olvidarTodo } from './memoria'
 
 // Portado de frontend/src/utils/auth.jsx sin cambios de comportamiento.
@@ -8,6 +9,22 @@ import { olvidarTodo } from './memoria'
 // es que cerrar sesión en una la cierra en la otra — asumido mientras
 // convivan las dos versiones.
 const AuthContext = createContext(null)
+
+// Solo en desarrollo: entrar sin pasar por el login, con la cuenta que diga
+// .env.local (fuera del repo): VITE_AUTOLOGIN=nombre:pin. Sin esa línea no hace
+// nada, y en el build desaparece entero.
+async function entrarSolo() {
+  if (!import.meta.env.DEV || !import.meta.env.VITE_AUTOLOGIN) return null
+  const [nombre, pin] = import.meta.env.VITE_AUTOLOGIN.split(':')
+  try {
+    const cuenta = (await api('/players')).find(p => p.name.toLowerCase() === nombre.toLowerCase())
+    const data = await api('/auth/login', { method: 'POST', body: { player_id: cuenta.id, pin } })
+    return { ...data.player, token: data.token }
+  } catch (e) {
+    console.warn('El login automático ha fallado:', e)
+    return null
+  }
+}
 
 export function AuthProvider({ children }) {
   const [player, setPlayer] = useState(() => {
@@ -38,7 +55,7 @@ export function AuthProvider({ children }) {
   // cookie sigue valiendo aunque el objeto guardado esté viejo) conservando el
   // token, que /auth/me no devuelve.
   useEffect(() => {
-    if (!player) return
+    if (!player) { entrarSolo().then(p => p && login(p)); return }
     // Solo se cierra la sesión si el servidor dice que ya no vale. Sin red
     // (escuchando un audiolibro descargado en el metro, #71) se sigue con la
     // cuenta guardada: antes, abrir la app sin conexión te echaba.
@@ -48,7 +65,11 @@ export function AuthProvider({ children }) {
         throw Object.assign(new Error('sesión'), { fuera: [401, 403, 404].includes(r.status) })
       })
       .then(fresh => login({ ...fresh, token: player.token }))
-      .catch(e => { if (e?.fuera) logout() })
+      .catch(async e => {
+        if (!e?.fuera) return
+        const p = await entrarSolo()
+        if (p) login(p); else logout()
+      })
     // Solo al montar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
