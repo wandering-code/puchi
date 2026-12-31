@@ -105,17 +105,17 @@ export default function Luniteca() {
     cambiarSecciones({ orden: secciones.orden.map(x => cambio[x] || x) })
   }
 
+  // El tuyo no ocupa sitio en tu propia estantería: un botón, arriba.
+  const boton = <Top5 comoBoton idQuien={player.id} top={top} shelf={shelf} tuyo onCambiar={ponerTop} onVerLibro={mia.abrirEncima} tapado={!!mia.abierto} />
   return (
     <div className="pb-6">
       {cantos ? (
         <CabeceraCantos entries={conCabecera ? leyendo : []} onAbrir={abrirLibro} vacia={conCabecera && !cargando && 'No tienes ningún libro empezado.'}>
-          <Techo titulo="Luniteca" cifra={shelf?.length ?? '\u00a0'} dice={<>{shelf?.length === 1 ? 'libro' : 'libros'} en<br />tu estantería</>} />
+          <Techo extra={boton} titulo="Luniteca" cifra={shelf?.length ?? '\u00a0'} dice={shelf?.length === 1 ? 'libro' : 'libros'} />
         </CabeceraCantos>
       ) : conCabecera && !cargando
-        ? <CabeceraLeyendo entries={leyendo} onAbrir={abrirLibro}><Techo sobreColor titulo="Luniteca" /></CabeceraLeyendo>
-        : <Techo titulo="Luniteca" />}
-
-      <Top5 idQuien={player.id} top={top} shelf={shelf} tuyo onCambiar={ponerTop} onVerLibro={mia.abrirEncima} tapado={!!mia.abierto} />
+        ? <CabeceraLeyendo entries={leyendo} onAbrir={abrirLibro}><Techo extra={boton} sobreColor titulo="Luniteca" /></CabeceraLeyendo>
+        : <Techo extra={boton} titulo="Luniteca" />}
 
       <Mandos
         vista={vistaPedida} onVista={cambiarVista}

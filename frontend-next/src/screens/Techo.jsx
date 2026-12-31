@@ -12,8 +12,9 @@ import { Campana } from './kokito/avisos/Avisos'
 export const AbrirPerfil = createContext(() => {})
 
 // `cifra` y `dice`: en «Cantos», un número en grande en vez del nombre.
-// `sobreColor`: puesta encima de una cabecera teñida, con todo en blanco.
-export default function Techo({ titulo, nota = null, sobreColor = false, cifra = null, dice = null }) {
+// `sobreColor`: puesta encima de una cabecera teñida, con todo en blanco. `extra`: un botón más,
+// antes de la campana.
+export default function Techo({ titulo, nota = null, sobreColor = false, cifra = null, dice = null, extra = null }) {
   const { player } = useAuth()
   const abrirPerfil = useContext(AbrirPerfil)
   const { cuantas } = usePendientes()
@@ -29,6 +30,7 @@ export default function Techo({ titulo, nota = null, sobreColor = false, cifra =
             ? <h2 className="techo-cifra" aria-label={titulo}><b>{cifra}</b><span>{dice}</span></h2>
             : <h2 className="techo-titulo truncate font-display text-[1.625rem] font-bold leading-tight tracking-[-0.02em]">{titulo}</h2>}
         </div>
+        {extra}
         {CON_AUDIOLIBROS && <Campana />}
         <button
           onClick={abrirPerfil}

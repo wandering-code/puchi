@@ -399,3 +399,7 @@ export const IconCodigo = (p) => (
 export const IconImportar = (p) => (
   <svg {...base} {...p}><path d="M4 6.5h10M4 11.5h7M4 16.5h6M17 10v8M13.8 15l3.2 3.2 3.2-3.2" /></svg>
 )
+
+export const IconTrofeo = (p) => (
+  <svg {...base} {...p}><path d="M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0zM7.5 5.5H4.2v1.2a3.3 3.3 0 0 0 3.4 3.3M16.5 5.5h3.3v1.2a3.3 3.3 0 0 1-3.4 3.3M12 14v3.2M8.6 20h6.8M9.8 20c0-1.7.9-2.8 2.2-2.8s2.2 1.1 2.2 2.8" /></svg>
+)

@@ -7,7 +7,7 @@ import { colorConocido, colorDePortada } from '../luniteca/colorPortada'
 import { proporcionConocida, proporcionFoto } from '../luniteca/proporcionLomo'
 import { oscurecer } from '../luniteca/estanteria'
 import { useHoja } from '../luniteca/HojaInferior'
-import { IconPencil } from '../../ui/icons'
+import { IconPencil, IconTrofeo } from '../../ui/icons'
 import EditorTop from './EditorTop'
 import Vitrina from './Vitrina'
 import { librosDelTop, medidasReales, usarContraportadas } from './datos'
@@ -21,7 +21,7 @@ const ANCHOS = [23.5, 19.5, 18, 16.5, 15]
 // El top 5 de una persona, entre lo que está leyendo y su estantería: una franja
 // pequeña que, al tocarla, se abre en una vitrina con los libros en 3D. Sin top,
 // los demás no ven nada y su dueño, cómo elegirlo.
-export default function Top5({ idQuien, top, shelf, tuyo = false, onCambiar, onVerLibro, tapado = false }) {
+export default function Top5({ idQuien, top, shelf, tuyo = false, onCambiar, onVerLibro, tapado = false, comoBoton = false }) {
   const cantos = usarCantos()
   const elegidos = useMemo(() => librosDelTop(top, shelf), [top, shelf])
   const fotos = usarContraportadas(idQuien)
@@ -39,9 +39,49 @@ export default function Top5({ idQuien, top, shelf, tuyo = false, onCambiar, onV
     return () => clearTimeout(reloj)
   }, [])
   const editor = useHoja()
+  // Si se cambian los libros con la vitrina abierta, la nueva ya sale abierta.
+  const clave = libros.map(l => `${l.libro}${l.dura ? 'd' : ''}`).join()
+  const vista = useRef(null)
+  useEffect(() => { vista.current = vitrina.abierta ? clave : null })
+  const sinLibros = vitrina.abierta && !!shelf && !elegidos.length
+  useEffect(() => { if (sinLibros) { vitrina.cerrar(); setFuera(false) } }, [sinLibros, vitrina])
   const fila = useRef(null)
-  const sitioDe = useCallback(i => { const e = fila.current?.children[i]; return e?.querySelector('.top5-libro') || e }, [])
+  const sitioDe = useCallback(i => { const e = fila.current?.children[i]; return e?.querySelector('.top5-libro') || e || (fila.current?.matches('[data-uno]') ? fila.current.firstElementChild : null) }, [])
 
+  const abre = {
+    onPointerDown: () => motor.current?.preparar(), onClick: () => vitrina.abrir(),
+    'aria-label': `Abrir la vitrina: ${elegidos.map(x => x.entry.book.title).join(', ')}`,
+  }
+  const abierta = (levantada || fuera) && elegidos.length > 0 && (
+    <Vitrina
+      key={clave} motor={motor} directa={vista.current != null && vista.current !== clave}
+      libros={libros} cantos={cantos} abierta={vitrina.abierta} pausada={tapado || !!editor.abierta} sitioDe={sitioDe}
+      onCerrar={() => vitrina.cerrar()} onFin={() => setFuera(false)} onVerLibro={onVerLibro} onEditar={tuyo ? editor.abrir : null}
+    />
+  )
+  const edicion = tuyo && shelf && <EditorTop abierta={editor.abierta} onCerrar={editor.cerrar} top={top} shelf={shelf} onCambiar={onCambiar} />
+
+  // En tu estantería: el primero en pequeño («Portadas») o la pila («Cantos»). De
+  // ahí salen los libros y ahí vuelven.
+  if (comoBoton) {
+    return (
+      <>
+        <button className="top5-boton" data-pulsa="0.9" data-fuera={fuera || undefined} {...(elegidos.length ? abre : { onClick: editor.abrir, 'aria-label': 'Elegir tu top 5' })} disabled={!shelf}>
+          {elegidos.length > 0
+            ? (
+              <span ref={fila} className="top5-mini" data-uno={!cantos || undefined}>
+                {(cantos ? libros : libros.slice(0, 1)).map((l, i) => (
+                  <i key={l.libro} style={{ '--c': l.color, ...(cantos ? { width: `${100 - i * 9}%` } : { aspectRatio: l.forma, backgroundImage: l.entry.book.cover_url ? `url("${l.entry.book.cover_url}")` : undefined }) }} />
+                ))}
+              </span>
+            )
+            : <IconTrofeo className="h-[22px] w-[22px]" />}
+        </button>
+        {abierta}
+        {edicion}
+      </>
+    )
+  }
   if (!shelf || (!elegidos.length && !tuyo)) return null
   if (!elegidos.length) {
     return (
@@ -50,7 +90,7 @@ export default function Top5({ idQuien, top, shelf, tuyo = false, onCambiar, onV
           <span><b>Tu top 5</b><small>Elige tus favoritos y saldrán aquí, en tu perfil.</small></span>
           <i>Elegir</i>
         </button>
-        <EditorTop abierta={editor.abierta} onCerrar={editor.cerrar} top={top} shelf={shelf} onCambiar={onCambiar} />
+        {edicion}
       </>
     )
   }
@@ -61,8 +101,7 @@ export default function Top5({ idQuien, top, shelf, tuyo = false, onCambiar, onV
         {tuyo && <button onClick={editor.abrir} aria-label="Cambiar tu top 5" data-pulsa="0.9"><IconPencil className="h-[18px] w-[18px]" /></button>}
       </header>
       <button
-        className="top5-abre" onPointerDown={() => motor.current?.preparar()}
-        aria-label={`Abrir la vitrina: ${elegidos.map(x => x.entry.book.title).join(', ')}`} onClick={() => vitrina.abrir()}
+        className="top5-abre" {...abre}
       >
         <span className="top5-fila" ref={fila}>
           {libros.map((l, i) => (cantos
@@ -78,14 +117,8 @@ export default function Top5({ idQuien, top, shelf, tuyo = false, onCambiar, onV
             )))}
         </span>
       </button>
-      {(levantada || fuera) && (
-        <Vitrina
-          key={libros.map(l => `${l.libro}${l.dura ? 'd' : ''}`).join()} motor={motor}
-          libros={libros} cantos={cantos} abierta={vitrina.abierta} pausada={tapado} sitioDe={sitioDe}
-          onCerrar={() => vitrina.cerrar()} onFin={() => setFuera(false)} onVerLibro={onVerLibro}
-        />
-      )}
-      {tuyo && <EditorTop abierta={editor.abierta} onCerrar={editor.cerrar} top={top} shelf={shelf} onCambiar={onCambiar} />}
+      {abierta}
+      {edicion}
     </section>
   )
 }

@@ -4,19 +4,20 @@ import { ponerBarraDeFicha } from '../../platform/tema'
 // la franja, se pasan con el dedo, y el de delante se coge y se le da la vuelta.
 //
 // Sin `preserve-3d`, que en Safari falla: cada cara lleva su matriz con la
-// perspectiva ya resuelta, y qué caras se ven y qué libro va delante se calcula
-// aquí. Dentro de un libro basta con el orden en que están puestas las caras
-// (ver Libro en Vitrina.jsx).
+// perspectiva puesta, y dentro de un libro basta con el orden en que están las
+// caras (ver Libro en Vitrina.jsx).
 //
-// Los sitios de la franja se miden en CADA cuadro mientras se sale o se vuelve:
-// guardándolos al abrir, si la página se movía los libros volvían a donde ya no
-// estaba su sitio y se quedaban flotando.
+// Salir de la franja y volver a ella lo anima el navegador (volar), con todo el
+// camino calculado de antes: hecho cuadro a cuadro desde aquí, Safari lo deja a
+// 60 por segundo y se notaba al lado del resto de la app, que va a 120. Lo que se
+// lleva con el dedo sí es cuadro a cuadro.
 const LEJOS = 1150
-const proyectar = m => `matrix3d(${[[m.m11, m.m12, m.m13], [m.m21, m.m22, m.m23], [0, 0, 0], [m.m41, m.m42, m.m43]]
-  .map(([x, y, z], i) => (i === 2 ? '0,0,1,0' : [x, y, 0, (i === 3 ? 1 : 0) - z / LEJOS].map(n => n.toFixed(7)).join())).join()})`
+const n6 = n => Math.round(n * 1e6) / 1e6
+const proyectar = m => `matrix3d(${[m.m11, m.m12, m.m13, -m.m13 / LEJOS, m.m21, m.m22, m.m23, -m.m23 / LEJOS, m.m31, m.m32, m.m33, -m.m33 / LEJOS, m.m41, m.m42, m.m43, 1 - m.m43 / LEJOS].map(n6).join()})`
 const mez = (a, b, k) => a + (b - a) * k
 // Al ir y al volver, sale deprisa y se posa despacio.
-const ida = t => 1 - (1 - t) ** 3, vuelta = t => t ** 3
+const curva = k => 1 - (1 - k) ** 3
+const CURVA = 'cubic-bezier(.333, 1, .667, 1)', IDA = 900, VUELTA = 720, PASOS = 32
 const entre = (a, x, b) => Math.max(a, Math.min(b, x))
 
 // Lo que ocupa cada libro: el más alto (25 cm) llena el sitio y los demás, a
@@ -44,11 +45,21 @@ function arco(D, b) {
   })
 }
 
+// La misma curva como contorno, vista desde arriba y `dentro` px hacia las hojas.
+function contorno(D, b, dentro) {
+  const R = (D * D / 4 + b * b) / (2 * b), A = Math.asin(D / 2 / R), r = R - dentro
+  return Array.from({ length: TIRAS + 1 }, (_, i) => {
+    const a = -A + 2 * A * i / TIRAS
+    return [Math.min(b, b - (r * Math.cos(a) - (R - b))), D / 2 + r * Math.sin(a)]
+  })
+}
+const recorte = puntos => `polygon(${puntos.map(([x, y]) => `${x.toFixed(2)}px ${y.toFixed(2)}px`).join()})`
+
 export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar, alTerminar }) {
   let libros = leer()
   const N = libros.length
   const $ = s => raiz.querySelector(s)
-  const fondo = $('.vit-fondo'), velo = $('.vit-luz'), num = $('.vit-num'), pie = $('.vit-pie'), pista = $('.vit-pista'), equis = $('.vit-x'), rueda = $('.vit-rueda')
+  const fondo = $('.vit-fondo'), velo = $('.vit-luz'), num = $('.vit-num'), pie = $('.vit-pie'), pieza = $('.vit-pieza'), pista = $('.vit-pista'), equis = $('.vit-x:not(.vit-lapiz)'), rueda = $('.vit-rueda')
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches
   let medidas, piezas, alto, centro
   // La sinopsis, hasta la última palabra que cabe, y acaba en puntos suspensivos.
@@ -93,9 +104,12 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
         lomo: [D, H, d => d.rotateAxisAngle(0, 1, 0, -90).translate(0, 0, W / 2)],
         detras: [W, H, d => d.rotateAxisAngle(0, 1, 0, 180).translate(0, 0, D / 2)],
         cara: [W, H, d => d.translate(0, 0, D / 2)],
-        // El hueco entre las hojas y la curva del lomo, por arriba y por abajo.
-        cofia: [b, D, d => d.translate(-W / 2 - b / 2, -H / 2 + s * .5, 0).rotateAxisAngle(1, 0, 0, 90)],
-        cofia2: [b, D, d => d.translate(-W / 2 - b / 2, H / 2 - s * .5, 0).rotateAxisAngle(1, 0, 0, -90)],
+        // Entre las hojas y la curva del lomo, por arriba y por abajo: las hojas
+        // siguen hasta la cabezada, y al borde, el grueso de la tapa.
+        cofia: [b, D, d => d.translate(-W / 2 - b / 2, 0, 0).rotateAxisAngle(1, 0, 0, 90).translate(0, 0, H / 2 - s)],
+        cofia2: [b, D, d => d.translate(-W / 2 - b / 2, 0, 0).rotateAxisAngle(1, 0, 0, -90).translate(0, 0, H / 2 - s)],
+        borde: [b, D, d => d.translate(-W / 2 - b / 2, 0, 0).rotateAxisAngle(1, 0, 0, 90).translate(0, 0, H / 2)],
+        borde2: [b, D, d => d.translate(-W / 2 - b / 2, 0, 0).rotateAxisAngle(1, 0, 0, -90).translate(0, 0, H / 2)],
         tapa: [D, H, d => d.rotateAxisAngle(0, 1, 0, -90).translate(0, 0, W / 2 + b)],
       }
       // Un pelo más anchas de la cuenta, para que no se vea la junta.
@@ -108,13 +122,17 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
         FORMA[`arriba-${k}`] = [W, q, d => d.translate(0, -H / 2, z).rotateAxisAngle(1, 0, 0, 90)]
         FORMA[`abajo-${k}`] = [W, q, d => d.translate(0, H / 2, z).rotateAxisAngle(1, 0, 0, -90)]
       }
+      if (b) {
+        const fuera = contorno(D, b, 0), tela = contorno(D, b, q), papel = contorno(D, b, q + Math.max(1.6, D * .045))
+        for (const [k, v] of [['--fuera', recorte(fuera)], ['--tela', recorte(tela)], ['--papel', recorte(papel)], ['--ribete', recorte([...fuera, ...tela.reverse()])], ['--q', `${q}px`]]) e.style.setProperty(k, v)
+      }
       e.style.setProperty('--u', `${W / 100}px`)
       e.style.setProperty('--d', `${D}px`)
       const caras = [...e.children].map(f => {
         const [w, a, donde, mas] = FORMA[f.dataset.cara]
         for (const v in mas) f.style.setProperty(v, mas[v])
         Object.assign(f.style, { width: `${w}px`, height: `${a}px`, left: `${-w / 2}px`, top: `${-a / 2}px` })
-        return { f, m: donde(new DOMMatrix()), vista: null, os: null }
+        return { f, m: donde(new DOMMatrix()), vista: null, os: null, tapa: f.dataset.cara === 'tapa', portada: f.dataset.cara === 'cara' }
       })
       const sombra = e.previousElementSibling
       Object.assign(sombra.style, { width: `${W * 1.5}px`, height: `${W * .8}px`, left: `${-W * .75}px`, top: `${-W * .4}px` })
@@ -123,94 +141,184 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
     recortarSinopsis()
   }
 
-  // pos: qué libro está delante; t: 0 en la franja, 1 en la vitrina; g: cogido.
-  let pos = 0, vel = 0, meta = 0, t = 0, haciaT = 0, g = 0, cogido = false, yaw = 0, pitch = 0, vy = 0, vp = 0
-  let antes = 0, escrito = -1, barra = -1, sitios = [], cuadroPedido = 0, parado = true, dedo = null
+  // pos: qué libro está delante; g: cuánto está cogido; resto: lo que le falta a
+  // cada libro para estar en su sitio si se toca la vitrina a medio abrir.
+  let pos = 0, vel = 0, meta = 0, g = 0, cogido = false, yaw = 0, pitch = 0, vy = 0, vp = 0, resto = null, falta = 0
+  let fase = 'cerrada', vuelo = null, base = 0, antes = 0, escrito = -1, barra = -1, pedido = 0, parado = false, dedo = null
   const mod = n => ((n % N) + N) % N
   const anchoRueda = () => Math.max(...medidas.map(m => m.W))
   const paso = () => anchoRueda() * 1.25
+  const EJES = ['x', 'y', 'z', 'rz', 'rx', 'ry', 'sx', 'sy', 'sz']
+  const entreDos = (a, b, k) => { const v = { os: mez(a.os, b.os, k) }; for (const n of EJES) v[n] = mez(a[n], b[n], k); return v }
 
-  function dibujar(ahora) {
-    const cx = innerWidth / 2, cy = centro, radio = anchoRueda() * 1.16 * (1 + g * .55)
+  // Dónde va cada libro en la ruleta y dónde en la franja.
+  function enRuleta(l, i, meneo = 0) {
+    const radio = anchoRueda() * 1.16 * (1 + g * .55)
+    let d = mod(i - pos); if (d > N / 2) d -= N
+    const a = d * 2 * Math.PI / Math.max(N, 3), c = Math.cos(a), s = Math.sin(a), delante = Math.max(0, c) ** 4
+    return {
+      x: s * radio, y: (alto - l.H) / 2 * (1 - g * delante), z: (c - 1) * radio * .95 + g * delante * 120, rz: 0,
+      rx: pitch * g * delante - 3 * delante, ry: -50 * s + delante * (27 + mez(meneo, yaw, g)), sx: 1, sy: 1, sz: 1, os: (1 - c) * .31, delante,
+    }
+  }
+  function enFranja(l, i) {
+    let r = sitioDe(i)?.getBoundingClientRect()
+    if (!r?.width) r = { left: innerWidth / 2 - l.W / 2, top: innerHeight + 40, width: l.W, height: l.H }
+    const O = { x: r.left + r.width / 2 - innerWidth / 2, y: r.top + r.height / 2 - centro, rx: 0, os: 0, enFranja: true }
+    if (!cantos) return Object.assign(O, { z: -l.D / 2, rz: 0, ry: 0, sx: r.width / l.W, sy: r.height / l.H, sz: 1 })
+    Object.assign(O, { z: -l.W / 2 - l.b, rz: -90, ry: 90, sx: 1, sy: r.width / l.H, sz: r.height / l.D })
+    // La tira de la lista, con sus medidas, para que al llegar sea la misma.
+    Object.assign(l.tapa.style, { width: `${r.width}px`, height: `${r.height}px`, margin: `${-r.height / 2}px 0 0 ${-r.width / 2}px`, transform: `rotate(90deg) scale(${1 / O.sy}, ${1 / O.sz})`, color: r.height < 14 ? 'transparent' : '' })
+    return O
+  }
+  const matriz = v => new DOMMatrix().translateSelf(v.x, v.y, v.z).rotateAxisAngleSelf(0, 0, 1, v.rz).rotateAxisAngleSelf(1, 0, 0, v.rx).rotateAxisAngleSelf(0, 1, 0, v.ry).scaleSelf(v.sx, v.sy, v.sz)
+  const seVe = w => -w.m31 * w.m41 - w.m32 * w.m42 + w.m33 * (LEJOS - w.m43) > 0
+  const oscurecer = (x, os) => { if (x.os !== os) x.f.style.setProperty('--os', x.os = os) }
+
+  function poner(l, v, conSombra = true) {
+    const M = matriz(v), os = v.os.toFixed(2)
+    for (const x of l.caras) {
+      const w = M.multiply(x.m), mira = seVe(w)
+      // Las de espaldas, a cero y a mano: `backface-visibility` falla en Safari con
+      // estas matrices. Siguen dibujadas, y al asomar no hay que pintarlas.
+      if (mira !== x.vista) x.f.style.opacity = mira ? '' : 0
+      if (mira || x.vista !== false) x.f.style.transform = proyectar(w)
+      x.vista = mira
+      if (mira && conSombra) oscurecer(x, os)
+    }
+    // En la franja no se pisan: se quedan en el orden que traían de la ruleta.
+    if (v.enFranja) return
+    const z = Math.round((1000 + v.z) / 4)
+    if (z !== l.z) l.e.style.zIndex = l.z = z
+    l.brillo.style.transform = `translateX(${(-v.ry * 1.6).toFixed(1)}%)`
+  }
+
+  // Lo que se cuenta del libro, el número y el color de fondo.
+  function contar() {
     const i0 = Math.round(pos), fr = pos - i0, suelo = Math.floor(pos), k = pos - suelo
-    const e = haciaT || parado ? ida(t) : vuelta(t)
-    if (t < 1 || !sitios.length) sitios = libros.map((_, i) => sitioDe(i)?.getBoundingClientRect())
     fondo.style.background = `color-mix(in srgb, ${fondoDe(mod(suelo + 1))} ${(k * 100).toFixed(1)}%, ${fondoDe(mod(suelo))})`
-    const op = Math.min(1, e * 1.25)
-    for (const s of [fondo, velo, equis, num]) s.style.opacity = op
     if (mod(i0) !== escrito) { escrito = mod(i0); alPasar(escrito) }
     // La barra de la hora, con el color del que está delante y ya parado.
-    if (haciaT && Math.abs(fr) < .02 && escrito !== barra) { barra = escrito; ponerBarraDeFicha(fondoDe(barra)) }
-    pie.style.opacity = Math.max(0, 1 - Math.abs(fr) * 2.6) * Math.max(0, e * 4 - 3) * (1 - g)
+    if ((fase === 'abriendo' || fase === 'abierta') && Math.abs(fr) < .02 && escrito !== barra) { barra = escrito; ponerBarraDeFicha(fondoDe(barra)) }
+    pie.style.opacity = Math.max(0, 1 - Math.abs(fr) * 2.6) * (1 - g)
     pie.style.transform = `translateX(${-fr * 90}px)`
-    pie.style.pointerEvents = g > .5 || t < 1 ? 'none' : ''
+    pie.style.pointerEvents = g > .5 ? 'none' : ''
     num.style.transform = `translateX(${-fr * innerWidth * .9}px)`
     pista.style.opacity = g * .85
+  }
+  function sombrear(l, P) {
+    l.sombra.style.transform = proyectar(new DOMMatrix().translateSelf(P.x, alto / 2 + 22, P.z).rotateAxisAngleSelf(1, 0, 0, 90))
+    l.sombra.style.opacity = 1 - g * P.delante * .6
+  }
+  function dibujar(ahora) {
+    contar()
+    const meneo = Math.sin((ahora - base) / 1500) * 5
     piezas.forEach((l, i) => {
-      let d = mod(i - pos); if (d > N / 2) d -= N
-      const a = d * 2 * Math.PI / Math.max(N, 3), c = Math.cos(a), s = Math.sin(a), delante = Math.max(0, c) ** 4
-      const P = {
-        x: s * radio, y: (alto - l.H) / 2 * (1 - g * delante), z: (c - 1) * radio * .95 + g * delante * 120, rz: 0,
-        rx: pitch * g * delante - 3 * delante, ry: -50 * s + delante * (mez(27 + Math.sin(ahora / 1500) * 5, 27 + yaw, g)), sx: 1, sy: 1, sz: 1,
-      }
-      const r = sitios[i]?.width ? sitios[i] : { left: cx - l.W / 2, top: innerHeight + 40, width: l.W, height: l.H }
-      const O = { x: r.left + r.width / 2 - cx, y: r.top + r.height / 2 - cy, rx: 0 }
-      if (cantos) Object.assign(O, { z: -l.W / 2 - l.b, rz: -90, ry: 90, sx: 1, sy: r.width / l.H, sz: r.height / l.D })
-      else Object.assign(O, { z: -l.D / 2, rz: 0, ry: 0, sx: r.width / l.W, sy: r.height / l.H, sz: 1 })
-      const v = {}; for (const n in P) v[n] = mez(O[n], P[n], e)
-      v.z += Math.sin(e * Math.PI) * 60
-      const M = new DOMMatrix().translateSelf(v.x, v.y, v.z).rotateAxisAngleSelf(0, 0, 1, v.rz).rotateAxisAngleSelf(1, 0, 0, v.rx).rotateAxisAngleSelf(0, 1, 0, v.ry).scaleSelf(v.sx, v.sy, v.sz)
-      const os = (e * (1 - (c + 1) / 2) * .62).toFixed(2)
-      for (const x of l.caras) {
-        if (x.f === l.tapa?.parentElement && e > .25) { if (x.vista) { x.vista = false; x.f.style.opacity = 0 } continue }
-        const w = M.multiply(x.m), mira = -w.m31 * w.m41 - w.m32 * w.m42 + w.m33 * (LEJOS - w.m43) > 0
-        // Con opacidad y no con visibility: así la cara sigue dibujada y al
-        // asomar no hay que pintarla en mitad del movimiento.
-        if (mira !== x.vista) { x.vista = mira; x.f.style.opacity = mira ? '' : 0 }
-        if (!mira) continue
-        x.f.style.transform = proyectar(w)
-        if (x.os !== os) x.f.style.setProperty('--os', x.os = os)
-      }
-      const z = Math.round((1000 + v.z) / 4)
-      if (z !== l.z) l.e.style.zIndex = l.z = z
-      if (l.brillo) { l.brillo.style.transform = `translateX(${(-v.ry * 1.6).toFixed(1)}%)`; l.brillo.style.opacity = e }
-      // Con las medidas de la franja de la lista, para que al llegar sea la misma.
-      if (l.tapa) {
-        l.tapa.style.opacity = Math.max(0, 1 - e * 5)
-        if (e < .2) Object.assign(l.tapa.style, { width: `${r.width}px`, height: `${r.height}px`, margin: `${-r.height / 2}px 0 0 ${-r.width / 2}px`, transform: `rotate(90deg) scale(${1 / O.sy}, ${1 / O.sz})` })
-      }
-      l.sombra.style.transform = proyectar(new DOMMatrix().translateSelf(P.x, alto / 2 + 22, P.z).rotateAxisAngleSelf(1, 0, 0, 90))
-      l.sombra.style.opacity = e * e * (1 - g * delante * .6)
+      const P = enRuleta(l, i, meneo)
+      sombrear(l, P)
+      if (falta) { const v = { os: P.os }; for (const n of EJES) v[n] = P[n] + resto[i][n] * falta; poner(l, v) } else poner(l, P)
     })
   }
 
   function cuadro(ahora) {
     const dt = Math.min(.034, (ahora - antes) / 1000); antes = ahora
-    t += Math.sign(haciaT - t) * Math.min(Math.abs(haciaT - t), quieto ? 1 : dt / (haciaT ? .9 : .7))
     if (!dedo) {
       if (meta != null) { vel += ((meta - pos) * 90 - vel * 17) * dt; pos += vel * dt }
       if (cogido) { yaw += vy * dt; pitch += vp * dt; vy *= Math.exp(-2.2 * dt); vp *= Math.exp(-5 * dt); pitch *= Math.exp(-1.5 * dt) }
       else if (g > 0) yaw *= Math.exp(-6 * dt)
     }
     g += ((cogido ? 1 : 0) - g) * (1 - Math.exp(-8 * dt)); if (!cogido && g < .002) g = 0
+    falta *= Math.exp(-7 * dt); if (falta < .002) falta = 0
     dibujar(ahora)
-    if (!haciaT && t <= 0) { parado = true; esconder(); return alTerminar() }
-    if (!parado) cuadroPedido = requestAnimationFrame(cuadro)
+    pedido = requestAnimationFrame(cuadro)
   }
+  const seguir = () => { cancelAnimationFrame(pedido); antes = performance.now(); pedido = requestAnimationFrame(cuadro) }
+
+  // ── El vuelo ──
+  // Todo el camino de un sitio a otro, en pasos, para cada cara que llegue a verse.
+  const camino = (de, a) => piezas.map((l, i) => {
+    const pasos = Array.from({ length: PASOS + 1 }, (_, j) => {
+      const e = curva(j / PASOS), v = entreDos(de[i], a[i], e)
+      v.z += Math.sin(e * Math.PI) * 60
+      return matriz(v)
+    })
+    return l.caras.map(x => {
+      const ve = [], cuadros = pasos.map(M => { const w = M.multiply(x.m); ve.push(seVe(w)); return proyectar(w) })
+      return ve.includes(true) ? { cuadros, ve } : null
+    })
+  })
+  const enVuelo = i => {
+    const e = curva(entre(0, (vuelo.reloj.currentTime || 0) / vuelo.dura, 1)), v = entreDos(vuelo.de[i], vuelo.a[i], e)
+    v.z += Math.sin(e * Math.PI) * 60
+    return v
+  }
+  const parar = () => { for (const x of vuelo.anims) x.cancel(); vuelo = null }
+  function volar(de, a, abrir, hecho, alLlegar) {
+    const dura = quieto ? 1 : abrir ? IDA : VUELTA, anims = [], tiempo = { duration: dura, easing: 'linear' }
+    // Cada cosa se queda ya con su valor final puesto; la animación lo tapa.
+    const fundir = (el, cuadros, mas) => { const x = el.animate(cuadros.map(([opacity, offset]) => ({ opacity, offset })), { duration: dura, easing: CURVA, ...mas }); anims.push(x); return x }
+    const ahora = el => +getComputedStyle(el).opacity
+    const fin = abrir ? 1 : 0
+    // Primero lo que se lee y luego lo que se escribe.
+    const tenia = [fondo, velo, equis, num, ...raiz.querySelectorAll('.vit-lapiz'), ...piezas.flatMap(l => [l.sombra.firstElementChild, l.brillo])].map(el => [el, ahora(el)])
+    const pieTenia = ahora(pieza), tapas = cantos ? piezas.map(l => ahora(l.tapa)) : []
+    piezas.forEach((l, i) => {
+      l.caras.forEach((x, k) => {
+        const c = hecho[i][k]
+        if (c) {
+          anims.push(x.f.animate(c.cuadros.map(transform => ({ transform })), tiempo))
+          // Asoma o se esconde a mitad de camino, de golpe: está de canto.
+          if (c.ve.includes(false)) anims.push(x.f.animate(c.ve.map(v => ({ opacity: v ? 1 : 0, easing: 'step-end' })), tiempo))
+        }
+        if (x.portada) {
+          const tenia = x.os || 0
+          oscurecer(x, a[i].os.toFixed(2))
+          anims.push(x.f.animate([{ opacity: tenia }, { opacity: x.os }], { duration: dura, easing: CURVA, pseudoElement: '::after' }))
+        }
+      })
+      poner(l, a[i], abrir)
+      // Al botón van todos al mismo sitio, y el que se queda es el primero.
+      if (!abrir && i && sitioDe(i) === sitioDe(0)) { fundir(l.e, [[1, 0], [1, .45], [0, .9], [0, 1]]).effect.updateTiming({ fill: 'forwards' }) }
+      if (cantos) { l.tapa.style.opacity = 1 - fin; fundir(l.tapa, abrir ? [[tapas[i], 0], [0, .4], [0, 1]] : [[tapas[i], 0], [tapas[i], .6], [1, 1]]) }
+    })
+    let reloj
+    for (const [el, o] of tenia) { el.style.opacity = fin; reloj ||= fundir(el, [[o, 0], [fin, 1]]); if (el !== fondo) fundir(el, [[o, 0], [fin, 1]]) }
+    pieza.style.opacity = fin
+    fundir(pieza, abrir ? [[pieTenia, 0], [pieTenia, .7], [1, 1]] : [[pieTenia, 0], [0, .5], [0, 1]])
+    vuelo = { de, a, dura, reloj, anims }
+    reloj.onfinish = () => { vuelo = null; alLlegar(); if (!abrir) for (const x of anims) x.cancel() }
+  }
+  const alAbrirse = () => { fase = 'abierta'; base = performance.now(); if (!parado) seguir() }
+  // Se toca a medio abrir: sigue desde donde va, y se va colocando sola.
+  function interrumpir() {
+    if (fase !== 'abriendo' || !vuelo) return
+    resto = piezas.map((l, i) => { const v = enVuelo(i), P = enRuleta(l, i), r = {}; for (const n of EJES) r[n] = v[n] - P[n]; return r })
+    falta = 1
+    for (const x of vuelo.anims) if (x.effect.getKeyframes()[0].transform || x.effect.target.dataset.cara) x.cancel()
+    vuelo.reloj.onfinish = null
+    vuelo = null
+    alAbrirse()
+    dibujar(base)
+  }
+
   const esconder = () => { delete raiz.dataset.ve; delete document.documentElement.dataset.vitrina }
-  // Puesta en t = 0, encima de la franja, y ya dibujada.
-  let preparada = 0
+  // Puesta encima de la franja, ya dibujada y con el camino calculado.
+  let preparada = 0, salida = null
   const colocar = () => {
     montar()
-    pos = vel = meta = yaw = pitch = g = t = 0; cogido = false; escrito = barra = -1; sitios = []
-    dibujar(performance.now())
+    pos = vel = meta = yaw = pitch = g = falta = 0; cogido = false; escrito = barra = -1
+    contar()
+    const de = piezas.map(enFranja), a = piezas.map((l, i) => enRuleta(l, i))
+    piezas.forEach((l, i) => { l.caras.forEach(x => { x.vista = null }); poner(l, de[i]); sombrear(l, a[i]); if (l.tapa) l.tapa.style.opacity = 1 })
+    for (const el of [fondo, velo, equis, num, pieza, ...raiz.querySelectorAll('.vit-lapiz'), ...piezas.flatMap(l => [l.sombra.firstElementChild, l.brillo])]) el.style.opacity = 0
+    salida = { de, a, hecho: camino(de, a) }
   }
-  const seguir = () => { cancelAnimationFrame(cuadroPedido); antes = performance.now(); cuadroPedido = requestAnimationFrame(cuadro) }
-  const ir = n => { if (!cogido && N > 1) meta = Math.round(meta ?? pos) + n }
+  const ir = n => { interrumpir(); if (!cogido && N > 1) meta = Math.round(meta ?? pos) + n }
   const soltar = () => { cogido = false; yaw = ((yaw + 180) % 360 + 360) % 360 - 180 }
 
   const alPosar = ev => {
-    if (ev.target.closest('button') || !haciaT || parado) return
+    if (ev.target.closest('button') || (fase !== 'abierta' && fase !== 'abriendo') || parado) return
+    interrumpir()
     raiz.setPointerCapture(ev.pointerId)
     const n = performance.now()
     dedo = { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, n, t0: n, v: 0, w: 0 }
@@ -233,8 +341,17 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
       else if (y0 < centro + alto / 2 + 20) ir(x0 > innerWidth / 2 ? 1 : -1)
     } else if (cogido) { vy = v * .55; vp = -w * .2 } else if (N > 1) { vel = -v / paso(); meta = Math.round(pos + entre(-1.6, vel * .22, 1.6)) }
   }
-  const alPulsar = ev => { if (parado || !haciaT) return; if (ev.key === 'ArrowRight') ir(1); else if (ev.key === 'ArrowLeft') ir(-1) }
-  const alCambiarTamano = () => { if (!haciaT && parado) return; montar(); if (parado) dibujar(performance.now()) }
+  const alPulsar = ev => { if (parado || (fase !== 'abierta' && fase !== 'abriendo')) return; if (ev.key === 'ArrowRight') ir(1); else if (ev.key === 'ArrowLeft') ir(-1) }
+  const llegar = () => { fase = 'cerrada'; esconder(); alTerminar() }
+  const alCambiarTamano = () => {
+    if (fase === 'cerrada') return
+    if (vuelo) { vuelo.reloj.onfinish = null; parar() }
+    if (fase === 'cerrando') return llegar()
+    if (fase === 'abriendo') alAbrirse()
+    falta = 0
+    montar()
+    dibujar(performance.now())
+  }
   raiz.addEventListener('pointerdown', alPosar)
   raiz.addEventListener('pointermove', alMover)
   raiz.addEventListener('pointerup', alSoltar)
@@ -246,46 +363,73 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
     // Al posar el dedo: se dibuja sin que se vea, y para cuando se levanta las
     // caras ya están pintadas. Si no se llega a abrir, se quita.
     preparar() {
-      if (haciaT || !parado) return
+      if (fase !== 'cerrada') return
       raiz.dataset.ve = 'casi'
       colocar()
       clearTimeout(preparada)
-      preparada = setTimeout(() => { if (!haciaT) esconder() }, 900)
+      preparada = setTimeout(() => { if (fase === 'cerrada') esconder() }, 900)
     },
-    // El primer cuadro sale en el sitio exacto de la franja, que se esconde en
-    // este mismo momento. Si no dio tiempo a
-    // prepararla, no arranca hasta el tercero: el tirón de pintarlo
-    // todo por primera vez no cae en mitad del vuelo.
-    abrir() {
+    // Sale del sitio exacto de la franja, que se esconde en este mismo momento.
+    // `directa`: sin vuelo, porque ya estaba abierta y han cambiado los libros.
+    abrir(directa = false) {
+      if (fase === 'abierta' || fase === 'abriendo') return
       clearTimeout(preparada)
       // La barra de abajo se queda detrás aunque se abra una ficha encima.
       document.documentElement.dataset.vitrina = ''
       // Vuelta a abrir cuando aún se estaba cerrando: sigue desde donde va.
-      if (!parado) { t = 1 - Math.cbrt(1 - vuelta(t)); haciaT = 1; barra = -1; return }
-      const lista = raiz.dataset.ve === 'casi'
-      if (!lista) colocar()
+      if (fase === 'cerrando') {
+        const de = piezas.map((_, i) => enVuelo(i)), a = piezas.map((l, i) => enRuleta(l, i)), viejo = vuelo
+        fase = 'abriendo'; barra = -1
+        viejo.reloj.onfinish = null
+        const hecho = camino(de, a)
+        volar(de, a, true, hecho, alAbrirse)
+        for (const x of viejo.anims) x.cancel()
+        contar()
+        return
+      }
+      if (raiz.dataset.ve !== 'casi') colocar()
       raiz.dataset.ve = 'si'
-      haciaT = 1; parado = false
-      cancelAnimationFrame(cuadroPedido)
-      cuadroPedido = requestAnimationFrame(lista ? seguir : () => { cuadroPedido = requestAnimationFrame(seguir) })
+      fase = 'abriendo'
+      volar(salida.de, salida.a, true, salida.hecho, alAbrirse)
+      contar()
+      if (directa) vuelo.reloj.finish()
+      if (directa) for (const x of raiz.getAnimations({ subtree: true })) x.finish()
     },
     cerrar() {
-      if (!haciaT) return
-      dedo = null; soltar()
-      // El mismo punto del camino, contado en la otra curva.
-      t = Math.cbrt(ida(t)); haciaT = 0
-      pos = mod(pos + .5) - .5; meta = Math.round(pos)
+      if (fase !== 'abierta' && fase !== 'abriendo') return
+      dedo = null
+      cancelAnimationFrame(pedido)
+      const viejo = vuelo
+      if (cogido) soltar()
+      const meneo = Math.sin((performance.now() - base) / 1500) * 5
+      const de = piezas.map((l, i) => {
+        if (viejo) return enVuelo(i)
+        const P = enRuleta(l, i, meneo)
+        if (falta) for (const n of EJES) P[n] += resto[i][n] * falta
+        return P
+      })
+      const a = piezas.map(enFranja)
+      fase = 'cerrando'
+      if (viejo) viejo.reloj.onfinish = null
+      volar(de, a, false, camino(de, a), llegar)
+      if (viejo) for (const x of viejo.anims) x.cancel()
+      pos = Math.round(mod(pos + .5) - .5); meta = pos; vel = g = yaw = pitch = falta = 0
       ponerBarraDeFicha(null)
-      parado = false; seguir()
     },
-    // Con la ficha de un libro encima no se dibuja nada.
+    // Con algo encima (la ficha de un libro, el editor) no se dibuja nada.
     parar(si) {
-      if (si === parado || !haciaT) return
+      if (si === parado) return
       parado = si
-      if (!si) { barra = -1; seguir() }
+      if (fase !== 'abierta') return
+      if (si) { cancelAnimationFrame(pedido); antes = performance.now(); return }
+      base += performance.now() - antes
+      barra = -1
+      seguir()
     },
     quitar() {
-      cancelAnimationFrame(cuadroPedido); clearTimeout(preparada); parado = true; haciaT = 0
+      cancelAnimationFrame(pedido); clearTimeout(preparada)
+      if (vuelo) { vuelo.reloj.onfinish = null; parar() }
+      fase = 'cerrada'
       esconder()
       raiz.removeEventListener('pointerdown', alPosar); raiz.removeEventListener('pointermove', alMover)
       raiz.removeEventListener('pointerup', alSoltar); raiz.removeEventListener('pointercancel', alSoltar)

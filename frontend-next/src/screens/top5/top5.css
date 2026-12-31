@@ -31,6 +31,10 @@
 
 @media (width < 900px) { :root[data-vitrina][data-ficha] .barra { z-index: 40; } }
 @media (600px <= width < 900px) { :root:not([data-diseno="cantos"]) .top5-fila { justify-content: space-between; } .top5-hueco { width: calc(var(--w) * .72%); } }
+/* El tuyo, en tu estantería: un botón junto a la campana. */
+.top5-boton { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--color-surface); color: var(--color-ink); } .sobre-color .top5-boton { background: rgb(255 255 255 / .16); color: #fff; }
+.top5-mini { display: grid; place-items: center; } .top5-mini > i { display: block; height: 28px; border-radius: 1px; background: var(--c) center/100% 100%; }
+.top5-boton[data-fuera] .top5-mini { visibility: hidden; }
 .vitrina { position: fixed; inset: 0; z-index: 45; overflow: hidden; color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; visibility: hidden; }
 .vitrina[data-ve] { visibility: visible; }
 .vitrina[data-ve="casi"] { opacity: .01; pointer-events: none; }
@@ -40,7 +44,7 @@
 .vit-num { display: none; }
 .vit-rueda { position: absolute; left: 50%; }
 .vit-libro { position: absolute; width: 0; height: 0; }
-.vit-libro > * { position: absolute; overflow: hidden; transform-origin: 50% 50%; }
+.vit-libro > * { pointer-events: none; position: absolute; overflow: hidden; transform-origin: 50% 50%; }
 /* Los de detrás, más en sombra. */
 .vit-libro > *::after { content: ''; position: absolute; inset: 0; background: #000; opacity: var(--os, 0); }
 /* Sin esto se repintaba la portada entera en cada cuadro. */
@@ -58,7 +62,11 @@
    izquierda, y la hendidura de las tapas en los dos bordes. */
 .vit-tira > .vit-lomo { inset: 0 auto 0 var(--trozo); width: var(--entera); }
 .vit-tira > .vit-lomo > i { background: linear-gradient(90deg, rgb(0 0 0 / .62), rgb(0 0 0 / .3) 9%, transparent 26%, rgb(255 255 255 / .22) 40%, transparent 56%, rgb(0 0 0 / .26) 82%, rgb(0 0 0 / .6)); }
-.vit-cofia { border-radius: 100% 0 0 100% / 50% 0 0 50%; background: linear-gradient(90deg, color-mix(in srgb, var(--c), #000 25%) 26%, #cfc3ac 27%); }
+.vit-cofia { background: color-mix(in srgb, var(--c), #000 45%); clip-path: var(--fuera); }
+/* La cabezada, a rayas de tela, y las mismas hojas que por arriba. */
+.vit-cofia > i { position: absolute; inset: 0; clip-path: var(--tela); background: repeating-linear-gradient(0deg, #f4ead6 0 1.5px, color-mix(in srgb, var(--c), #7a1f1f 55%) 1.5px 3px); }
+.vit-cofia > div { position: absolute; inset: 0; clip-path: var(--papel); background: #dacfb9; } .vit-cofia span { position: absolute; inset: var(--q) 0; } .vit-cofia > div::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / .3), transparent 75%); }
+.vit-borde { background: color-mix(in srgb, var(--c), #fff 10%); clip-path: var(--ribete); }
 .vit-rotulo { position: absolute; left: 50%; top: 50%; display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 6); width: calc(var(--u) * 134); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--u) * -67); transform: rotate(90deg); white-space: nowrap; }
 .vit-rotulo b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 700 min(calc(var(--d) * .56), calc(var(--u) * 11))/1.2 var(--font-display); letter-spacing: -.01em; } .vit-rotulo b[data-largo] { font-size: min(calc(var(--d) * .5), calc(var(--u) * 7.4)); }
 .vit-rotulo small { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; font: 500 min(calc(var(--d) * .38), calc(var(--u) * 5.4))/1.2 var(--font-sans); opacity: .85; }
@@ -80,7 +88,7 @@
 .vit-base > div { min-width: 0; font: 450 calc(var(--u) * 4)/1.4 var(--font-sans); color: rgb(255 255 255 / .82); } .vit-base span, .vit-base strong { display: block; } .vit-base strong { margin-bottom: calc(var(--u) * 1); font-weight: 700; font-size: calc(var(--u) * 5); line-height: 1.15; color: #fff; }
 .vit-base figure { flex: none; width: calc(var(--u) * 34); padding: calc(var(--u) * 2) calc(var(--u) * 2.4) calc(var(--u) * 1.2); background: #fff; color: #111; }
 .vit-base svg { display: block; width: 100%; height: calc(var(--u) * 13); fill: #111; } .vit-base figcaption { margin-top: calc(var(--u) * .8); text-align: center; font: 500 calc(var(--u) * 3.5)/1 var(--font-sans); letter-spacing: .02em; }
-.vit-sombra { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / .6), transparent); }
+.vit-sombra { position: absolute; } .vit-sombra > i { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / .6), transparent); }
 .vit-pie { position: absolute; left: 26px; right: 26px; max-width: 520px; margin: auto; text-align: center; }
 .vit-puesto { font-size: 17px; font-weight: 700; line-height: 1; opacity: .85; }
 .vit-pie h2 { margin-top: 8px; font: 700 30px/1.03 var(--font-display); letter-spacing: -.02em; text-wrap: balance; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } .vit-pie h2[data-largo] { font-size: 25px; }
@@ -88,9 +96,12 @@
 .vit-frase { margin-top: 10px; font-size: 17px; line-height: 1.35; text-wrap: balance; }
 .vit-pie button { margin-top: 16px; padding: 13px 24px; border-radius: 24px; background: rgb(255 255 255 / .18); font-weight: 650; }
 .vit-x { position: absolute; z-index: 3; top: calc(env(safe-area-inset-top, 0px) + 14px); right: 16px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgb(0 0 0 / .3); }
+.vit-lapiz { right: auto; left: 16px; }
 .vit-pista { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); text-align: center; font-size: 15px; opacity: 0; }
 
 :root[data-diseno="cantos"] {
+  .top5-boton { border-radius: 3px; }
+  .top5-mini { width: 26px; justify-items: start; gap: 1px; } .top5-mini > i { height: 4px; border-radius: 0; background: var(--c); }
   .top5 { margin: 46px -20px 0; padding: 0; border-radius: 0; background: none; }
   .top5 > header { margin-inline: 20px; padding-top: 16px; border-top: 3px solid var(--raya); }
   .top5 h3, .top5-vacio b { font-size: 46px; font-weight: 850; line-height: 1; }
