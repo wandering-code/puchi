@@ -194,7 +194,7 @@ function abrirFicha(b, origen) {
       <div class="segmentos llega" role="group" aria-label="Estado"><i></i>${ESTADOS.map(([v, t]) => `<button data-estado="${v}" aria-pressed="${b.s === v}">${t}</button>`).join('')}</div>
       <div class="progreso llega" data-propio><div class="lectura">${avance()}<div><strong><span class="pag">${b.cp}</span><small> de ${b.n}</small></strong><small class="por">${pct(b)} %</small></div></div>
         <div class="regla" role="slider" tabindex="0" aria-label="Página" aria-valuemin="0" aria-valuemax="${b.n}" aria-valuenow="${b.cp}"><i></i><b></b></div></div>
-      <div class="nota-libro llega"><div class="estrellas" data-propio role="slider" tabindex="0" aria-label="Tu nota" aria-valuemin="0" aria-valuemax="5"><svg viewBox="0 0 120 24"><g>${[0, 1, 2, 3, 4].map((n) => `<path transform="translate(${n * 24})" d="${estrella}"/>`).join('')}</g><g class="llenas">${[0, 1, 2, 3, 4].map((n) => `<path transform="translate(${n * 24})" d="${estrella}"/>`).join('')}</g></svg></div><strong></strong></div>
+      <div class="nota-libro llega"><div class="estrellas" data-propio role="slider" tabindex="0" aria-label="Tu nota" aria-valuemin="0" aria-valuemax="5"><svg viewBox="0 0 120 24"><g>${[0, 1, 2, 3, 4].map((n) => `<path transform="translate(${n * 24})" d="${estrella}"/>`).join('')}</g><svg class="llenas" x="0" y="0" width="0" height="24">${[0, 1, 2, 3, 4].map((n) => `<path transform="translate(${n * 24})" d="${estrella}"/>`).join('')}</svg></svg></div><strong></strong></div>
       <p class="sinopsis llega">${esc(b.x) || 'Este libro todavía no tiene sinopsis.'}${b.x?.length >= 420 ? '…' : ''}</p>
       <label class="campo nota-campo llega"><span>Tus notas, que solo ves tú</span><textarea rows="3" placeholder="Escribe lo que quieras recordar"></textarea></label><div class="hueco"></div></div></div>`, {
     clase: 'entera suelta', vuelo: vueloDe(origen),
@@ -205,7 +205,7 @@ function abrirFicha(b, origen) {
         const i = ESTADOS.findIndex(([v]) => v === b.s)
         seg.style.setProperty('--i', Math.max(0, i)); seg.classList.toggle('ninguno', i < 0)
         $$('[data-estado]', h).forEach((e) => e.setAttribute('aria-pressed', e.dataset.estado === b.s))
-        est.style.setProperty('--v', b.r / 5); est.setAttribute('aria-valuenow', b.r); $('.nota-libro strong', h).textContent = b.r ? String(b.r).replace('.', ',') : 'Sin nota'
+        $('.llenas', est).setAttribute('width', b.r * 24); est.setAttribute('aria-valuenow', b.r); $('.nota-libro strong', h).textContent = b.r ? String(b.r).replace('.', ',') : 'Sin nota'
         prog.classList.toggle('fuera', b.s !== 'reading')
         $('.pag', h).textContent = b.cp; $('.por', h).textContent = `${pct(b)} %`
         regla.style.setProperty('--p', b.cp / b.n); regla.setAttribute('aria-valuenow', b.cp)

@@ -131,12 +131,12 @@ h2 small { font: 500 15px var(--cu); letter-spacing: 0; color: var(--sv); }
 .nota-libro { display: flex; align-items: center; gap: 16px; margin-top: 8px; }
 .nota-libro strong { font: var(--pt) 22px/1 var(--tit); white-space: nowrap; }
 .estrellas { flex: none; width: 210px; padding: 8px 0; margin-left: -4px; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.estrellas svg { display: block; width: 100%; transform-origin: 0 50%; transition: transform .35s var(--sale); }
-.estrellas.coge svg { transform: scale(1.14); }
+.estrellas > svg { display: block; width: 100%; transform-origin: 0 50%; transition: transform .35s var(--sale); }
+.estrellas.coge > svg { transform: scale(1.14); }
 .estrellas.coge + strong { transform: translateX(26px); }
 .nota-libro strong { transition: transform .35s var(--sale); }
 .estrellas path { fill: light-dark(#e3dcde, #3a3336); }
-.estrellas .llenas { clip-path: inset(0 calc((1 - var(--v, 0)) * 100%) 0 0); clip-path: polygon(0 0, calc(var(--v, 0) * 120px) 0, calc(var(--v, 0) * 120px) 24px, 0 24px); }
+.estrellas .llenas { overflow: hidden; }
 .estrellas .llenas path { fill: var(--ac); }
 .sinopsis { margin-top: 20px; line-height: 1.6; max-width: 62ch; }
 .nota-campo { display: block; height: auto; margin-top: 24px; padding: 14px 17px; }
