@@ -12,6 +12,12 @@ import { ponerFicha } from '../../ui/barra'
 const MUELLE = 'cubic-bezier(.22,1,.3,1)'
 
 const marco = (a, b) => `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width}, ${a.height / b.height})`
+// Lo que cae después de soltarlo sigue a la velocidad que llevaba el dedo (px/ms)
+// en vez de arrancar otra vez desde parado.
+export function caida(distancia, v) {
+  const duration = Math.max(220, Math.min(380, distancia / Math.max(v, 0.1)))
+  return { duration, easing: `cubic-bezier(.3, ${Math.min(0.8, 0.3 * v * duration / Math.max(1, distancia)).toFixed(3)}, .7, .85)` }
+}
 const seVe = r => r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth
 
 // Lo de la lista se esconde con opacity y, al volver, se recoloca en su mismo
@@ -202,7 +208,8 @@ export function crearVuelo(buscar, piezas) {
     return true
   }
 
-  function volver(fin, arrastrada) {
+  // `arrastrada`: se ha tirado de ella; `v`, a qué velocidad iba al soltarla.
+  function volver(fin, arrastrada, v = 0) {
     // Cerrada a media apertura: marcha atrás.
     if (abriendo && !arrastrada && escondido?.isConnected) {
       barra('deshace')
@@ -243,13 +250,17 @@ export function crearVuelo(buscar, piezas) {
     destino.style.opacity = 0
     esconder(origen); escondido = origen
     barra('vuelve')
-    if (innerWidth >= 900) mover(hoja, [{ transform: 'none' }, { transform: `translateY(${innerHeight - hoja.getBoundingClientRect().top}px)` }], { duration: 380, easing: 'cubic-bezier(.45, 0, .7, .5)' })
+    if (innerWidth >= 900) {
+      // Desde donde la haya dejado el dedo.
+      const y = new DOMMatrixReadOnly(getComputedStyle(hoja).transform).m42, falta = Math.max(0, innerHeight - hoja.getBoundingClientRect().top)
+      mover(hoja, [{ transform: `translateY(${y}px)` }, { transform: `translateY(${y + falta}px)` }], arrastrada ? caida(falta, v) : { duration: 380, easing: 'cubic-bezier(.45, 0, .7, .5)' })
+    }
     else {
       buscadorDelante(a, [{ opacity: arrastrada ? 1 : 0 }, { opacity: 0, offset: 0.25 }, { opacity: 0, offset: 0.45 }, { opacity: 1, offset: 0.7 }, { opacity: 1 }], canto ? 740 : 460)
       if (creciendo(nodos)) for (const [e, [de, hasta]] of crecer(nodos, a)) mover(e, [hasta, de], { duration: 420, easing: 'cubic-bezier(.45, 0, .2, 1)' })
       else for (const e of fondos) mover(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out' })
       const hueco = Math.max(0, innerHeight - papel.getBoundingClientRect().top)
-      mover(papel, [{ transform: 'none' }, { transform: `translateY(${hueco}px)` }], { duration: 340, easing: 'cubic-bezier(.45, 0, .7, .5)' })
+      mover(papel, [{ transform: 'none' }, { transform: `translateY(${hueco}px)` }], arrastrada ? caida(hueco, v) : { duration: 340, easing: 'cubic-bezier(.45, 0, .7, .5)' })
       for (const e of botones) mover(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'linear' })
     }
     const acabar = () => { cerrando = null; fin(); limpiar(); todo.forEach(x => x.cancel()) }

@@ -7,7 +7,7 @@ import { IconX } from '../../ui/icons'
 import { ponerBarraDeFicha } from '../../platform/tema'
 import { usarPaletaDePortada } from './colorPortada'
 import { proporcionConocida, proporcionFoto } from './proporcionLomo'
-import { crearVuelo } from './vuelo'
+import { caida, crearVuelo } from './vuelo'
 import FondoDePortada from './FondoDePortada'
 
 // La ficha de un libro, a pantalla completa: arriba el color de la portada con
@@ -59,13 +59,44 @@ export default function PantallaFicha({
     return { ...n, fondos: [n.fondo, n.tinte, n.cabeza].filter(Boolean), botones: n.hoja ? [...n.hoja.querySelectorAll('[data-boton-ficha]')] : [] }
   })
   const arrastrada = useRef(false)
+  const velocidad = useRef(0)
   const soltar = useRef(null)
   const alPosarseRef = useRef(alPosarse)
   alPosarseRef.current = alPosarse
 
+  const antes = useRef(false)
+  // Lo que se ve al cerrar. Aparte del efecto porque al soltarla arrastrando se
+  // llama en el acto: esperar a que cambie la dirección y a que React pinte la
+  // dejaba clavada un momento bajo el dedo.
+  const recoger = useRef(null)
+  recoger.current = () => {
+    const { capa, hoja, velo } = nodos.current
+    if (capa.style.visibility !== 'visible') { ponerFicha(null); return }
+    if (capa.contains(document.activeElement)) document.activeElement.blur()
+    ponerBarraDeFicha(null)
+    soltar.current?.()
+    soltar.current = parar(nodos.current)
+    const fin = () => {
+      soltar.current?.()
+      capa.style.visibility = 'hidden'
+      hoja.getAnimations().forEach(x => x.cancel())
+      hoja.style.transform = ''
+      setMoviendose(false)
+    }
+    // A pantalla completa el velo no se ve: se quita ya, o asomaría al irse el
+    // fondo. Si se ha arrastrado sí se ve, y se funde.
+    velo.style.transition = arrastrada.current || innerWidth >= 900 ? '' : 'none'
+    velo.style.opacity = 0
+    if (movimientoReducido()) { motor.current.cortar(); ponerFicha(null); return fin() }
+    if (motor.current.volver(fin, arrastrada.current, velocidad.current)) return
+    ponerFicha(null)
+    const de = hoja.style.transform || 'none'
+    const como = arrastrada.current ? caida(innerHeight - hoja.getBoundingClientRect().top, velocidad.current) : { duration: 340, easing: 'cubic-bezier(.4,0,.6,1)' }
+    hoja.animate([{ transform: de }, { transform: innerWidth < 900 ? 'translateY(102%)' : `translateY(${innerHeight}px)` }], { ...como, fill: 'forwards' }).onfinish = () => { if (!antes.current) fin() }
+  }
+
   // Abrir y cerrar. En un layout effect: las animaciones quedan puestas antes
   // de que se pinte el primer fotograma.
-  const antes = useRef(false)
   useLayoutEffect(() => {
     if (abierta === antes.current) return
     antes.current = abierta
@@ -104,28 +135,8 @@ export default function PantallaFicha({
       return () => { vigente = false; clearTimeout(posada) }
     }
     alPosarseRef.current?.(false)
-    if (capa.style.visibility !== 'visible') { ponerFicha(null); return }
-    if (capa.contains(document.activeElement)) document.activeElement.blur()
-    ponerBarraDeFicha(null)
     setMoviendose(true)
-    soltar.current?.()
-    soltar.current = parar(nodos.current)
-    const fin = () => {
-      soltar.current?.()
-      capa.style.visibility = 'hidden'
-      hoja.getAnimations().forEach(x => x.cancel())
-      hoja.style.transform = ''
-      setMoviendose(false)
-    }
-    // A pantalla completa el velo no se ve: se quita ya, o asomaría al irse el
-    // fondo. Si se ha arrastrado sí se ve, y se funde.
-    velo.style.transition = arrastrada.current || innerWidth >= 900 ? '' : 'none'
-    velo.style.opacity = 0
-    if (movimientoReducido()) { motor.current.cortar(); ponerFicha(null); return fin() }
-    if (motor.current.volver(fin, arrastrada.current)) return
-    ponerFicha(null)
-    const de = hoja.style.transform || 'none'
-    hoja.animate([{ transform: de }, { transform: 'translateY(102%)' }], { duration: 340, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).onfinish = () => { if (!antes.current) fin() }
+    recoger.current()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [abierta])
 
@@ -174,11 +185,19 @@ export default function PantallaFicha({
       velo.style.transition = 'none'
       velo.style.opacity = 1 - d / hoja.offsetHeight
     }
-    const alSoltar = () => {
+    const alSoltar = ev => {
       if (!ini || !tira) return
       const d = y()
       ini = null; tira = false
-      if (ult.v > 0.45 || d > hoja.offsetHeight * 0.3) { arrastrada.current = d > 0; cerrarRef.current(); return }
+      // Parado un momento antes de levantar el dedo: ya no lleva impulso.
+      if (ev.timeStamp - ult.t > 90) ult.v = 0
+      velocidad.current = Math.max(0, ult.v)
+      if (ult.v > 0.45 || d > hoja.offsetHeight * 0.3) {
+        arrastrada.current = d > 0; antes.current = false; recoger.current()
+        // Lo demás (la dirección, React), con la caída ya en marcha: no la frena.
+        requestAnimationFrame(() => requestAnimationFrame(() => { alPosarseRef.current?.(false); cerrarRef.current() }))
+        return
+      }
       velo.style.transition = ''
       velo.style.opacity = 1
       const de = hoja.style.transform

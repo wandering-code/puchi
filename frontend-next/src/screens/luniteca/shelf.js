@@ -390,3 +390,28 @@ export function cifrasDe(e) {
   }
   return [paginas, e.book.year && { que: 'ano', n: e.book.year, dice: 'publicado' }].filter(Boolean)
 }
+
+// Cómo va un libro que se está leyendo: lo que queda, desde cuándo y, si ya hay
+// con qué calcularlo, el ritmo y cuándo se acabaría.
+export function ritmoDe(e, hoy = new Date()) {
+  const total = totalPages(e), r = []
+  if (!total) return r
+  const n = v => v.toLocaleString('es-ES', { useGrouping: 'always' })
+  const van = Math.round(e.current_page ?? total * progressPct(e) / 100), quedan = Math.max(0, total - van)
+  if (quedan) r.push({ que: 'quedan', n: n(quedan), dice: quedan === 1 ? 'página queda' : 'páginas quedan' })
+  if (!e.started_at) return r
+  const [a, m, d] = e.started_at.slice(0, 10).split('-').map(Number)
+  const medianoche = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())
+  const dias = Math.round((medianoche - new Date(a, m - 1, d)) / 864e5) + 1
+  if (dias < 1) return r
+  r.push({ que: 'dias', n: n(dias), dice: dias === 1 ? 'día leyéndolo' : 'días leyéndolo' })
+  const alDia = van / dias
+  // Con un solo día, o parado desde hace meses, el cálculo no dice nada.
+  if (dias < 2 || alDia < 1) return r
+  r.push({ que: 'ritmo', n: n(Math.round(alDia)), dice: Math.round(alDia) === 1 ? 'página al día' : 'páginas al día' })
+  if (quedan) {
+    const fin = new Date(medianoche.getFullYear(), medianoche.getMonth(), medianoche.getDate() + Math.ceil(quedan / alDia))
+    r.push({ que: 'fin', n: fin.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', ''), dice: 'lo acabas a este ritmo' })
+  }
+  return r
+}

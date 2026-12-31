@@ -1002,15 +1002,29 @@
 .monton > * { width: 34px; box-shadow: 0 0 0 2px var(--hoja); }
 .monton > * + * { margin-left: -12px; }
 [aria-expanded="true"] > .monton { opacity: 0; transition: none; }
+/* Con la pantalla ancha y uno o dos libros sobra sitio: la portada difuminada de
+   fondo, de qué va y cómo se lleva. */
+.cabecera-foto, .mesa-sinopsis, .mesa-ritmo { display: none; }
 @media (width >= 900px) {
+  .cabecera-foto { display: block; position: absolute; inset: 0; overflow: hidden; }
+  .cabecera-foto > canvas { position: absolute; inset: -12%; width: 124%; height: 124%; object-fit: cover; }
+  .cabecera-foto > canvas:not([data-lista]) { display: none; }
+  .cabecera-foto::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--c1, #000) 50%, #000); opacity: .73; }
+  .mesa-sinopsis { margin-top: 14px; font-size: 16px; line-height: 1.5; max-width: 90ch; color: rgb(255 255 255 / .86); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .mesa-ritmo { display: flex; flex-wrap: wrap; gap: 12px 40px; margin-top: 18px; }
+  .mesa-ritmo > span { font-size: 14px; line-height: 1.2; color: rgb(255 255 255 / .82); }
+  .mesa-ritmo strong { display: block; margin-bottom: 4px; font-family: var(--font-display); font-size: 30px; font-weight: 700; line-height: 1; letter-spacing: -.02em; color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .mesa[data-n="2"] .mesa-ritmo { display: grid; grid-template-columns: repeat(2, max-content); gap: 10px 32px; }
+  .mesa[data-n="2"] .mesa-ritmo strong { font-size: 24px; }
   .cabecera-leyendo { margin: 18px 0 0; border-radius: 34px; }
   /* Se reparten todo el ancho, cada uno con lo suyo al lado. */
   .mesa, .mesa[data-n] { grid-auto-columns: minmax(270px, 1fr); padding-inline: 28px; gap: 32px; overflow: auto hidden; scrollbar-width: none; padding-bottom: 14px; }
   .mesa[data-n] button { flex-direction: row; align-items: center; gap: 22px; }
   .mesa[data-n] .mesa-libro { flex: none; width: 130px; }
-  .mesa[data-n="1"] .mesa-libro { width: 170px; }
+  .mesa[data-n="1"] .mesa-libro { width: 185px; }
   .mesa[data-n] .mesa-dice { flex: 1; min-width: 0; margin: 0; }
   .mesa[data-n] b { font-family: var(--font-display); font-size: 23px; font-weight: 700; line-height: 1.08; letter-spacing: -.02em; min-height: 0; -webkit-line-clamp: 3; }
+  .mesa[data-n="1"] b { font-size: 34px; }
   .mesa[data-n] small { display: block; margin-top: 6px; font-size: 15px; }
   .mesa[data-n] em span { display: inline; }
   .rejilla-libros { grid-template-columns: repeat(auto-fill, minmax(var(--portada-ancha, 140px), 1fr)); }

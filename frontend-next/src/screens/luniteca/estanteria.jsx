@@ -4,9 +4,10 @@ import { usarPresente } from '../../platform/presente'
 import { usarPreferencia } from '../../platform/preferencias'
 import { ponerBarraDePantalla } from '../../platform/tema'
 import { IconChevron, IconEreader, IconFilter, IconGrid, IconLibroFisico, IconList, IconLomos, IconPila, IconSearch, IconX } from '../../ui/icons'
-import { FORMATO_LABEL, progressPct, readingDatesLabel, totalPages } from './shelf'
+import { FORMATO_LABEL, progressPct, readingDatesLabel, ritmoDe, totalPages } from './shelf'
 import { Cover } from './piezas'
 import { colorConocido, colorDePortada } from './colorPortada'
+import FondoDePortada from './FondoDePortada'
 import { COLOR_DE_ESTADO } from './secciones'
 import Lomos from './Lomos'
 import { usarCantos } from '../../platform/diseno'
@@ -63,10 +64,10 @@ export function usarCambioDeVista() {
 export function CabeceraLeyendo({ entries, onAbrir, vacia = 'No tienes ningún libro empezado.', muestra = false, children }) {
   const n = entries.length
   return (
-    <CabeceraTenida urls={entries.map(e => e.book.cover_url)} muestra={muestra} techo={children}>
+    <CabeceraTenida urls={entries.map(e => e.book.cover_url)} muestra={muestra} techo={children} fondo={n === 1 ? entries[0].book.cover_url : null}>
       {n > 0 ? (
         <div className="mesa" data-n={Math.min(n, 4)}>
-          {entries.map(e => <LibroEnMesa key={e.id} entry={e} onAbrir={onAbrir} />)}
+          {entries.map(e => <LibroEnMesa key={e.id} entry={e} onAbrir={onAbrir} conMas={n < 3} sinopsis={n === 1} />)}
         </div>
       ) : <p className="relative px-5 pt-3 text-[15px] text-white/80">{vacia}</p>}
     </CabeceraTenida>
@@ -74,7 +75,7 @@ export function CabeceraLeyendo({ entries, onAbrir, vacia = 'No tienes ningún l
 }
 
 // Solo el fondo, con los colores de esas portadas y la barra de estado a juego.
-export function CabeceraTenida({ urls, muestra = false, techo, children }) {
+export function CabeceraTenida({ urls, muestra = false, techo, children, fondo = null }) {
   const { colores, deEntrada } = usarColores(urls)
   const raiz = useRef(null)
   const primero = colores?.[0]
@@ -102,6 +103,7 @@ export function CabeceraTenida({ urls, muestra = false, techo, children }) {
           }}
         />
       )}
+      {fondo && <span aria-hidden className="cabecera-foto" style={{ '--c1': primero }}><FondoDePortada url={fondo} /></span>}
       <div className="relative px-5">{techo}</div>
       {children}
     </section>
@@ -143,7 +145,7 @@ function usarColores(urls) {
 // El color de la ficha, pedido al posar el dedo: así llega antes que ella.
 const prepararColor = entry => { colorDePortada(entry.book.cover_url, { ahora: true }) }
 
-export const LibroEnMesa = memo(function LibroEnMesa({ entry, onAbrir, sinAvance = false }) {
+export const LibroEnMesa = memo(function LibroEnMesa({ entry, onAbrir, sinAvance = false, conMas = false, sinopsis = false }) {
   const total = sinAvance ? 0 : totalPages(entry)
   const pct = Math.round(progressPct(entry) || 0)
   return (
@@ -152,10 +154,13 @@ export const LibroEnMesa = memo(function LibroEnMesa({ entry, onAbrir, sinAvance
       <span className="mesa-dice">
         <b>{entry.book.title}</b>
         <small>{entry.book.author}</small>
+        {/* Solo en pantallas anchas: en el móvil no hay hueco que llenar. */}
+        {sinopsis && entry.book.synopsis && <span className="mesa-sinopsis">{entry.book.synopsis}</span>}
         {total > 0 && (
           <>
             <span className="mesa-avance"><i style={{ transform: `scaleX(${pct / 100})` }} /></span>
             <em>{pct} %<span> · pág. {entry.current_page || 0}</span></em>
+            {conMas && <span className="mesa-ritmo">{ritmoDe(entry).map(c => <span key={c.que}><strong>{c.n}</strong>{c.dice}</span>)}</span>}
           </>
         )}
       </span>
