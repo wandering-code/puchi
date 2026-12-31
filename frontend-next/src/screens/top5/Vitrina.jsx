@@ -2,14 +2,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { IconX } from '../../ui/icons'
 import { totalPages } from '../luniteca/shelf'
-import { arrancarVitrina } from './motor'
+import { TIRAS, arrancarVitrina } from './motor'
 import { codigoDeBarras } from './datos'
 
-// La vitrina abierta. Se monta al abrirse, sale de la franja y, al cerrarse, no
-// se quita hasta que los libros han vuelto a su sitio (`onFin`). El movimiento,
-// entero, en motor.js.
-export default function Vitrina({ libros, cantos, abierta, pausada, sitioDe, onCerrar, onFin, onVerLibro }) {
-  const raiz = useRef(null), motor = useRef(null)
+// La vitrina. Está montada y escondida desde antes de abrirse, que levantarla en
+// el toque se notaba. Sale de la franja y avisa cuando los libros han vuelto a su
+// sitio (`onFin`). El movimiento, entero, en motor.js. `motor`: para prepararla.
+export default function Vitrina({ libros, cantos, abierta, pausada, sitioDe, onCerrar, onFin, onVerLibro, motor }) {
+  const raiz = useRef(null)
   const [cual, setCual] = useState(0)
   const fin = useRef(onFin)
   fin.current = onFin
@@ -18,19 +18,19 @@ export default function Vitrina({ libros, cantos, abierta, pausada, sitioDe, onC
   vivos.current = libros
 
   useLayoutEffect(() => {
-    const m = arrancarVitrina({ raiz: raiz.current, libros, cantos, sitioDe, fondoDe: i => vivos.current[i].fondo, alPasar: setCual, alTerminar: () => fin.current() })
+    const m = arrancarVitrina({ raiz: raiz.current, leer: () => vivos.current, cantos, sitioDe, fondoDe: i => vivos.current[i].fondo, alPasar: setCual, alTerminar: () => fin.current() })
     motor.current = m
     return () => m.quitar()
-    // Los libros no cambian con la vitrina abierta.
+    // Con otros libros es otra vitrina (la `key` de Top5).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  useEffect(() => { if (!abierta) motor.current?.cerrar() }, [abierta])
-  useEffect(() => { motor.current?.parar(pausada) }, [pausada])
+  useLayoutEffect(() => { if (abierta) motor.current.abrir(); else motor.current.cerrar() }, [abierta, motor])
+  useEffect(() => { motor.current.parar(pausada) }, [pausada, motor])
 
   const libro = libros[cual]
   const nota = libro.entry.rating
   return createPortal(
-    <div ref={raiz} role="dialog" aria-label="Vitrina de favoritos" className="vitrina" data-n={libros.length}>
+    <div ref={raiz} role="dialog" aria-label="Vitrina de favoritos" inert={!abierta} className="vitrina" data-n={libros.length}>
       <div className="vit-fondo" /><div className="vit-luz" />
       <div className="vit-num" aria-hidden>{cual + 1}</div>
       <div className="vit-rueda">
@@ -64,11 +64,13 @@ function Libro({ libro, n, cantos }) {
       <div {...cara('corte')} className="vit-hojas" />
       <div {...cara('cabeza')} className="vit-hojas" data-tumbada /><div {...cara('pies')} className="vit-hojas" data-tumbada />
       {dura && ['canto-b', 'arriba-b', 'abajo-b', 'canto-a', 'arriba-a', 'abajo-a'].map(c => <div key={c} {...cara(c)} className="vit-grueso" />)}
-      <div {...cara('lomo')} className="vit-lomo" style={b.spine_url ? { backgroundImage: `url("${b.spine_url}")` } : undefined}>
-        {!(b.spine_url && b.spine_custom) && <span className="vit-rotulo"><b data-largo={b.title.length > 24 || undefined}>{b.title}</b><small>{b.author}</small></span>}
-        <i />
-        {cantos && <span className="vit-tapa">{n}&ensp;{b.title}</span>}
-      </div>
+      {dura
+        ? <>
+          <div {...cara('cofia')} className="vit-cofia" /><div {...cara('cofia2')} className="vit-cofia" />
+          {Array.from({ length: TIRAS }, (_, i) => <div key={i} {...cara(`tira-${i}`)} className="vit-tira"><Lomo b={b} /></div>)}
+        </>
+        : <div {...cara('lomo')}><Lomo b={b} /></div>}
+      {cantos && <div {...cara('tapa')}><span className="vit-tapa">{n}&ensp;{b.title}</span></div>}
       <div {...cara('detras')} className="vit-detras">
         {libro.foto ? <img src={libro.foto} alt="" draggable={false} /> : <Contraportada libro={libro} />}
         <i />
@@ -77,6 +79,15 @@ function Libro({ libro, n, cantos }) {
         {!b.cover_url && <b>{b.title}</b>}
         <i /><i className="vit-brillo" />
       </div>
+    </div>
+  )
+}
+
+function Lomo({ b }) {
+  return (
+    <div className="vit-lomo" style={b.spine_url ? { backgroundImage: `url("${b.spine_url}")` } : undefined}>
+      {!(b.spine_url && b.spine_custom) && <span className="vit-rotulo"><b data-largo={b.title.length > 24 || undefined}>{b.title}</b><small>{b.author}</small></span>}
+      <i />
     </div>
   )
 }
@@ -95,7 +106,7 @@ function Contraportada({ libro }) {
       <div className="vit-texto">
         <h3>{b.title}</h3>
         {sinopsis
-          ? <div className="vit-sinopsis">{parrafos(sinopsis).map((p, i) => <p key={i}>{p}</p>)}</div>
+          ? <div className="vit-sinopsis"><p>{sinopsis.slice(0, 1200).replace(/\s*\n\s*/g, '\n')}</p></div>
           : <p className="vit-solo">{b.author}</p>}
         <div className="vit-base">
           <div>{sinopsis && <strong>{b.author}</strong>}{datos.map(d => <span key={d}>{d}</span>)}</div>
@@ -109,15 +120,4 @@ function Contraportada({ libro }) {
       </div>
     </>
   )
-}
-
-// Hasta donde cabe, cortando por una frase entera: una contraportada no acaba en
-// puntos suspensivos.
-function parrafos(texto, tope = 520) {
-  let t = texto.replace(/\r/g, '').replace(/[ \t]+/g, ' ')
-  if (t.length > tope) {
-    const corto = t.slice(0, tope), fin = Math.max(corto.lastIndexOf('. '), corto.lastIndexOf('.\n'), corto.lastIndexOf('? '), corto.lastIndexOf('! '), corto.lastIndexOf('.»'))
-    t = fin > tope * .45 ? corto.slice(0, fin + 1) : `${corto.slice(0, corto.lastIndexOf(' '))}…`
-  }
-  return t.split(/\n+/).map(p => p.trim()).filter(Boolean)
 }

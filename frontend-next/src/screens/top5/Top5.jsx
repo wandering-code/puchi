@@ -27,8 +27,17 @@ export default function Top5({ idQuien, top, shelf, tuyo = false, onCambiar, onV
   const fotos = usarContraportadas(idQuien)
   const libros = usarLibros(elegidos, fotos)
   const vitrina = useCapa(false)
-  const [montada, setMontada] = useState(false)
-  if (vitrina.abierta && !montada) setMontada(true)
+  const motor = useRef(null)
+  // Fuera de la franja: desde que se abre hasta que los libros han vuelto.
+  const [fuera, setFuera] = useState(false)
+  if (vitrina.abierta && !fuera) setFuera(true)
+  // La vitrina se levanta un rato después de llegar, cuando no estorba.
+  const [levantada, setLevantada] = useState(false)
+  useEffect(() => {
+    let reloj = 0
+    trasArranque(() => { reloj = setTimeout(() => (window.requestIdleCallback || setTimeout)(() => setLevantada(true)), 900) })
+    return () => clearTimeout(reloj)
+  }, [])
   const editor = useHoja()
   const fila = useRef(null)
   const sitioDe = useCallback(i => { const e = fila.current?.children[i]; return e?.querySelector('.top5-libro') || e }, [])
@@ -46,12 +55,15 @@ export default function Top5({ idQuien, top, shelf, tuyo = false, onCambiar, onV
     )
   }
   return (
-    <section className="top5" data-fuera={montada || undefined}>
+    <section className="top5" data-fuera={fuera || undefined}>
       <header>
         <h3>{tuyo ? 'Tu top 5' : 'Su top 5'}</h3>
         {tuyo && <button onClick={editor.abrir} aria-label="Cambiar tu top 5" data-pulsa="0.9"><IconPencil className="h-[18px] w-[18px]" /></button>}
       </header>
-      <button className="top5-abre" aria-label={`Abrir la vitrina: ${elegidos.map(x => x.entry.book.title).join(', ')}`} onClick={() => vitrina.abrir()}>
+      <button
+        className="top5-abre" onPointerDown={() => motor.current?.preparar()}
+        aria-label={`Abrir la vitrina: ${elegidos.map(x => x.entry.book.title).join(', ')}`} onClick={() => vitrina.abrir()}
+      >
         <span className="top5-fila" ref={fila}>
           {libros.map((l, i) => (cantos
             ? <span key={l.libro} className="top5-tira" style={{ '--c': l.color, width: `${100 - i * 7}%` }}>{i + 1}&ensp;{l.entry.book.title}</span>
@@ -66,10 +78,11 @@ export default function Top5({ idQuien, top, shelf, tuyo = false, onCambiar, onV
             )))}
         </span>
       </button>
-      {montada && (
+      {(levantada || fuera) && (
         <Vitrina
+          key={libros.map(l => `${l.libro}${l.dura ? 'd' : ''}`).join()} motor={motor}
           libros={libros} cantos={cantos} abierta={vitrina.abierta} pausada={tapado} sitioDe={sitioDe}
-          onCerrar={() => vitrina.cerrar()} onFin={() => setMontada(false)} onVerLibro={onVerLibro}
+          onCerrar={() => vitrina.cerrar()} onFin={() => setFuera(false)} onVerLibro={onVerLibro}
         />
       )}
       {tuyo && <EditorTop abierta={editor.abierta} onCerrar={editor.cerrar} top={top} shelf={shelf} onCambiar={onCambiar} />}
