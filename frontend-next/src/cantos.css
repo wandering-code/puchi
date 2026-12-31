@@ -107,7 +107,7 @@
   .nota-tapa { top: 0; right: 0; border-radius: 0; }
 
   /* La ficha: el título encima, en grande, y la portada apoyada abajo. */
-  .ficha-cartel { --ancha: min(40vw, 190px); display: grid; padding: calc(env(safe-area-inset-top, 0px) + 88px) 20px 22px; }
+  .ficha-cartel { --ancha: min(40vw, 190px); display: grid; grid-template-columns: minmax(0, 1fr); padding: calc(env(safe-area-inset-top, 0px) + 88px) 20px 22px; }
   .ficha-cartel:not(:has(> .ficha-cabeza)) { justify-items: center; }
   .ficha-fondo::before, .ficha-tinte { background: oklch(from var(--c) clamp(.3, l, .5) c h); }
   .ficha-cabeza { position: relative; grid-area: 1 / 1; color: #fff; }
@@ -119,6 +119,10 @@
   .titular[data-largo] > h2 { font-size: clamp(2.7rem, 13.5vw, 3.8rem); line-height: .88; }
   .titular > :is(p, div) { margin: 0 0 0 calc(var(--ancha) + 18px); align-self: end; text-align: left; font-size: 19px; font-weight: 600; line-height: 1.2; }
   .titular > div > small { margin-top: 6px; font-size: 15px; font-weight: 400; color: rgb(255 255 255 / .85); text-align: left; }
+  .cifras { display: grid; gap: 14px; margin-bottom: 24px; }
+  .cifras > div { display: flex; flex-direction: column-reverse; }
+  .cifras dd { font-family: var(--font-display); font-size: clamp(3.2rem, 16.5vw, 4.4rem); font-weight: 850; line-height: .8; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .cifras dt { margin-top: 7px; font-size: 15px; font-weight: 600; line-height: 1.2; color: rgb(255 255 255 / .85); }
   .ficha-papel { border-radius: 0; padding-inline: 20px; }
   .ficha-papel :is(h3, h4).font-display { font-size: 28px; line-height: 1; }
   .al-centro { justify-content: flex-start; }
@@ -233,12 +237,19 @@
     .lateral-lista > a { padding-inline: 31px; }
     .lateral-lista > i { background: linear-gradient(var(--color-accent) 0 0) 0 0 / 6px 100% no-repeat, var(--color-surface); right: 2px; }
     .lateral-lista > a[aria-current] { color: var(--color-ink); }
-    .ficha-cartel { --ancha: calc(var(--ancho-cartel) * .56); align-content: space-between; align-items: stretch; padding: 34px 28px; }
+    .ficha-cartel { --ancha: calc(var(--ancho-cartel) * .56); grid-template-rows: minmax(0, 1fr); align-content: stretch; align-items: stretch; padding: 34px 28px; }
     .ficha-portada { width: var(--ancha); }
-    .titular { height: 100%; }
+    .titular { height: 100%; grid-template-rows: auto auto minmax(0, 1fr) auto; }
+    .titular > div { display: contents; }
+    .titular > div > :is(p, small) { margin-left: calc(var(--ancha) + 16px); }
+    .titular > div > p { grid-row: 3; align-self: end; }
+    .titular > div > small { grid-row: 4; }
+
     .titular > h2 { font-size: 72px; }
     .titular[data-largo] > h2 { font-size: 50px; }
-    .titular > div { margin-left: calc(var(--ancha) + 16px); font-size: 17px; }
+    .titular > div > p { font-size: 17px; }
+    .cifras { grid-auto-flow: column; justify-content: start; gap: 28px; margin: 14px 0 0; }
+    .cifras dd { font-size: calc(var(--ancho-cartel) * .23); }
     .ficha-accion { left: auto; right: 72px; }
     .ficha-papel { padding-top: 92px; }
     .cartel-cantos, .quedada-cantos, .inicio-columnas .pila { margin-left: -32px; margin-right: 0; width: auto; }
@@ -251,3 +262,4 @@
 }
 @media (900px <= width < 1240px) { :root[data-diseno="cantos"] .lateral-marca { font-size: 0; } }
 @media (width >= 1400px) { :root[data-diseno="cantos"] .inicio-columnas .ano-cantos { margin-top: 6px; } }
+@media (width >= 900px) and (height < 820px) { :root[data-diseno="cantos"] .ficha-cartel { --ancha: min(calc(var(--ancho-cartel) * .56), 21dvh); } }

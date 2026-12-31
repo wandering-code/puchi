@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { motion } from 'motion/react'
 import { api } from '../../platform/api'
 import { useLiveUpdates } from '../../platform/live'
-import { copiarAMiEstanteria, subirLomo, subirPortada, totalPages } from '../luniteca/shelf'
+import { copiarAMiEstanteria, subirLomo, subirPortada, cifrasDe, totalPages } from '../luniteca/shelf'
 import { Chip, Cover, StarRating, Titular } from '../luniteca/piezas'
 import { usarCantos } from '../../platform/diseno'
 import { BotonGuardarlo } from '../luniteca/BookDetail'
@@ -95,7 +95,7 @@ export default function ClubBookDetail({
       vuelo={vuelo}
       clave={libro.id}
       portadaUrl={libro.cover_url}
-      cabeza={cantos && <Titular libro={libro} paginas={paginas} />}
+      cabeza={cantos && <Titular libro={libro} paginas={paginas} cifras={cifrasDe({ book: libro })} />}
       portada={<PortadaDelClub libro={libro} esAdmin={esAdmin} onAbrir={hojaPortada.abrir} />}
     >
       <div>

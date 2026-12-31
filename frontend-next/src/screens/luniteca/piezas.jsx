@@ -378,13 +378,16 @@ export function ProgressBar({ entry, pct: pctProp, className = '' }) {
 }
 
 // Qué libro es, en su ficha: el título, quién lo escribe y la ficha técnica, que
-// es del libro compartido y no de la copia de cada uno.
-export function Titular({ libro, paginas }) {
-  const datos = [libro.genre, paginas && `${paginas} páginas`, libro.year].filter(Boolean)
+// es del libro compartido y no de la copia de cada uno. Con `cifras` («Cantos»),
+// lo que da un número va en grande junto a la portada y no se repite debajo.
+export function Titular({ libro, paginas, cifras = null }) {
+  const sale = que => cifras?.some(c => c.que === que)
+  const datos = [libro.genre, paginas && !sale('paginas') && `${paginas} páginas`, !sale('ano') && libro.year].filter(Boolean)
   return (
     <div className="titular" data-largo={libro.title.length > 30 || undefined}>
       <h2>{libro.title}</h2>
       <div>
+        {cifras?.length > 0 && <dl className="cifras">{cifras.map(c => <div key={c.que}><dt>{c.dice}</dt><dd>{c.n}</dd></div>)}</dl>}
         {libro.author && <p>{libro.author}</p>}
         {datos.length > 0 && <small>{datos.join(' · ')}</small>}
       </div>

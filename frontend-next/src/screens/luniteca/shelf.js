@@ -374,3 +374,19 @@ export async function subirLomo(bookId, blob) {
   const r = await api(`/books/${bookId}/spine`, { method: 'POST', body: datos })
   return r.url
 }
+
+// Los dos números que mejor cuentan un libro según cómo lo lleves, para ponerlos
+// en grande en su ficha («Cantos»). `entry` sin estado (el club): solo del libro.
+export function cifrasDe(e) {
+  const total = totalPages(e), n = v => v.toLocaleString('es-ES', { useGrouping: 'always' })
+  const paginas = total && { que: 'paginas', n: n(total), dice: 'páginas' }
+  if (e.status === 'reading' || e.status === 'rereading') {
+    const pct = progressPct(e), quedan = total && Math.max(0, total - Math.round(e.current_page ?? total * pct / 100))
+    return [{ que: 'leido', n: `${pct} %`, dice: 'leído' }, quedan ? { que: 'quedan', n: n(quedan), dice: quedan === 1 ? 'página queda' : 'páginas quedan' } : paginas].filter(Boolean)
+  }
+  if (e.status === 'read' && e.started_at && e.finished_at) {
+    const dias = Math.max(1, Math.round((new Date(e.finished_at.slice(0, 10)) - new Date(e.started_at.slice(0, 10))) / 864e5))
+    return [paginas, { que: 'dias', n: n(dias), dice: dias === 1 ? 'día' : 'días' }].filter(Boolean)
+  }
+  return [paginas, e.book.year && { que: 'ano', n: e.book.year, dice: 'publicado' }].filter(Boolean)
+}

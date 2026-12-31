@@ -29,7 +29,7 @@ export const Tira = memo(function Tira({ entry, onAbrir, como = 'pila' }) {
   return (
     <button
       data-libro={entry.id}
-      onPointerDown={() => { traerPortada(book.cover_url, true); colorDePortada(book.cover_url, { urgente: true }) }}
+      onPointerDown={() => { traerPortada(book.cover_url, true); colorDePortada(book.cover_url, { ahora: true }) }}
       onClick={ev => onAbrir(entry, ev.currentTarget)}
       aria-label={`${book.title}${como === 'leyendo' ? `, ${pct} %` : ''}`}
       className="tira-hueco"

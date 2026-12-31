@@ -21,7 +21,7 @@ export function SeguirCantos({ entries, onAbrir }) {
   const { book } = primero, total = totalPages(primero), pct = Math.round(progressPct(primero) || 0)
   return (
     <>
-      <button data-libro={primero.id} onPointerDown={() => { colorDePortada(book.cover_url, { urgente: true }) }} onClick={ev => onAbrir(primero, ev.currentTarget)} className="cartel-cantos" style={{ '--c': color || '#4a3f44' }}>
+      <button data-libro={primero.id} onPointerDown={() => { colorDePortada(book.cover_url, { ahora: true }) }} onClick={ev => onAbrir(primero, ev.currentTarget)} className="cartel-cantos" style={{ '--c': color || '#4a3f44' }}>
         {total > 0 && <i aria-hidden style={{ transform: `scaleX(${pct / 100})` }} />}
         <span className="cartel-arriba">
           {total > 0 && <b>{pct}<small>%</small></b>}

@@ -141,7 +141,7 @@ function usarColores(urls) {
 }
 
 // El color de la ficha, pedido al posar el dedo: así llega antes que ella.
-const prepararColor = entry => { colorDePortada(entry.book.cover_url, { urgente: true }) }
+const prepararColor = entry => { colorDePortada(entry.book.cover_url, { ahora: true }) }
 
 export const LibroEnMesa = memo(function LibroEnMesa({ entry, onAbrir, sinAvance = false }) {
   const total = sinAvance ? 0 : totalPages(entry)

@@ -8,6 +8,7 @@ import { ponerBarraDeFicha } from '../../platform/tema'
 import { usarPaletaDePortada } from './colorPortada'
 import { proporcionConocida, proporcionFoto } from './proporcionLomo'
 import { crearVuelo } from './vuelo'
+import FondoDePortada from './FondoDePortada'
 
 // La ficha de un libro, a pantalla completa: arriba el color de la portada con
 // la portada en grande, y debajo un papel que sube con todo lo demás. La usan
@@ -28,7 +29,7 @@ export default function PantallaFicha({
 }) {
   const nodos = useRef({})
   const poner = nombre => n => { nodos.current[nombre] = n }
-  const paleta = usarPaletaDePortada(portadaUrl)
+  const paleta = usarPaletaDePortada(portadaUrl, abierta)
   const color = paleta?.color || 'var(--color-surface-2)'
   const [moviendose, setMoviendose] = useState(false)
   usarPantallaQuieta(moviendose, 1500)
@@ -186,7 +187,7 @@ export default function PantallaFicha({
           </div>
           <span data-boton-ficha className="ficha-accion">{accion}</span>
           <div ref={poner('cartel')} className="ficha-cartel">
-            <i ref={poner('tinte')} className="ficha-tinte" aria-hidden />
+            <i ref={poner('tinte')} className="ficha-tinte" aria-hidden>{!cabeza && <FondoDePortada url={portadaUrl} />}</i>
             {/* En «Cantos» el título va arriba, sobre el color. */}
             {cabeza && <div ref={poner('cabeza')} className="ficha-cabeza">{cabeza}</div>}
             <div ref={poner('destino')} key={clave} data-portada-ficha className="ficha-portada">{portada}</div>

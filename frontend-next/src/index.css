@@ -570,6 +570,12 @@
 .ficha-cartel { position: relative; z-index: 1; display: flex; justify-content: center; padding: calc(env(safe-area-inset-top, 0px) + 34px) 0 34px; }
 .ficha-tinte { position: absolute; inset: 0; background: var(--c); }
 .ficha-tinte, .ficha-fondo::before { transition: background-color .35s; }
+/* La portada difuminada llena el color, y arriba y abajo se funde con él: así no
+   hay corte con la franja de la hora ni con las esquinas del papel. */
+.ficha-tinte { overflow: hidden; }
+.ficha-tinte > canvas { position: absolute; inset: -12%; width: 124%; height: 124%; object-fit: cover; }
+.ficha-tinte > canvas:not([data-lista]) { display: none; }
+.ficha-tinte:has(> [data-lista])::after { content: ''; position: absolute; inset: 0; background: linear-gradient(var(--c), transparent calc(env(safe-area-inset-top, 0px) + 56px), transparent calc(100% - 64px), var(--c)), rgb(0 0 0 / .16); }
 [data-recien] .ficha-tinte, [data-recien] .ficha-fondo::before { transition: none; }
 .ficha-portada { position: relative; width: min(42vw, 200px); will-change: transform; }
 .ficha-portada .sombra-portada { box-shadow: 0 2px 4px rgb(0 0 0 / .27), 0 28px 44px -18px rgb(0 0 0 / .67); }

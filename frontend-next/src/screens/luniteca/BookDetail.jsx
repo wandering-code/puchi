@@ -5,7 +5,7 @@ import { api } from '../../platform/api'
 import { useAuth } from '../../platform/auth'
 import {
   etiquetaFormato, paginaDesdeLado, paginaEnLado, readingDatesLabel, statusPatch,
-  totalEreader, totalFisico, totalPages,
+  totalEreader, totalFisico, cifrasDe, totalPages,
 } from './shelf'
 import { Chip, Cover, EditableRating, StarRating, StatusChip, Titular } from './piezas'
 import { usarCantos } from '../../platform/diseno'
@@ -100,7 +100,7 @@ export default function BookDetail({
       alPosarse={setPosada}
       clave={libro.id}
       portadaUrl={libro.cover_url}
-      cabeza={cantos && <Titular libro={libro} paginas={paginas} />}
+      cabeza={cantos && <Titular libro={libro} paginas={paginas} cifras={cifrasDe(entry)} />}
       portada={<Cover url={libro.cover_url} title={libro.title} priority relieve realce={false} ajustar className="sombra-portada" />}
       // Editando, la ✕ sale de la edición y no de la ficha: si cerrara del todo
       // se perderían los cambios sin avisar.
