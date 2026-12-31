@@ -152,7 +152,7 @@ export default function BookDetail({
           {puedePuntuar && !(soloLectura && !(entry.rating > 0)) && (
             <div className="mt-3 flex justify-center">
               {soloLectura
-                ? <span className="flex flex-col items-center gap-2 py-2"><StarRating rating={entry.rating} size={36} /><strong className="font-display text-[1.375rem] font-bold leading-none">{entry.rating.toLocaleString('es')}</strong></span>
+                ? <span className="py-2"><StarRating rating={entry.rating} size={36} /></span>
                 : <EditableRating centrada rating={entry.rating} onChange={v => onActualizar({ rating: v })} />}
             </div>
           )}

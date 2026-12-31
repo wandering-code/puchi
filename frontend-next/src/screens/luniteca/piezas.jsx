@@ -302,8 +302,8 @@ export function EditableRating({ rating, onChange, size = 40, centrada = false }
   const mostrado = editando ? previo : (rating || 0)
 
   return (
-    // Centrada, la nota va debajo: al lado, las estrellas se correrían al ponerla.
-    <span className={centrada ? 'flex flex-col items-center gap-1' : 'flex items-center gap-4'}>
+    // Centrada va sin el número: las estrellas ya lo dicen.
+    <span className="flex items-center gap-4">
     <motion.div
       ref={fila}
       data-propio
@@ -346,9 +346,11 @@ export function EditableRating({ rating, onChange, size = 40, centrada = false }
     >
       <FilaEstrellas valor={mostrado} size={size} />
     </motion.div>
-    <strong className="whitespace-nowrap font-display text-[1.375rem] font-bold leading-none tabular-nums transition-transform duration-300 ease-out-soft" style={{ transform: editando && !centrada ? 'translateX(26px)' : 'none' }}>
+    {!centrada && (
+    <strong className="whitespace-nowrap font-display text-[1.375rem] font-bold leading-none tabular-nums transition-transform duration-300 ease-out-soft" style={{ transform: editando ? 'translateX(26px)' : 'none' }}>
       {mostrado ? mostrado.toLocaleString('es') : 'Sin nota'}
     </strong>
+    )}
     </span>
   )
 }
