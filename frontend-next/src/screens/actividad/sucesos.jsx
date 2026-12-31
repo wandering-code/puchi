@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../../platform/api'
+import { CON_AUDIOLIBROS } from '../../platform/variante'
 import Avatar from '../../ui/Avatar'
 import { Cover } from '../luniteca/piezas'
 import { useHoja } from '../luniteca/HojaInferior'
@@ -14,15 +15,16 @@ import { copiarAMiEstanteria } from '../luniteca/shelf'
 // distinguir la relectura: la primera vez no dice nada especial.
 const ORDINALES = { 2: 'segunda', 3: 'tercera', 4: 'cuarta', 5: 'quinta', 6: 'sexta', 7: 'séptima', 8: 'octava', 9: 'novena', 10: 'décima' }
 
-function frase({ event_type, book, times_read }) {
+function frase({ event_type, book, times_read }, tuyo) {
   const titulo = <b>{book?.title || '?'}</b>
+  const di = (suyo, mio) => (tuyo ? mio : suyo)
   switch (event_type) {
-    case 'added':    return <>añadió {titulo} a su estantería</>
-    case 'started':  return <>empezó a leer {titulo}</>
-    case 'listening': return <>empezó a escuchar {titulo}</>
-    case 'finished': return <>terminó {titulo}{times_read >= 2 && <> por {ORDINALES[times_read] || `${times_read}ª`} vez</>}</>
-    case 'proposed': return <>propuso {titulo} al club</>
-    case 'voted':    return <>puntuó {titulo} del club</>
+    case 'added':    return <>{di('añadió', 'Añadiste')} {titulo} a {di('su', 'tu')} estantería</>
+    case 'started':  return <>{di('empezó', 'Empezaste')} a leer {titulo}</>
+    case 'listening': return <>{di('empezó', 'Empezaste')} a escuchar {titulo}</>
+    case 'finished': return <>{di('terminó', 'Terminaste')} {titulo}{times_read >= 2 && <> por {ORDINALES[times_read] || `${times_read}ª`} vez</>}</>
+    case 'proposed': return <>{di('propuso', 'Propusiste')} {titulo} al club</>
+    case 'voted':    return <>{di('puntuó', 'Puntuaste')} {titulo} del club</>
     default:         return <>{event_type}</>
   }
 }
@@ -30,11 +32,22 @@ function frase({ event_type, book, times_read }) {
 // Empezar a escuchar un libro "Por leer" lo pasa a Leyendo, y eso deja dos
 // avisos a la vez: "empezó a leer" (que es lo que ve la Puchi normal) y
 // "empezó a escuchar". En /kokito sobra el primero.
-export function sinInicioRepetido(items) {
-  const escuchas = items.filter(a => a.event_type === 'listening')
-  return items.filter(a => a.event_type !== 'started' || !escuchas.some(l =>
-    l.player?.id === a.player?.id && l.book?.id === a.book?.id &&
-    Math.abs(new Date(l.created_at) - new Date(a.created_at)) < 2 * 60000))
+//
+// Y quitar un libro de Leyendo y volver a ponerlo (o terminarlo dos veces por un
+// despiste) deja un aviso por cada vez: de los iguales en un mismo día se enseña
+// solo el último.
+const UN_DIA = 24 * 60 * 60000
+export function sinRepetidos(items) {
+  const cerca = (a, b, margen) => a.player?.id === b.player?.id && a.book?.id === b.book?.id &&
+    Math.abs(new Date(a.created_at) - new Date(b.created_at)) < margen
+  const escuchas = CON_AUDIOLIBROS ? items.filter(a => a.event_type === 'listening') : []
+  const quedan = []
+  for (const a of items) {   // vienen de lo más nuevo a lo más viejo
+    if (a.event_type === 'started' && escuchas.some(l => cerca(l, a, 2 * 60000))) continue
+    if (a.book && quedan.some(q => q.event_type === a.event_type && cerca(q, a, UN_DIA))) continue
+    quedan.push(a)
+  }
+  return quedan
 }
 
 function haceCuanto(iso) {
@@ -62,7 +75,7 @@ export function Suceso({ item, tuyo }) {
     <>
       <Avatar jugador={item.player} size={44} />
       <span className="min-w-0 flex-1">
-        <span className="line-clamp-3 leading-snug"><b>{tuyo ? 'Tú' : item.player?.name || '?'}</b> {frase(item)}</span>
+        <span className="line-clamp-3 leading-snug">{!tuyo && <><b>{item.player?.name || '?'}</b>{' '}</>}{frase(item, tuyo)}</span>
         <small>{haceCuanto(item.created_at)}{conNota && ` · ★ ${String(item.rating).replace('.', ',')}`}</small>
       </span>
       <span className="w-11 shrink-0"><Cover url={item.book?.cover_url} title={item.book?.title} className="!rounded-[5px]" /></span>

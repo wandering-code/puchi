@@ -151,7 +151,7 @@ export function puedeVer(player, ruta) {
 // Las cuatro de la barra de abajo: el club y su chat para quien está en él, y
 // lo de los demás y los ajustes para quien no. El resto, en la hoja de perfil.
 const EN_LA_BARRA = { club: ['/', '/luniteca', '/club', '/diskordkito'], solo: ['/', '/luniteca', '/actividad', '/ajustes'] }
-const rutasDe = player => EN_LA_BARRA[player?.club_member ? 'club' : 'solo']
+export const rutasDe = player => EN_LA_BARRA[player?.club_member ? 'club' : 'solo']
 
 export function deLaBarra(player) {
   return rutasDe(player).map(to => SECCIONES.find(s => s.to === to))

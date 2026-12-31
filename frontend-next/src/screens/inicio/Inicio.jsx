@@ -7,7 +7,7 @@ import { useLiveUpdates } from '../../platform/live'
 import { loMismo, recordado, recordar } from '../../platform/memoria'
 import { CON_AUDIOLIBROS } from '../../platform/variante'
 import { IconChevron, IconInfo } from '../../ui/icons'
-import { FichaDeSuceso, Suceso, sinInicioRepetido, usarFichaDeSuceso } from '../actividad/sucesos'
+import { FichaDeSuceso, Suceso, sinRepetidos, usarFichaDeSuceso } from '../actividad/sucesos'
 import { comoEntrada, diaDeSesion, faltanPara } from '../club/clubShelf'
 import { colorConocido, colorDePortada } from '../luniteca/colorPortada'
 import { FichaMia, usarMiEstanteria } from '../luniteca/miEstanteria'
@@ -201,7 +201,7 @@ function LoUltimo({ yo }) {
   const cargar = useCallback(() => {
     // De más: lo tuyo no sale, que ya lo tienes arriba.
     api(`/activity/feed?limit=40${CON_AUDIOLIBROS ? '&con_escucha=true' : ''}`).then(datos => {
-      const lista = sinInicioRepetido(datos.items).filter(x => x.player?.id !== yo.id && x.book).slice(0, CUANTOS)
+      const lista = sinRepetidos(datos.items).filter(x => x.player?.id !== yo.id && x.book).slice(0, CUANTOS)
       recordar(clave, lista, { enDisco: true })
       ponerItems(previos => (loMismo(previos, lista) ? previos : lista))
     }).catch(() => ponerItems(previos => previos || []))

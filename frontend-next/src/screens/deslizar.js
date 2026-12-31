@@ -1,0 +1,132 @@
+import { useEffect, useRef } from 'react'
+import { flushSync } from 'react-dom'
+import { useNavigate } from 'react-router-dom'
+
+// Pasar de una sección de la barra a la de al lado deslizando el dedo, en el
+// móvil. La vecina se monta al empezar el gesto, pegada al borde, y las dos van
+// con el dedo; al soltar, acaban el recorrido o vuelven.
+//
+// `asomar(ruta, lado)` monta la vecina (lado 1, a la derecha; -1, a la
+// izquierda) y `asomar(null)` la quita. Quien pinta las secciones (Shell) no
+// vuelve a animar la que ya llega movida desde aquí: ver `llegaConElDedo`.
+const BORDE = 28   // de ahí parte el gesto de volver de iOS
+const CURVA = 'cubic-bezier(.22,1,.3,1)'
+
+let movida = null
+export function llegaConElDedo(nodo) {
+  const si = movida === nodo
+  if (si) movida = null
+  return si
+}
+
+const seDesplazaDeLado = (n, zona) => {
+  for (; n && n !== zona; n = n.parentElement) {
+    if (n.dataset?.scroll === 'pantalla') return false
+    if (n.scrollWidth > n.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return true
+  }
+  return false
+}
+
+export function usarDeslizar(zona, rutas, ahora, asomar) {
+  const navegar = useNavigate()
+  const vivo = useRef(null)
+  vivo.current = { rutas, ahora, asomar, navegar }
+
+  useEffect(() => {
+    const caja = zona.current
+    if (!caja) return
+    let ini = null, g = null, ocupado = false
+    const secciones = () => [...caja.children].filter(e => e.matches('[data-seccion-app]'))
+    const poner = (e, x) => { e.style.transform = `translate3d(${x}px,0,0)` }
+
+    const alPosar = ev => {
+      if (g) return
+      ini = null
+      const t = ev.touches[0]
+      if (ocupado || ev.touches.length > 1 || innerWidth >= 900 || secciones().length !== 1) return
+      if (t.clientX < BORDE || t.clientX > innerWidth - BORDE) return
+      if (!vivo.current.rutas.includes(vivo.current.ahora)) return
+      // Escribiendo, el dedo mueve el cursor o la selección.
+      if (document.activeElement?.matches('input, textarea, [contenteditable]')) return
+      if (ev.target.closest('[data-propio], input[type="range"]') || seDesplazaDeLado(ev.target, caja)) return
+      ini = { x: t.clientX, y: t.clientY, ult: t.clientX, t: ev.timeStamp, v: 0 }
+    }
+
+    const alMover = ev => {
+      if (!ini) return
+      const t = ev.touches[0]
+      const dt = ev.timeStamp - ini.t
+      if (dt > 0) { ini.v = ini.v * 0.3 + ((t.clientX - ini.ult) / dt) * 0.7; ini.ult = t.clientX; ini.t = ev.timeStamp }
+      if (!g) {
+        if (ev.touches.length > 1) { ini = null; return }
+        const dx = t.clientX - ini.x, dy = t.clientY - ini.y
+        if (Math.abs(dy) > 9 && Math.abs(dy) * 1.3 > Math.abs(dx)) { ini = null; return }
+        if (Math.abs(dx) < 10) return
+        if (!ev.cancelable) { ini = null; return }
+        ev.preventDefault()
+        const { rutas: r, ahora: a, asomar: monta } = vivo.current
+        const lado = dx < 0 ? 1 : -1
+        const ruta = r[r.indexOf(a) + lado]
+        const [vieja] = secciones()
+        // Montada ya, en este mismo evento: así no hay un hueco vacío al lado.
+        if (ruta) flushSync(() => monta(ruta, lado))
+        const nueva = secciones().find(e => e !== vieja) || null
+        // El recorrido cuenta desde el siguiente movimiento: lo que haya andado
+        // el dedo mientras se montaba no se da de golpe.
+        g = { lado, ruta, vieja, nueva, ancho: caja.offsetWidth, base: null, x: 0 }
+        return
+      }
+      ev.preventDefault()
+      g.base ??= t.clientX
+      // Solo hacia el lado por el que se ha empezado; sin vecina, cede un poco.
+      const d = Math.max(0, (g.base - t.clientX) * g.lado)
+      g.x = -g.lado * (g.nueva ? Math.min(d, g.ancho) : 56 * (1 - Math.exp(-d / 160)))
+      poner(g.vieja, g.x)
+      if (g.nueva) poner(g.nueva, g.x + g.lado * g.ancho)
+    }
+
+    const alSoltar = ev => {
+      if (g && ev.touches.length) return
+      const { v = 0, t: cuando } = ini || {}
+      ini = null
+      if (!g) return
+      const { lado, ruta, vieja, nueva, ancho, x } = g
+      g = null
+      // Parado antes de soltar no es un tirón.
+      const hacia = ev.timeStamp - cuando > 90 ? 0 : -v * lado
+      const pasa = nueva && ev.type !== 'touchcancel' && (hacia > 0.35 || (Math.abs(x) > ancho * 0.3 && hacia > -0.2))
+      const fin = pasa ? -lado * ancho : 0
+      const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches
+      const duration = quieto ? 1 : Math.round(240 + 180 * Math.min(1, Math.abs(fin - x) / ancho))
+      const mover = (e, de, a) => e.animate(
+        [{ transform: `translate3d(${de}px,0,0)` }, { transform: `translate3d(${a}px,0,0)` }],
+        { duration, easing: CURVA, fill: 'forwards' })
+      const deVieja = mover(vieja, x, fin)
+      const deNueva = nueva && mover(nueva, x + lado * ancho, fin + lado * ancho)
+      // Quieta no puede tener transform: descolocaría lo que se pega arriba.
+      vieja.style.transform = ''
+      if (pasa) {
+        nueva.style.transform = ''
+        deNueva.onfinish = () => deNueva.cancel()
+        movida = nueva
+        vivo.current.navegar(ruta)
+      } else {
+        ocupado = true
+        // También si la corta un toque en la barra a medio volver.
+        deVieja.oncancel = () => { ocupado = false; if (nueva) vivo.current.asomar(null) }
+        deVieja.onfinish = () => deVieja.cancel()
+      }
+    }
+
+    caja.addEventListener('touchstart', alPosar, { passive: true })
+    caja.addEventListener('touchmove', alMover, { passive: false })
+    caja.addEventListener('touchend', alSoltar)
+    caja.addEventListener('touchcancel', alSoltar)
+    return () => {
+      caja.removeEventListener('touchstart', alPosar)
+      caja.removeEventListener('touchmove', alMover)
+      caja.removeEventListener('touchend', alSoltar)
+      caja.removeEventListener('touchcancel', alSoltar)
+    }
+  }, [zona])
+}

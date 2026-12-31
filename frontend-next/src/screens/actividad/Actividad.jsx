@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { recordado, recordar } from '../../platform/memoria'
 import { AnimatePresence, motion } from 'motion/react'
 import { api } from '../../platform/api'
 import { useAuth } from '../../platform/auth'
 import { useLiveUpdates } from '../../platform/live'
 import HojaInferior, { useHoja } from '../luniteca/HojaInferior'
-import { FichaDeSuceso, Suceso, sinInicioRepetido, usarFichaDeSuceso } from './sucesos'
+import { FichaDeSuceso, Suceso, sinRepetidos, usarFichaDeSuceso } from './sucesos'
 import Avatar from '../../ui/Avatar'
 import { IconActividad, IconCheck, IconChevron } from '../../ui/icons'
 import { Gente, usarGente } from './gente'
@@ -50,7 +50,7 @@ export default function Actividad() {
     if (CON_AUDIOLIBROS) params.set('con_escucha', 'true')
     const datos = await api(`/activity/feed?${params}`)
     setHayMas(datos.has_more)
-    const nuevos = CON_AUDIOLIBROS ? sinInicioRepetido(datos.items) : datos.items
+    const nuevos = datos.items
     setItems(previos => (desde === 0 ? nuevos : [...(previos || []), ...nuevos]))
   }, [filtro])
 
@@ -84,6 +84,8 @@ export default function Actividad() {
   // Las entradas que ya estaban al llegar la lista salen todas a la vez, sin
   // animar: entrando una a una se veían llegar a destiempo. Solo se anima lo
   // que llega después (en vivo, o al pedir más).
+  // `items` va entero, que de él sale por dónde seguir al pedir más.
+  const aLaVista = useMemo(() => items && sinRepetidos(items), [items])
   const listaPintada = useRef(false)
   useEffect(() => { listaPintada.current = items !== null }, [items])
 
@@ -127,7 +129,7 @@ export default function Actividad() {
 
       <AnimatePresence initial={false}>
         <Lista>
-          {items?.map(item => {
+          {aLaVista?.map(item => {
             const tuyo = item.player?.id === player?.id
             return (
               <motion.button

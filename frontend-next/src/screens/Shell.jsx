@@ -24,7 +24,8 @@ import HojaPerfil from './HojaPerfil'
 import AltaDeLibros from './luniteca/AltaDeLibros'
 // El catálogo de secciones y quién puede ver cada una vive aparte: lo comparten
 // la barra, la hoja de perfil, la guía de Inicio y Ajustes.
-import { lugarDe, puedeVer } from './secciones'
+import { lugarDe, puedeVer, rutasDe } from './secciones'
+import { llegaConElDedo, usarDeslizar } from './deslizar'
 import IndicadorDeScroll from '../ui/IndicadorDeScroll'
 import { useActualizarAlNavegar } from '../platform/actualizar'
 
@@ -33,6 +34,7 @@ export default function Shell() {
   const { player } = useAuth()
   const perfil = useCapa()
   const alta = useCapa()
+  const zona = useRef(null)
   usarPantallaDeArranque(location)
   // Si hay una versión nueva esperando, se carga al cambiar de sección.
   useActualizarAlNavegar(location.pathname)
@@ -49,8 +51,8 @@ export default function Shell() {
   return (
     <AbrirPerfil.Provider value={perfil.abrir}>
       <div className="relative h-full w-full">
-        <main className="relative h-full overflow-hidden">
-          <Secciones location={location} player={player} />
+        <main ref={zona} className="relative h-full overflow-hidden">
+          <Secciones location={location} player={player} zona={zona} />
           {/* En el móvil, el indicador de scroll propio: el de iOS se quedaba
               debajo de las barras pegadas (ver ui/IndicadorDeScroll). */}
           <IndicadorDeScroll />
@@ -111,17 +113,23 @@ function usarPantallaDeArranque(location) {
 //
 // Va en memo: abrir el perfil o añadir un libro es estado de Shell, y no tiene
 // que volver a pintar la Luniteca entera.
-const Secciones = memo(function Secciones({ location, player }) {
+const Secciones = memo(function Secciones({ location, player, zona }) {
   const [puestas, poner] = useState([{ clave: location.pathname, location, primera: true }])
   const ahora = location.pathname
   if (puestas.find(x => x.clave === ahora)?.location !== location) {
     poner(puestas.some(x => x.clave === ahora)
-      ? puestas.map(x => (x.clave === ahora ? { ...x, location } : x))
+      ? puestas.map(x => (x.clave === ahora ? { ...x, location, asoma: 0 } : x))
       : [...puestas, { clave: ahora, location }])
   }
   const quitar = useCallback(clave => poner(l => l.filter(x => x.clave !== clave)), [])
+  // La de al lado, montada mientras se desliza el dedo hacia ella.
+  const asomar = useCallback((ruta, lado) => poner(l => {
+    const sin = l.filter(x => !x.asoma)
+    return ruta ? [...sin, { clave: ruta, asoma: lado, location: { pathname: ruta, search: '', hash: '', state: null, key: 'asoma' } }] : sin
+  }), [])
+  usarDeslizar(zona, rutasDe(player), ahora, asomar)
   return puestas.map(x => (
-    <Pantalla key={x.clave} clave={x.clave} presente={x.clave === ahora} quitar={quitar} lugar={lugarDe(player, x.clave)}>
+    <Pantalla key={x.clave} clave={x.clave} presente={x.clave === ahora} asoma={x.asoma} quitar={quitar} lugar={lugarDe(player, x.clave)}>
       {/* En la primera de la sesión nada anima su entrada: llega con la app. */}
       <AnimatePresence initial={!x.primera}><Rutas key="rutas" location={x.location} /></AnimatePresence>
     </Pantalla>
@@ -168,12 +176,16 @@ const desplazada = e => {
 }
 let ultima = null   // { lugar, nodo } de la que está puesta
 
-function Pantalla({ clave, presente, quitar, lugar, children }) {
+function Pantalla({ clave, presente, asoma, quitar, lugar, children }) {
   const nodo = useRef(null)
 
   useLayoutEffect(() => {
     const yo = nodo.current
     if (!presente) {
+      if (asoma) {
+        yo.style.transform = `translate3d(${asoma * yo.offsetWidth}px,0,0)`
+        return
+      }
       // Se queda hasta que ha salido del todo.
       const reloj = setTimeout(() => quitar(clave), matchMedia('(prefers-reduced-motion: reduce)').matches || vueltaYaAnimada() ? 0 : PASO)
       return () => clearTimeout(reloj)
@@ -183,6 +195,7 @@ function Pantalla({ clave, presente, quitar, lugar, children }) {
     ultima = { lugar, nodo: yo }
     yo.style.visibility = ''
     const otras = [...yo.parentElement.children].filter(e => e !== yo && e.matches('[data-seccion-app]'))
+    if (llegaConElDedo(yo)) return
     if (!antes?.nodo.isConnected || !otras.length) return
     // Con el gesto de volver de iOS, el sistema ya ha enseñado el movimiento.
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || vueltaYaAnimada()) {
@@ -199,6 +212,7 @@ function Pantalla({ clave, presente, quitar, lugar, children }) {
     const opciones = { duration: PASO, easing: 'cubic-bezier(.3,.9,.25,1)', fill: 'forwards' }
     for (const [e, x] of [...sitios, [yo, mio]]) {
       e.getAnimations().forEach(a => a.cancel())
+      e.style.transform = ''
       const a = e.animate([{ transform: en(x) }, { transform: en(x - mio) }], opciones)
       // Quieta no puede tener transform: descolocaría lo que se pega arriba.
       if (e === yo) a.onfinish = () => a.cancel()
