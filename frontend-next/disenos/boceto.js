@@ -303,15 +303,28 @@ function filtrar() {
   const resto_ = $('#resto'), campo = $('#filtro')
   if (!campo) return
   if (d === 'a') {
-    // El campo se pone arriba de un salto ANTES de enfocarlo y ya no se mueve; lo que se anima son los listados.
-    // Si se desplazara (aunque sea con transform) al salir el teclado, Safari lo daría por tapado y movería la página.
+    // Se ve un desplazamiento normal, pero el campo de verdad ya está arriba, quieto, desde ANTES de enfocarlo: si se
+    // moviera (aunque sea con transform) al salir el teclado, Safari lo daría por tapado y movería la página.
+    // Lo que sube es la cabecera, los listados y una copia del buscador, todo a la vez; entre las dos primeras
+    // tapan el campo hasta que la copia llega encima de él.
+    // Al posar el dedo ya se preparan las capas, para que el primer fotograma no espere a dibujarlas.
+    const preparar = (v) => { for (const e of [$('.leyendo'), resto_]) if (e) e.style.willChange = v }
+    campo.closest('.campo').addEventListener('touchstart', () => { preparar('transform'); setTimeout(preparar, 1200, '') }, { passive: true })
     campo.addEventListener('antes-de-enfocar', () => {
       if (innerWidth >= 900) return
       vista.classList.add('buscando')
-      const y = alTope()
-      if (y <= vista.scrollTop + 1) return
+      const y = alTope(), antes = vista.scrollTop
+      if (y <= antes + 1) return
+      const real = $('.mandos-libros'), copia = real.cloneNode(true), dy = y - antes
       vista.scrollTop = y
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) resto_.animate([{ opacity: 0, transform: 'translateY(46px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: muelle })
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+      const r = real.getBoundingClientRect()
+      copia.classList.add('copia'); copia.inert = true
+      $('input', copia).removeAttribute('id'); $('input', copia).value = campo.value
+      Object.assign(copia.style, { top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px` })
+      real.parentElement.append(copia)
+      const sube = [$('.leyendo'), resto_, copia].map((e) => e.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.33, .1, .15, 1)' }))
+      sube[2].onfinish = sube[2].oncancel = () => copia.remove()
     })
     campo.addEventListener('input', () => buscarEnSitio(campo.value))
     campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') campo.blur() })

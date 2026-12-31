@@ -496,6 +496,9 @@ h2 small { font: 500 15px var(--cu); letter-spacing: 0; color: var(--sv); }
 /* El buscador se queda arriba al bajar por los listados. */
 [data-d=a] .mandos-libros { position: sticky; z-index: 2; top: calc(var(--arriba) + 12px); }
 [data-d=a] .mandos-libros::before { content: ''; position: absolute; z-index: -1; inset: calc(var(--arriba) * -1 - 12px) -20px -10px; background: var(--bg); }
+[data-d=a] .mandos-libros.copia { position: fixed; margin: 0; }
+[data-d=a] .copia::before { top: -140px; }
+.copia .campo { box-shadow: inset 0 0 0 2px var(--ac); }
 [data-d=a] .leyendo { position: relative; z-index: 3; }
 [data-d=a] #resto { display: flow-root; }
 .buscando #resto { min-height: 100vh; }
