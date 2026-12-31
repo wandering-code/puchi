@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { motion, usePresence } from 'motion/react'
 import { useArrastreParaCerrar } from '../../ui/arrastre'
 import { algoEncima } from '../../ui/barra'
+import { oscurecerBarra } from '../../platform/tema'
 
 // Una pantalla completa que sube desde abajo: la ficha de un libro y añadir
 // libro. Es la hermana mayor de HojaInferior — misma llegada y mismo gesto para
@@ -44,6 +45,7 @@ export default function PantallaInferior({
   // y solo se mueve. Quien la usa la mantiene montada con la última ficha que
   // se abrió, así que al abrir la siguiente no hay que levantar nada.
   const aVista = abierta && visible
+  useEffect(() => (aVista ? oscurecerBarra() : undefined), [aVista])
   // Con 'fundido' la pantalla ya está en su sitio desde el primer fotograma
   // aunque no se vea: así se puede medir dónde cae su portada mientras el libro
   // todavía está volando hacia ella.

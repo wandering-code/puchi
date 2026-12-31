@@ -7,6 +7,8 @@
 // copia en localStorage: no manda, solo sirve para acertar en el primer
 // fotograma y no soltar un fogonazo blanco al abrir con el oscuro puesto.
 
+import { arrancado, trasArranque } from './arranque'
+
 export const TEMAS = ['claro', 'oscuro']
 
 const CLAVE = 'luni_tema'
@@ -52,10 +54,65 @@ let barraDeFicha = null, barraDePantalla = null
 export function ponerBarraDeFicha(color) { barraDeFicha = color || null; pintarBarra() }
 export function ponerBarraDePantalla(color) { barraDePantalla = color || null; pintarBarra() }
 
+// Una hoja o una pantalla a medio subir oscurece lo de detrás: la barra también.
+let velos = 0
+export function oscurecerBarra() {
+  velos++
+  pintarBarra()
+  return () => { velos--; pintarBarra() }
+}
+
 function pintarBarra() {
+  // Con el splash puesto, la barra es la del splash (index.html).
+  if (!arrancado()) return
   const tema = document.documentElement.dataset.tema === 'oscuro' ? 'oscuro' : 'claro'
-  const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.setAttribute('content', barraDeFicha || barraDePantalla || barraDelEvento?.[tema] || BARRA[tema])
+  const color = conVelo(barraDeFicha || barraDePantalla || barraDelEvento?.[tema] || BARRA[tema])
+  if (color === pintada) return
+  pintada = color
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color)
+  ponerTestigo(color)
+}
+trasArranque(pintarBarra)
+
+// Desde iOS 26 el iPhone no mira theme-color: toma el color de fondo del
+// elemento fijo que haya arriba del todo, en el centro (WebKit,
+// LocalFrameView::fixedContainerEdges). Sin uno puesto a propósito encontraba
+// el <body>, que es fijo, y la franja se quedaba siempre blanca.
+//
+// Tiene que ser: hijo de <body>, de más de 10px de alto, de al menos el 90 % del
+// ancho y con opacidad de 0,1 o más (la opacidad no cambia el color que toma,
+// así que casi no se ve). Y uno NUEVO en cada cambio: solo vuelve a mirar cuando
+// aparece o desaparece un elemento fijo, no cuando cambia de color.
+let pintada = null, testigo = null
+function ponerTestigo(color) {
+  if (!('standalone' in navigator)) return   // solo iPhone y iPad
+  const nuevo = document.createElement('div')
+  nuevo.setAttribute('aria-hidden', 'true')
+  nuevo.dataset.testigoBarra = ''
+  Object.assign(nuevo.style, { position: 'fixed', top: 0, left: 0, right: 0, height: '12px', zIndex: 2147483647, pointerEvents: 'none', opacity: 0.11, backgroundColor: color })
+  document.body.append(nuevo)
+  testigo?.remove()
+  testigo = nuevo
+}
+
+// El color ya resuelto (puede venir como var(--…)) y, si hay algo abierto
+// encima, con su velo.
+let lienzo = null
+function conVelo(color) {
+  const sonda = document.createElement('i')
+  sonda.style.cssText = `display:none;color:${color}`
+  document.body.append(sonda)
+  const resuelto = getComputedStyle(sonda).color
+  sonda.remove()
+  lienzo ||= document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+  lienzo.fillStyle = resuelto
+  lienzo.fillRect(0, 0, 1, 1)
+  if (velos > 0) {
+    lienzo.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-velo').trim()
+    lienzo.fillRect(0, 0, 1, 1)
+  }
+  const [r, g, b] = lienzo.getImageData(0, 0, 1, 1).data
+  return `rgb(${r}, ${g}, ${b})`
 }
 
 // El cambio de tema, como encender y apagar la luz desde el propio botón.

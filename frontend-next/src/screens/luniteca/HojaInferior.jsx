@@ -1,10 +1,11 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'motion/react'
 import { IconX } from '../../ui/icons'
 import { useCapa } from '../../platform/capas'
 import { useArrastreParaCerrar } from '../../ui/arrastre'
 import { LLEGADA, SALIDA, enCss } from '../../ui/curvas'
+import { oscurecerBarra } from '../../platform/tema'
 
 // La hoja que sube desde abajo, una sola para toda la app: filtros, estado,
 // fechas, carpeta… Todo lo que hay que elegir se pide igual, en el mismo sitio
@@ -27,6 +28,7 @@ export default function HojaInferior({ abierta, titulo, etiqueta, onCerrar, chil
   // colgando (estado, fechas, carpeta, lecturas) que casi nunca se abren.
   const usada = useRef(false)
   if (abierta) usada.current = true
+  useEffect(() => (abierta ? oscurecerBarra() : undefined), [abierta])
 
   // Igual que la pantalla completa: al abrirse vuelve arriba y no se deja
   // desplazar hasta que ha terminado de subir. Como tampoco se desmonta, si no

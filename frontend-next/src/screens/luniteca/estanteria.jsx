@@ -65,6 +65,9 @@ export function CabeceraLeyendo({ entries, onAbrir, vacia = 'No tienes ningún l
   }, [primero, muestra])
   const n = entries.length
   return (
+    <>
+    {/* Lo que asoma por encima al tirar hacia abajo: del color de la cabecera. */}
+    {!muestra && <i aria-hidden className="cabecera-rebote" style={{ background: `color-mix(in srgb, ${primero || SIN_COLOR} 70%, #000)` }} />}
     <section ref={raiz} data-cabecera className="cabecera-leyendo">
       {colores && (
         <span
@@ -84,6 +87,7 @@ export function CabeceraLeyendo({ entries, onAbrir, vacia = 'No tienes ningún l
         </div>
       ) : <p className="relative px-5 pt-3 text-[15px] text-white/80">{vacia}</p>}
     </section>
+    </>
   )
 }
 

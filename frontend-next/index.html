@@ -62,15 +62,16 @@
       html[data-tema="oscuro"], html[data-tema="oscuro"] body { background: #141214; }
       /* El splash: el mismo que las imágenes de arranque de iOS
          (public/splash/). Fondo liso y logo de 48px al centro. */
-      .splash { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #ffffff; }
+      .splash { position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center; justify-content: center; background: #ffffff; }
       html[data-tema="oscuro"] .splash { background: #141214; }
       .splash img { width: 48px; height: 48px; object-fit: contain; transform: translateY(var(--splash-dy, 0px)); }
     </style>
   </head>
   <body>
-    <!-- React sustituye este splash en su primer render, ya con la app: con
-         la sesión guardada no se espera al servidor (platform/auth.jsx). -->
-    <div id="root"><div class="splash"><img src="/icons/splash-logo.webp" alt="" fetchpriority="high" /></div></div>
+    <!-- La app se monta debajo del splash, y platform/arranque.js lo quita
+         cuando lo que se va a ver está entero. -->
+    <div id="root"></div>
+    <div id="splash" class="splash"><img src="/icons/splash-logo.webp" alt="" fetchpriority="high" /></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -760,9 +760,11 @@
 :root[data-color-dropped="rojo"] { --color-seccion-dropped: var(--paleta-rojo); }
 
 /* ── Una estantería (luniteca/estanteria.jsx) ────────────────────────────── */
+.cabecera-rebote { position: absolute; left: 0; right: 0; top: -100vh; height: calc(100vh + 1px); will-change: transform; }
+@media (width >= 900px) { .cabecera-rebote { display: none; } }
 .cabecera-leyendo { position: relative; z-index: 3; isolation: isolate; margin: 0 -20px; padding-bottom: 24px; overflow: hidden; color: #fff; background: #342c30; border-radius: 0 0 32px 32px; }
 /* Arriba del todo es de un solo color, el mismo que la barra de estado. */
-.cabecera-tono { position: absolute; inset: 0; background: linear-gradient(color-mix(in srgb, var(--c1) 70%, #000), transparent 90px), linear-gradient(#0000004d, #00000085), var(--tono); }
+.cabecera-tono { position: absolute; inset: 0; background: linear-gradient(color-mix(in srgb, var(--c1) 70%, #000) 12px, transparent 100px), linear-gradient(#0000004d, #00000085), var(--tono); }
 .mesa { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; padding: 10px 20px 0; }
 .mesa button { display: flex; flex-direction: column; min-width: 0; text-align: left; }
 .mesa button:active .mesa-libro { transform: scale(.97); }

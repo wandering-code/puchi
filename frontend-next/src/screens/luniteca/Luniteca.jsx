@@ -1,5 +1,6 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { recordado, recordar } from '../../platform/memoria'
+import { loMismo, recordado, recordar } from '../../platform/memoria'
+import { esperarA, trasArranque } from '../../platform/arranque'
 import { useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../platform/auth'
 import { api } from '../../platform/api'
@@ -25,7 +26,6 @@ export default function Luniteca() {
   // platform/memoria) y cargar() lo refresca por detrás. null = cargando.
   const claveMemoria = `luniteca:${player.id}`
   const [shelf, setShelf] = useState(() => recordado(claveMemoria) ?? null)
-  useEffect(() => { if (shelf) recordar(claveMemoria, shelf) }, [shelf, claveMemoria])
   // Si se llegó a enseñar la pantalla vacía, lo que llega entra con un fundido
   // de todo el bloque, no de golpe.
   const huboEspera = useRef(shelf === null)
@@ -37,6 +37,7 @@ export default function Luniteca() {
   if (abierto) ultimaFicha.current = abierto
   const enFicha = abierto || ultimaFicha.current
   const [error, setError] = useState(null)
+  useEffect(() => { if (shelf && !error) recordar(claveMemoria, shelf, { enDisco: true }) }, [shelf, error, claveMemoria])
 
   // La vista es de la cuenta, no del navegador: si eliges lomos, los ves aquí
   // y en la estantería de cualquiera, entres desde donde entres.
@@ -50,18 +51,20 @@ export default function Luniteca() {
     try {
       const datos = await api(`/shelf/personal?player_id=${player.id}`)
       const lista = Array.isArray(datos) ? datos : []
-      setShelf(lista)
+      setShelf(previa => (loMismo(previa, lista) ? previa : lista))
       // Si la ficha abierta se ha borrado desde otro sitio, se cierra sola; si
       // ha cambiado, se resincroniza con la versión fresca.
       ficha.reemplazar(prev => prev ? (lista.find(x => x.id === prev.id) || null) : prev)
       setError(null)
     } catch (err) {
-      setShelf([])
+      setShelf(previa => previa || [])
       setError(err.message || 'No se pudo cargar la estantería')
     }
   }, [player.id])
 
-  useEffect(() => { cargar() }, [cargar])
+  // Al abrir la app con copia guardada, se da un momento a que llegue lo de
+  // ahora; sin copia, se espera.
+  useEffect(() => { esperarA(cargar(), recordado(claveMemoria) ? 700 : undefined) }, [cargar, claveMemoria])
 
   // Un cambio hecho desde otro dispositivo — o desde la Puchi actual, que
   // escribe en la misma base de datos — se ve aquí sin recargar.
@@ -224,7 +227,7 @@ export default function Luniteca() {
   // el color mientras bajas.
   useEffect(() => {
     if (!shelf?.length) return
-    return precargarColores(shelf.map(e => e.book?.cover_url))
+    trasArranque(() => precargarColores(shelf.map(e => e.book?.cover_url)))
   }, [shelf])
 
   // Mismo motivo que arriba, pero con la forma de los lomos subidos a mano
@@ -232,9 +235,9 @@ export default function Luniteca() {
   // ensancharse o afinarse uno a uno al bajar por la balda.
   useEffect(() => {
     if (!shelf?.length) return
-    return precargarProporciones(
+    trasArranque(() => precargarProporciones(
       shelf.filter(e => e.book?.spine_url && e.book?.spine_custom).map(e => e.book.spine_url),
-    )
+    ))
   }, [shelf])
 
   // Y la de las portadas: el libro que vuela desde la balda a la ficha tiene
@@ -243,7 +246,7 @@ export default function Luniteca() {
   // primera visita.
   useEffect(() => {
     if (!shelf?.length) return
-    return precargarProporciones(shelf.map(e => e.book?.cover_url))
+    trasArranque(() => precargarProporciones(shelf.map(e => e.book?.cover_url)))
   }, [shelf])
 
   // Mientras carga se pinta la misma pantalla, no un esqueleto aparte: al

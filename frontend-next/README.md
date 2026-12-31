@@ -529,6 +529,15 @@ Las reglas del teclado, en `src/platform/viewport.js`:
   en el nuevo antes de enfocarlo, y lo que se anima es una copia.
 - Nada va pegado al teclado, salvo el campo del chat. La barra inferior se esconde.
 
+### Al abrir, y la franja de arriba
+
+- El splash no se quita hasta que lo que se ve está entero, con un tope de 4 s
+  (`platform/arranque.js`). La Luniteca y el Club guardan una copia en el dispositivo
+  (`platform/memoria.js`), que se borra al cerrar sesión.
+- Desde iOS 26 la franja de la hora no usa `theme-color`: toma el color de un elemento
+  fijo pegado arriba, y solo lo relee si aparece uno nuevo (`ponerTestigo` en
+  `platform/tema.js`).
+
 ### El aspecto
 
 - `screens/luniteca/estanteria.jsx`: cabecera de lo que se está leyendo, buscador y

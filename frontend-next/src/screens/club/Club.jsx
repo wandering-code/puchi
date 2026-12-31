@@ -1,5 +1,6 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { recordado, recordar } from '../../platform/memoria'
+import { loMismo, recordado, recordar } from '../../platform/memoria'
+import { esperarA } from '../../platform/arranque'
 import { AnimatePresence } from 'motion/react'
 import { api } from '../../platform/api'
 import { esAdmin as esElAdmin, useAuth } from '../../platform/auth'
@@ -42,9 +43,9 @@ export default function Club() {
   // Como en la Luniteca: con lo de la última vez en esta sesión, si la hubo
   // (platform/memoria), y refrescado por detrás. null = cargando.
   const [entradas, setEntradas] = useState(() => recordado('club') ?? null)
-  useEffect(() => { if (entradas) recordar('club', entradas) }, [entradas])
   const huboEspera = useRef(entradas === null)
   const [error, setError] = useState(null)
+  useEffect(() => { if (entradas && !error) recordar('club', entradas, { enDisco: true }) }, [entradas, error])
 
   // La misma forma de mirar que tengas puesta en tu estantería: es tuya, no de
   // cada estantería (ver platform/preferencias).
@@ -69,19 +70,19 @@ export default function Club() {
     try {
       const datos = await api('/shelf/club')
       const lista = (Array.isArray(datos) ? datos : []).map(comoEntrada)
-      setEntradas(lista)
+      setEntradas(previas => (loMismo(previas, lista) ? previas : lista))
       // Si la ficha abierta ha cambiado (o la ha borrado el admin desde otro
       // sitio), se resincroniza o se cierra sola.
       ficha.reemplazar(prev => prev ? (lista.find(x => x.id === prev.id) || null) : prev)
       setError(null)
     } catch (err) {
-      setEntradas([])
+      setEntradas(previas => previas || [])
       setError(err.message || 'No se ha podido cargar la estantería del club')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  useEffect(() => { cargar() }, [cargar])
+  useEffect(() => { esperarA(cargar(), recordado('club') ? 700 : undefined) }, [cargar])
 
   // Todo lo que cambia lo que se ve en esta lista: un libro propuesto o
   // activado ('club'), sus datos ('books'), una puntuación nueva —que mueve la

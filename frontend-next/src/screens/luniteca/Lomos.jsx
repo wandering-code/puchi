@@ -996,6 +996,7 @@ const Lomo = memo(function Lomo({ entry, onAbrir, sinPrisa = false, generoDelAut
         data-libro={entry.id}
         data-tapa
         data-canto
+        data-lomo-vacio={lleno ? undefined : ''}
         // Se pasa el nodo: la animación de abrir clona este mismo lomo para
         // que el que sale volando sea idéntico al que estaba en la balda.
         onClick={ev => onAbrir(entry, ev.currentTarget)}
