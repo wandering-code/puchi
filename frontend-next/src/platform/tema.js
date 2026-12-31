@@ -81,15 +81,18 @@ trasArranque(pintarBarra)
 //
 // Tiene que ser: hijo de <body>, de más de 10px de alto, de al menos el 90 % del
 // ancho y con opacidad de 0,1 o más (la opacidad no cambia el color que toma,
-// así que casi no se ve). Y uno NUEVO en cada cambio: solo vuelve a mirar cuando
+// así que casi no se ve). La máscara transparente quita lo poco que se veía, que
+// en la tablet era una franja sobre la ficha: WebKit no la tiene en cuenta ni
+// para elegir el elemento ni para su color. Y uno NUEVO en cada cambio: solo vuelve a mirar cuando
 // aparece o desaparece un elemento fijo, no cuando cambia de color.
+const NADA = 'linear-gradient(transparent, transparent)'
 let pintada = null, testigo = null
 function ponerTestigo(color) {
   if (!('standalone' in navigator)) return   // solo iPhone y iPad
   const nuevo = document.createElement('div')
   nuevo.setAttribute('aria-hidden', 'true')
   nuevo.dataset.testigoBarra = ''
-  Object.assign(nuevo.style, { position: 'fixed', top: 0, left: 0, right: 0, height: '12px', zIndex: 2147483647, pointerEvents: 'none', opacity: 0.11, backgroundColor: color })
+  Object.assign(nuevo.style, { position: 'fixed', top: 0, left: 0, right: 0, height: '12px', zIndex: 2147483647, pointerEvents: 'none', opacity: 0.11, backgroundColor: color, webkitMaskImage: NADA, maskImage: NADA })
   document.body.append(nuevo)
   testigo?.remove()
   testigo = nuevo

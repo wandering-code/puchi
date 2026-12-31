@@ -25,6 +25,7 @@ function difuminar(img) {
 // La portada a dos tintas, para «Cantos»: en gris y estampada sobre el color del
 // libro. Se dibuja una vez y queda quieta; sin leer píxeles, que con las portadas
 // de otros sitios no se puede.
+const BORROSO = [1, 2, 3, 2] // cuánto se corre en cada pasada
 function estampar(img, color) {
   const w = 720, h = 960, gris = lienzo(w, h), g = gris.getContext('2d')
   g.imageSmoothingQuality = 'high'
@@ -34,12 +35,30 @@ function estampar(img, color) {
   g.globalCompositeOperation = 'saturation'
   g.fillStyle = '#808080'
   g.fillRect(0, 0, w, h)
+  // Un poco desenfocada, para que no compita con el título (Safari no tiene
+  // `filter` en el lienzo): en pequeño, se promedia varias veces consigo misma
+  // corrida unos puntos. Encogerla y estirarla sin más dejaba cuadritos.
+  let borrosa = gris
+  const reducir = n => {
+    const paso = lienzo(w / n, h / n), p = paso.getContext('2d')
+    p.imageSmoothingQuality = 'high'
+    p.drawImage(borrosa, 0, 0, paso.width, paso.height)
+    borrosa = paso
+  }
+  reducir(2); reducir(4)
+  for (const d of BORROSO) {
+    const paso = lienzo(w / 4, h / 4), p = paso.getContext('2d')
+    ;[[0, 0], [d, d], [-d, d], [d, -d], [-d, -d]].forEach(([dx, dy], i) => { p.globalAlpha = 1 / (i + 1); p.drawImage(borrosa, dx, dy) })
+    borrosa = paso
+  }
+  reducir(2)
   const c = lienzo(w, h), x = c.getContext('2d')
+  x.imageSmoothingQuality = 'high'
   x.fillStyle = color
   x.fillRect(0, 0, w, h)
   x.globalCompositeOperation = 'hard-light'
   x.globalAlpha = 0.5
-  x.drawImage(gris, 0, 0)
+  x.drawImage(borrosa, 0, 0, w, h)
   x.globalCompositeOperation = 'multiply'
   x.globalAlpha = 0.55
   x.fillStyle = color
