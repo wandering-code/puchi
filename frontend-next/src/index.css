@@ -461,38 +461,8 @@
 @layer utilities {
   @media (hover: hover) and (pointer: fine) {
     .deja-la-barra { margin-right: -0.625rem; padding-right: 0.625rem; }
-    .deja-la-barra-ancho { width: calc(100% + 1.875rem); }
   }
 }
-
-/* ── Sección plegada ─────────────────────────────────────────────────────
-   Una sección de la estantería plegada del todo es solo su franja de título:
-   baja hasta el borde de abajo de la tarjeta (tapando su relleno) y se
-   redondea como ella. Sin esto quedaba una tira de tarjeta bajo la franja, y
-   las esquinas rectas de la franja asomaban por fuera de las redondas.
-   Solo cuando el contenido está plegado DE VERDAD (data-plegado lo pone
-   Desplegable en el último fotograma, y el telón lo tiene en cuenta), y solo
-   el Desplegable de la sección, no el de un año (por eso el `>`). Fuera de
-   capa: tiene que ganar a -mt-4/border-b de las utilidades. */
-[data-caja-seccion]:has(> [data-plegado]) > .titulo-banda {
-  margin-bottom: -1rem;
-  border-bottom-left-radius: inherit;
-  border-bottom-right-radius: inherit;
-  border-bottom-width: 0;
-}
-
-/* ── Secciones de la estantería: capas propias, siempre ──────────────────
-   Cada tarjeta de sección y el contenido que se pliega dentro llevan su capa
-   de la GPU desde el principio. En Safari de iOS, pintar lomos es caro, y al
-   plegar o desplegar el navegador tenía que sacarlos a una capa al empezar la
-   animación y devolverlos al acabar: repintándolos en los dos momentos. Medido
-   en el simulador: tirones de 100-300ms en mitad del movimiento. Con capa
-   propia, lo que se desliza no se repinta, y el contenido que aparece se pinta
-   antes de que arranque la animación (ver cuandoHayaFluidez en Desplegable).
-   Son pocas capas grandes y Safari solo pinta los trozos que están a la
-   vista. */
-[data-caja-seccion] { will-change: transform; }
-[data-caja-seccion] [data-desplegable] { will-change: opacity; }
 
 /* ── Safe areas ──────────────────────────────────────────────────────────
    Solo valen algo con viewport-fit=cover en el meta viewport (index.html).
@@ -588,11 +558,14 @@
 .ficha-cartel { position: relative; z-index: 1; display: flex; justify-content: center; padding: calc(env(safe-area-inset-top, 0px) + 34px) 0 34px; }
 .ficha-tinte { position: absolute; inset: 0; background: var(--c); }
 .ficha-tinte, .ficha-fondo::before { transition: background-color .35s; }
+[data-recien] .ficha-tinte, [data-recien] .ficha-fondo::before { transition: none; }
 .ficha-portada { position: relative; width: min(42vw, 200px); will-change: transform; }
 .ficha-portada .sombra-portada { box-shadow: 0 2px 4px rgb(0 0 0 / .27), 0 28px 44px -18px rgb(0 0 0 / .67); }
 .ficha-papel { position: relative; min-height: 60vh; padding: 28px 22px calc(var(--kb, 0px) + env(safe-area-inset-bottom, 0px) + var(--mini, 0px) + 34px); background: var(--color-bg); border-radius: var(--radius-xl3) var(--radius-xl3) 0 0; }
 .ficha-botones { position: sticky; z-index: 4; top: calc(env(safe-area-inset-top, 0px) + 14px); height: 0; display: flex; justify-content: space-between; padding: 0 16px; pointer-events: none; }
 .ficha-botones > :first-child { margin-left: auto; }
+/* Esta se va con la página al bajar: solo la X se queda, y así no tapa. */
+.ficha-accion { position: absolute; z-index: 4; top: calc(env(safe-area-inset-top, 0px) + 14px); left: 16px; }
 .ficha-redondo { pointer-events: auto; flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-top: 14px; border-radius: 50%; background: rgb(0 0 0 / .4); color: #fff; }
 .ficha-asa { position: absolute; z-index: 5; top: calc(env(safe-area-inset-top, 0px) + 6px); left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: rgb(255 255 255 / .5); pointer-events: none; }
 @media (width >= 900px) {
@@ -728,12 +701,6 @@
 :root[data-tema="oscuro"][data-acento="pino"] {
   --color-accent: #6fb3ae; --color-accent-soft: rgba(111,179,174,0.16); --color-accent-line: rgba(111,179,174,0.42);
 }
-
-/* El ancho mínimo de cada portada en la cuadrícula (ver Coleccion): con 68px
-   salen 4 columnas en casi cualquier móvil; pequeñas, 5; grandes, 3. */
-:root { --portada-min: 68px; }
-:root[data-portadas="pequenas"] { --portada-min: 56px; }
-:root[data-portadas="grandes"]  { --portada-min: 92px; }
 
 /* ── Colores de cada sección ─────────────────────────────────────────────
    La paleta entre la que elige cada sección (COLORES_SECCION en tema.js), en

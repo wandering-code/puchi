@@ -35,6 +35,24 @@ function cajaSinGiro(e) {
   return r
 }
 
+// Una copia que ya se ve en el mismo fotograma: una <img> recién copiada vuelve
+// a cargarse, y mientras tanto el libro volaría en blanco. Se copia su dibujo.
+function copiar(e) {
+  const copia = e.cloneNode(true), reales = e.querySelectorAll('img')
+  copia.querySelectorAll('img').forEach((img, i) => {
+    const real = reales[i]
+    if (!real.complete || !real.naturalWidth) return
+    const k = Math.min(1, (real.clientWidth || real.naturalWidth) * devicePixelRatio / real.naturalWidth)
+    const dibujo = document.createElement('canvas')
+    dibujo.width = Math.round(real.naturalWidth * k)
+    dibujo.height = Math.round(real.naturalHeight * k)
+    dibujo.className = real.className.replace('opacity-0', 'opacity-100')
+    dibujo.getContext('2d').drawImage(real, 0, 0, dibujo.width, dibujo.height)
+    img.replaceWith(dibujo)
+  })
+  return copia
+}
+
 // Dos caras unidas por la bisagra, y cada una gira por su cuenta con su propia
 // perspectiva: con las dos dentro de una caja preserve-3d, Safari no pintaba el
 // lomo. En el hueco se ve el mismo lomo que en la balda, así que el relevo no
@@ -43,7 +61,7 @@ function sacar(cartel, destino, origen, a, b, abriendo) {
   const c = cartel.getBoundingClientRect()
   const s = a.height / b.height, x = a.right - b.left, y = a.top + a.height / 2 - b.top - b.height / 2
   const torcido = /rotate\(([-\d.]+)deg\)/.exec(origen.style.transform)?.[1] || 0
-  const caja = document.createElement('div'), lomo = origen.cloneNode(true), cara = destino.firstElementChild.cloneNode(true)
+  const caja = document.createElement('div'), lomo = origen.cloneNode(true), cara = copiar(destino.firstElementChild)
   caja.className = 'libro3d'
   caja.setAttribute('aria-hidden', 'true')
   Object.assign(caja.style, { left: `${b.left - c.left}px`, top: `${b.top - c.top}px`, width: `${b.width}px`, height: `${b.height}px` })
@@ -161,7 +179,7 @@ export function crearVuelo(buscar, piezas) {
       const libro = sacar(capa, destino, origen, a, b, false)
       todo.push(...libro.anima); an = libro.anima[0]; quitarLibro = libro.quitar
     } else {
-      suelta = destino.cloneNode(true)
+      suelta = copiar(destino)
       suelta.removeAttribute('data-portada-ficha')
       Object.assign(suelta.style, { position: 'absolute', zIndex: 3, margin: 0, opacity: 1, left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px`, transformOrigin: '0 0' })
       capa.append(suelta)

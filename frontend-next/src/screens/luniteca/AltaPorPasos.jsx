@@ -23,6 +23,9 @@ export default function AltaPorPasos({ titulo, alClub, onAnadido, onHecho, onAtr
   const [error, setError] = useState(null)
   const [color] = useState(() => COLORES[Math.floor(Math.random() * COLORES.length)])
   const avisarAlta = useDeshacerAlta()
+  // La palabra más larga manda: que quepa entera en la portada, sin partirse.
+  const larga = Math.max(...(datos.title || 'Título').split(/\s+/).map(p => p.length))
+  const letra = Math.max(8, Math.min(14, 96 / larga))
   const mueve = useRef(null)
   const sentido = useRef(0)
   // En el club no hay estado que elegir: se propone y ya.
@@ -79,13 +82,13 @@ export default function AltaPorPasos({ titulo, alClub, onAnadido, onHecho, onAtr
 
       <div className="mt-3 flex items-center gap-5">
         <div className="flex h-[123px] w-[82px] shrink-0 flex-col justify-between overflow-hidden rounded-tapa py-[11px] pl-3.5 pr-2 text-white shadow-[inset_6px_0_0_#0002,0_14px_24px_-12px_#0009]" style={{ background: color }} aria-hidden>
-          <b className="line-clamp-5 font-display text-sm font-bold leading-[1.08] [overflow-wrap:anywhere]">{datos.title || 'Título'}</b>
+          <b className="line-clamp-5 font-display font-bold leading-[1.08] [overflow-wrap:anywhere]" style={{ fontSize: letra }}>{datos.title || 'Título'}</b>
           <small className="truncate text-[10px] opacity-85">{datos.author || 'Autor'}</small>
         </div>
         <h2 data-paso className="flex-1 font-display text-[1.875rem] font-bold leading-[1.05] tracking-[-0.02em] text-balance">{paso ? paso.pregunta : '¿Dónde lo pongo?'}</h2>
       </div>
 
-      <label data-paso className={`mandos-campo mt-5 !h-[62px] !flex-none !pr-[17px] ${paso ? '' : 'hidden'}`}>
+      <label data-paso className={`mandos-campo mt-5 !h-[62px] !flex-none !pr-[17px] ${paso ? '' : '!hidden'}`}>
         <input
           id="alta-paso"
           value={valor}

@@ -118,11 +118,14 @@ function usarColores(urls) {
   return { colores: ya(), deEntrada }
 }
 
+// El color de la ficha, pedido al posar el dedo: así llega antes que ella.
+const prepararColor = entry => { colorDePortada(entry.book.cover_url, { urgente: true }) }
+
 const LibroEnMesa = memo(function LibroEnMesa({ entry, onAbrir }) {
   const total = totalPages(entry)
   const pct = Math.round(progressPct(entry) || 0)
   return (
-    <button data-libro={entry.id} onClick={ev => onAbrir(entry, ev.currentTarget)} aria-label={`${entry.book.title}${total ? `, ${pct} %` : ''}`}>
+    <button data-libro={entry.id} onPointerDown={() => prepararColor(entry)} onClick={ev => onAbrir(entry, ev.currentTarget)} aria-label={`${entry.book.title}${total ? `, ${pct} %` : ''}`}>
       <span className="mesa-libro"><span data-tapa className="block w-full"><Cover url={entry.book.cover_url} title={entry.book.title} priority urgente ajustar /></span></span>
       <span className="mesa-dice">
         <b>{entry.book.title}</b>
@@ -428,7 +431,7 @@ const conComa = n => n.toLocaleString('es')
 // de Motion cuestan 100 ms de bloqueo por cada tecla del buscador (medido).
 const PortadaLibro = memo(function PortadaLibro({ entry, onAbrir, conNota = false }) {
   return (
-    <button data-libro={entry.id} onClick={ev => onAbrir(entry, ev.currentTarget)} aria-label={entry.book.title} className="libro-pulsa block w-full text-left">
+    <button data-libro={entry.id} onPointerDown={() => prepararColor(entry)} onClick={ev => onAbrir(entry, ev.currentTarget)} aria-label={entry.book.title} className="libro-pulsa block w-full text-left">
       {/* `priority`: con carga perezosa, al bajar deprisa se veían llegar. */}
       <span data-tapa className="block"><Cover url={entry.book.cover_url} title={entry.book.title} priority /></span>
       {conNota && <span className="mt-[7px] block h-5 text-[13px] font-semibold leading-5 text-ink-dim">{entry.rating > 0 && `★ ${conComa(entry.rating)}`}</span>}
@@ -439,7 +442,7 @@ const PortadaLibro = memo(function PortadaLibro({ entry, onAbrir, conNota = fals
 const FilaLibro = memo(function FilaLibro({ entry, onAbrir }) {
   const fechas = readingDatesLabel(entry), paginas = totalPages(entry)
   return (
-    <button data-libro={entry.id} onClick={ev => onAbrir(entry, ev.currentTarget)} className="libro-pulsa flex w-full items-center gap-4 py-2 text-left">
+    <button data-libro={entry.id} onPointerDown={() => prepararColor(entry)} onClick={ev => onAbrir(entry, ev.currentTarget)} className="libro-pulsa flex w-full items-center gap-4 py-2 text-left">
       <span data-tapa className="block w-[50px] shrink-0"><Cover url={entry.book.cover_url} priority /></span>
       <span className="min-w-0 flex-1">
         <b className="line-clamp-2 text-base font-semibold leading-tight">{entry.book.title}</b>

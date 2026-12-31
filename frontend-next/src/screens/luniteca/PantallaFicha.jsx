@@ -61,6 +61,10 @@ export default function PantallaFicha({
         if (!vigente) return
         setMoviendose(true)
         capa.style.visibility = 'visible'
+        // El color de este libro, de golpe: que no venga fundiéndose desde el
+        // del último que se abrió. Si llega más tarde, entonces sí se funde.
+        capa.dataset.recien = ''
+        requestAnimationFrame(() => requestAnimationFrame(() => { delete capa.dataset.recien }))
         ponerBarraDeFicha(color)
         if (vuelo?.alAbrir() && !movimientoReducido() && motor.current.ir()) return posar(900)
         ponerFicha('abierta')
@@ -177,8 +181,8 @@ export default function PantallaFicha({
         >
           <div className="ficha-botones">
             <button data-boton-ficha onClick={() => onX()} aria-label={etiquetaCerrar} data-pulsa="0.9" className="ficha-redondo order-2"><IconX className="h-5 w-5" /></button>
-            <span data-boton-ficha>{accion}</span>
           </div>
+          <span data-boton-ficha className="ficha-accion">{accion}</span>
           <div ref={poner('cartel')} className="ficha-cartel">
             <i ref={poner('tinte')} className="ficha-tinte" aria-hidden />
             <div ref={poner('destino')} key={clave} data-portada-ficha className="ficha-portada">{portada}</div>

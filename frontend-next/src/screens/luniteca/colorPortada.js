@@ -177,7 +177,10 @@ function leerColor(url) {
   return new Promise(resolve => {
     const terminar = resolve
     const img = new Image()
-    img.crossOrigin = 'anonymous'
+    // Solo si viene de otro sitio: pedir una nuestra así la guarda el navegador
+    // como otra distinta, y la siguiente portada igual tendría que bajarla otra
+    // vez (volvía a la balda en blanco).
+    if (new URL(url, location.href).origin !== location.origin) img.crossOrigin = 'anonymous'
     img.onerror = () => terminar(null)
     img.onload = () => {
       try {

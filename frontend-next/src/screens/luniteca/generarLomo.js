@@ -29,7 +29,7 @@ const FRANJA = 0.04 // igual que Lomos.jsx: el 4% izquierdo de la portada
 function cargarImagen(url) {
   return new Promise((resolve) => {
     const img = new Image()
-    img.crossOrigin = 'anonymous'
+    if (new URL(url, location.href).origin !== location.origin) img.crossOrigin = 'anonymous' // ver colorPortada.js
     img.onload = () => resolve(img)
     // Portada de otro origen sin CORS, red caída, lo que sea: sin imagen,
     // no sin lomo entero.
