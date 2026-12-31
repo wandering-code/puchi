@@ -63,7 +63,7 @@ const cara = (p, c = '') => `<span class="cara ${c}${p.on ? ' on' : ''}"><img sr
 
 // ─── Estado de la prueba ──────────────────────────────────────────────────
 const params = new URLSearchParams(location.search)
-let d = params.get('d') || leer('d', '')
+let d = params.get('d') || leer('d', 'a')
 let club = params.has('club') ? params.get('club') === '1' : leer('club', true)
 let tema = leer('tema', 'auto')
 let ruta = params.get('ver') || 'luniteca'
@@ -84,6 +84,36 @@ const fase = (f) => {
 }
 const luna = (f, c = '') => `<svg class="luna ${c}" viewBox="-51 -51 102 102" aria-hidden="true"><circle class="sombra" r="50"/><path class="luz" d="${fase(f)}"/>${c.includes('grande') ? '<g class="crater"><circle cx="17" cy="-22" r="9"/><circle cx="-14" cy="12" r="13"/><circle cx="25" cy="17" r="6"/><circle cx="-22" cy="-21" r="5.500"/><circle cx="6" cy="33" r="4"/></g>' : ''}</svg>`
 
+const abiertos = new Set(['2026'])
+const rejilla = (B) => `<div class="rejilla">${B.map((b) => boton(b, `${portada(b)}<span class="nota">${b.r ? `★ ${String(b.r).replace('.', ',')}` : ''}</span>`)).join('')}</div>`
+// Abrir un año: las portadas del montón vuelan a su sitio y lo de debajo se aparta, solo con transform.
+function abrirAño(k) {
+  const sec = $(`[data-año="${k}"]`), cab = $('button', sec), mini = $$('.monton .tapa', cab), abre = !abiertos.has(k)
+  const despues = []
+  for (let e = sec.nextElementSibling; e; e = e.nextElementSibling) despues.push(e)
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const antes = sec.offsetHeight, desde = mini.map((m) => m.getBoundingClientRect())
+  cab.setAttribute('aria-expanded', abre)
+  const correr = (dy) => { if (!quieto) despues.forEach((e) => e.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 480, easing: muelle })) }
+  if (abre) {
+    abiertos.add(k)
+    sec.insertAdjacentHTML('beforeend', rejilla(leidos().filter((b) => (b.f?.slice(0, 4) || 'Sin fecha') === k)))
+    correr(antes - sec.offsetHeight)
+    if (!quieto) $$('.rejilla > button', sec).slice(0, 15).forEach((e, i) => {
+      const a = desde[i], z = $('.tapa', e).getBoundingClientRect()
+      e.style.transformOrigin = '0 0'
+      e.animate(a ? [{ transform: `translate(${a.left - z.left}px, ${a.top - z.top}px) scale(${a.width / z.width})` }, { transform: 'none' }] : [{ opacity: 0, transform: 'translateY(-30px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: a ? 0 : 60 + i * 16, easing: muelle, fill: 'backwards' })
+    })
+  } else {
+    abiertos.delete(k)
+    const g = $('.rejilla', sec)
+    // La rejilla se queda pintada encima mientras lo de debajo sube a taparla.
+    Object.assign(g.style, { position: 'absolute', left: 0, right: 0, top: `${g.offsetTop}px`, pointerEvents: 'none' })
+    correr(antes - sec.offsetHeight)
+    if (quieto) g.remove(); else g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }).onfinish = () => g.remove()
+  }
+}
+
 // ─── Luniteca ─────────────────────────────────────────────────────────────
 const buscador = () => `<label class="campo buscar">${ico('lupa')}<input id="filtro" type="search" enterkeyhint="search" autocomplete="off" placeholder="Busca en tu estantería"></label>`
 const yo = () => `<button class="yo" data-perfil aria-label="Tu perfil"><img src="/avatars/cat-surprised.svg" alt=""></button>`
@@ -91,17 +121,14 @@ const titulo = (t, n) => `<h2>${t}<small>${n}</small></h2>`
 
 const LUNITECA = {
   a() {
-    const L = de('reading')
-    return `<header class="techo">${`<b>Luniteca</b>`}${yo()}</header>
-    <section class="heroes"><div class="fondos">${L.map((b) => `<i style="--c:${b.c}"></i>`).join('')}</div>
-      <div class="carril" data-carril>${L.map((b) => `<article class="heroe">${boton(b, portada(b), 'libro-heroe')}
-        <h1>${esc(b.t)}</h1><p>${esc(b.a)}</p>
-        <div class="avance"><i style="transform:scaleX(${b.cp / b.n})"></i></div>
-        <div class="cuenta"><span>Página ${b.cp} de ${b.n}</span><b>${pct(b)} %</b></div></article>`).join('')}</div>
-      <div class="puntos">${L.map(() => '<i></i>').join('')}</div></section>
+    const L = de('reading'), años = new Map()
+    for (const b of leidos()) { const k = b.f?.slice(0, 4) || 'Sin fecha'; años.has(k) ? años.get(k).push(b) : años.set(k, [b]) }
+    const tono = L.map((b, i) => `${b.c} ${L.length > 1 ? Math.round((i / (L.length - 1)) * 100) : 0}%`)
+    return `<section class="leyendo" style="--tono:${L.length > 1 ? `linear-gradient(100deg in oklab, ${tono.join(', ')})` : L[0]?.c ?? 'var(--ac)'}"><header class="techo"><b>Luniteca</b>${yo()}</header>
+      ${L.length ? `<div class="mesa n${Math.min(L.length, 4)}">${L.map((b) => boton(b, `<span class="pie-libro">${portada(b)}</span><span class="dice"><b>${esc(b.t)}</b><small>${esc(b.a)}</small><span class="avance"><i style="transform:scaleX(${b.cp / b.n})"></i></span><em>${pct(b)} %<small> · pág. ${b.cp}</small></em></span>`)).join('')}</div>` : '<p class="nada-abierto">No tienes ningún libro empezado.</p>'}</section>
     <div class="cuerpo">${buscador()}<div id="resto">
-      ${titulo('Por leer', de('want_to_read').length)}<div class="fila">${de('want_to_read').slice(0, 24).map((b) => boton(b, portada(b))).join('')}</div>
-      ${titulo('Leídos este año', deEsteAño().length)}<div class="rejilla">${deEsteAño().map((b) => boton(b, `${portada(b)}<span class="nota">${b.r ? `★ ${String(b.r).replace('.', ',')}` : ''}</span>`)).join('')}</div>
+      ${titulo('Por leer', de('want_to_read').length)}<div class="fila">${de('want_to_read').slice(0, 40).map((b) => boton(b, portada(b))).join('')}</div>
+      ${titulo('Leídos', leidos().length)}<div class="años">${[...años].map(([k, B]) => `<section class="año" data-año="${k}"><button class="cabeza-año" data-abre-año="${k}" aria-expanded="${abiertos.has(k)}"><b>${k}</b><small>${B.length} ${B.length === 1 ? 'libro' : 'libros'}</small><span class="monton">${B.slice(0, 4).map((b) => portada(b)).join('')}</span><svg class="ico" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg></button>${abiertos.has(k) ? rejilla(B) : ''}</section>`).join('')}</div>
     </div></div>`
   },
   b() {
@@ -167,18 +194,18 @@ function abrirFicha(b, origen) {
       <div class="segmentos llega" role="group" aria-label="Estado"><i></i>${ESTADOS.map(([v, t]) => `<button data-estado="${v}" aria-pressed="${b.s === v}">${t}</button>`).join('')}</div>
       <div class="progreso llega" data-propio><div class="lectura">${avance()}<div><strong><span class="pag">${b.cp}</span><small> de ${b.n}</small></strong><small class="por">${pct(b)} %</small></div></div>
         <div class="regla" role="slider" tabindex="0" aria-label="Página" aria-valuemin="0" aria-valuemax="${b.n}" aria-valuenow="${b.cp}"><i></i><b></b></div></div>
-      <div class="estrellas llega" role="group" aria-label="Tu nota">${[1, 2, 3, 4, 5].map((n) => `<button data-nota="${n}" aria-label="${n} estrellas"><svg viewBox="0 0 24 24"><path d="${estrella}"/></svg></button>`).join('')}</div>
+      <div class="nota-libro llega"><div class="estrellas" data-propio role="slider" tabindex="0" aria-label="Tu nota" aria-valuemin="0" aria-valuemax="5"><svg viewBox="0 0 120 24"><g>${[0, 1, 2, 3, 4].map((n) => `<path transform="translate(${n * 24})" d="${estrella}"/>`).join('')}</g><g class="llenas">${[0, 1, 2, 3, 4].map((n) => `<path transform="translate(${n * 24})" d="${estrella}"/>`).join('')}</g></svg></div><strong></strong></div>
       <p class="sinopsis llega">${esc(b.x) || 'Este libro todavía no tiene sinopsis.'}${b.x?.length >= 420 ? '…' : ''}</p>
       <label class="campo nota-campo llega"><span>Tus notas, que solo ves tú</span><textarea rows="3" placeholder="Escribe lo que quieras recordar"></textarea></label><div class="hueco"></div></div></div>`, {
     clase: 'entera suelta', vuelo: vueloDe(origen),
     alCerrar: () => pintarVista(true),
     alMontar(h) {
-      const seg = $('.segmentos', h), prog = $('.progreso', h), regla = $('.regla', h)
+      const seg = $('.segmentos', h), prog = $('.progreso', h), regla = $('.regla', h), est = $('.estrellas', h)
       const pintar = () => {
         const i = ESTADOS.findIndex(([v]) => v === b.s)
         seg.style.setProperty('--i', Math.max(0, i)); seg.classList.toggle('ninguno', i < 0)
         $$('[data-estado]', h).forEach((e) => e.setAttribute('aria-pressed', e.dataset.estado === b.s))
-        $$('[data-nota]', h).forEach((e) => e.classList.toggle('puesta', +e.dataset.nota <= b.r))
+        est.style.setProperty('--v', b.r / 5); est.setAttribute('aria-valuenow', b.r); $('.nota-libro strong', h).textContent = b.r ? String(b.r).replace('.', ',') : 'Sin nota'
         prog.classList.toggle('fuera', b.s !== 'reading')
         $('.pag', h).textContent = b.cp; $('.por', h).textContent = `${pct(b)} %`
         regla.style.setProperty('--p', b.cp / b.n); regla.setAttribute('aria-valuenow', b.cp)
@@ -186,10 +213,20 @@ function abrirFicha(b, origen) {
       }
       pintar()
       h.addEventListener('click', (e) => {
-        const s = e.target.closest('[data-estado]'), n = e.target.closest('[data-nota]')
+        const s = e.target.closest('[data-estado]')
         if (s) { b.s = s.dataset.estado; if (b.s === 'read') { b.cp = b.n; b.f ||= '2026-12-31' } else if (b.s === 'reading' && b.cp >= b.n) b.cp = 0; pintar() }
-        if (n) { b.r = b.r === +n.dataset.nota ? 0 : +n.dataset.nota; pintar(); n.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.25)' }, { transform: 'none' }], { duration: 380, easing: muelle }) }
       })
+      // Medias estrellas: mantener pulsado o arrastrar de lado. Un toque suelto no cambia nada,
+      // para no puntuar sin querer al bajar por la ficha.
+      let g = null
+      const nota = (x) => { const c = est.getBoundingClientRect(), v = Math.max(0, Math.min(5, Math.ceil(((x - c.left) / c.width) * 10) / 2)); if (v !== b.r) { b.r = v; pintar() } }
+      const coger = (x) => { g.va = true; est.classList.add('coge'); nota(x) }
+      const soltar = () => { if (!g) return; clearTimeout(g.t); g = null; est.classList.remove('coge') }
+      est.addEventListener('pointerdown', (e) => { const x = e.clientX; g = { x, va: false, t: setTimeout(() => g && coger(g.x), 180) }; est.setPointerCapture(e.pointerId) })
+      est.addEventListener('pointermove', (e) => { if (!g) return; if (g.va) nota(e.clientX); else if (Math.abs(e.clientX - g.x) > 6) coger(e.clientX) })
+      est.addEventListener('pointerup', soltar); est.addEventListener('pointercancel', soltar)
+      est.addEventListener('contextmenu', (e) => e.preventDefault())
+      est.addEventListener('keydown', (e) => { const m = { ArrowRight: 0.5, ArrowLeft: -0.5 }[e.key]; if (m) { b.r = Math.max(0, Math.min(5, b.r + m)); pintar() } })
       regla.addEventListener('pointerdown', (e) => {
         regla.setPointerCapture(e.pointerId); regla.classList.add('coge')
         const x0 = e.clientX, p0 = b.cp, w = regla.clientWidth
@@ -272,8 +309,7 @@ function abrirMano(t, cerrarAlta) {
   const b = { t, a: '', n: '', c: ['#8f2433', '#2c4f6b', '#4b3b78', '#1f5a4c'][Math.floor(Math.random() * 4)], s: 'want_to_read', q: 0.66 }
   let i = 0
   abrirCapa(`<header class="cabeza simple"><button class="redondo" data-previo aria-label="Atrás">${ico('atras')}</button><div class="pasos">${PASOS.map(() => '<i></i>').join('')}</div><button class="redondo" data-cerrar aria-label="Cerrar">${ico('x')}</button></header>
-    <div class="mano"><div class="maqueta" style="--c:${b.c}"><b></b><small></small></div><h1></h1><label class="campo grande"><input id="paso" autocomplete="off" enterkeyhint="next"></label><div class="opciones" hidden>${ESTADOS.map(([v, x]) => `<button data-v="${v}" aria-pressed="${v === b.s}">${x}</button>`).join('')}</div></div>
-    <div class="pie sube"><button class="principal" data-seguir>Siguiente</button></div>`, {
+    <div class="mano"><div class="pregunta"><div class="maqueta" style="--c:${b.c}"><b></b><small></small></div><h1></h1></div><label class="campo grande"><input id="paso" autocomplete="off" enterkeyhint="next"></label><div class="opciones" hidden>${ESTADOS.map(([v, x]) => `<button data-v="${v}" aria-pressed="${v === b.s}">${x}</button>`).join('')}</div><button class="principal" data-seguir>Siguiente</button></div>`, {
     clase: 'entera mano-capa',
     alMontar(h, cerrar) {
       const campo = $('#paso', h), sigue = $('[data-seguir]', h)
@@ -447,6 +483,7 @@ document.addEventListener('click', (e) => {
   let b
   if ((b = c('[data-elige]'))) { d = b.dataset.elige; guardar('d', d); aspecto(); pintarBarra(); pintarVista() }
   else if ((b = c('#vista [data-libro]'))) abrirFicha(libro(b.dataset.libro), $('.tapa', b) ?? b)
+  else if ((b = c('[data-abre-año]'))) abrirAño(b.dataset.abreAño)
   else if (c('[data-perfil]')) abrirPerfil()
   else if (c('[data-alta]')) abrirAlta()
   else if ((b = c('[data-charla]'))) abrirCharla(+b.dataset.charla)

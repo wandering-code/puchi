@@ -3,6 +3,7 @@
 //  2. Lo que va pegado al teclado (.sube) sube una vez con transform. La altura del teclado se
 //     recuerda, para arrancar en el mismo toque y no cuando Safari avisa.
 //  3. Si el campo queda tapado, se desplaza solo su lista (.rueda), una vez y suave.
+//     Solo lo usa el chat. En los formularios, el botón va debajo del campo y no se mueve nada.
 //  4. La barra de abajo se va mientras se escribe.
 // Donde el teclado encoge la página (Android, interactive-widget) la altura sale 0 y nada sube.
 const CAMPOS = 'input, textarea'
@@ -10,7 +11,10 @@ const vv = window.visualViewport
 const tactil = matchMedia('(pointer: coarse)').matches
 let kb = 0
 const recordar = (n) => { try { localStorage.setItem('bocetos_kb', n) } catch { /* privado */ } }
-const recordada = () => { try { return +localStorage.getItem('bocetos_kb') || 0 } catch { return 0 } }
+// La primera vez, en iPhone, se parte de lo que suele medir. En Android siempre 0: encoge la página.
+const enIOS = 'standalone' in navigator && tactil
+const recordada = () => { try { return +localStorage.getItem('bocetos_kb') || (enIOS ? (screen.height > 700 ? 336 : 260) : 0) } catch { return 0 } }
+let comprobar = 0
 
 export function aplicar(raiz = document) {
   const segura = document.getElementById('segura').offsetHeight
@@ -27,6 +31,9 @@ const escribiendo = () => !!document.activeElement?.matches(CAMPOS)
 export function enfocar(campo) {
   campo.focus({ preventScroll: true })
   if (tactil && !kb && recordada()) poner(recordada())
+  // Con un teclado de verdad conectado no sale ninguno en pantalla: lo que ha subido, baja.
+  clearTimeout(comprobar)
+  comprobar = setTimeout(() => { if (vv) poner(medir()) }, 900)
 }
 
 export function vigilarTeclado() {
@@ -48,6 +55,7 @@ export function vigilarTeclado() {
     if (n || !escribiendo()) poner(n)
     revelar()
   })
+  vv?.addEventListener('scroll', () => { const n = medir(); if (n) poner(n) })
   document.addEventListener('focusin', (e) => {
     if (!e.target.matches?.(CAMPOS)) return
     clearTimeout(salida)
