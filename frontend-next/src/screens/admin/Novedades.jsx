@@ -227,7 +227,7 @@ function HojaAviso({ abierta, aviso, onCerrar, onGuardado }) {
     setError(null)
     if (!cuentas) {
       api('/admin/players')
-        .then(l => setCuentas(l.filter(p => p.status === 'approved' && p.name.toLowerCase() !== 'wander')))
+        .then(l => setCuentas(l.filter(p => p.status === 'approved')))
         .catch(() => setCuentas([]))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

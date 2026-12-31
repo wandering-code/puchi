@@ -28,14 +28,10 @@ router = APIRouter(prefix="/announcements", tags=["novedades"])
 PUBLICOS = ("todos", "club", "personas")
 
 
-def _es_admin(p: Player) -> bool:
-    return p.name.lower() == "wander"
-
-
 def _destinatarios(db: Session, a: Announcement) -> list[Player]:
-    """A quién va, ahora mismo: las cuentas aprobadas que encajan, sin el
-    admin (lo ha escrito él). Se calcula cada vez, así que quien entra en el
-    club después también lo recibe."""
+    """A quién va, ahora mismo: las cuentas aprobadas que encajan, también el
+    admin, para verlo como los demás. Se calcula cada vez, así que quien entra
+    en el club después también lo recibe."""
     q = db.query(Player).filter(Player.status == "approved")
     if a.audience == "club":
         q = q.filter(Player.club_member.is_(True))
@@ -44,11 +40,11 @@ def _destinatarios(db: Session, a: Announcement) -> list[Player]:
         if not ids:
             return []
         q = q.filter(Player.id.in_(ids))
-    return [p for p in q.order_by(Player.name).all() if not _es_admin(p)]
+    return q.order_by(Player.name).all()
 
 
 def _le_toca(a: Announcement, p: Player) -> bool:
-    if _es_admin(p) or p.status != "approved":
+    if p.status != "approved":
         return False
     if a.audience == "club":
         return bool(p.club_member)
