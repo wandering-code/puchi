@@ -830,12 +830,12 @@
 /* Una sección es una hoja un poco levantada. Las de detrás pasan por encima al
    plegar y desplegar: cada una lleva a la espalda un trozo de página (::before)
    que tapa el hueco entre las dos, con la sombra de la de arriba pintada. */
-.seccion { --hoja: color-mix(in srgb, var(--color-surface) 62%, var(--color-bg)); --sombra-hoja: radial-gradient(50% 100% at 50% 0, rgb(var(--color-sombra) / .17), transparent); position: relative; isolation: isolate; margin: 16px -10px 0; padding-inline: 14px; }
-:root[data-tema="oscuro"] .seccion { --sombra-hoja: radial-gradient(50% 100% at 50% 0, rgb(0 0 0 / .6), transparent); }
+.seccion { --hoja: color-mix(in srgb, var(--color-surface) 38%, var(--color-bg)); --borde-hoja: color-mix(in srgb, var(--color-line) 45%, var(--hoja)); --sombra-hoja: radial-gradient(50% 100% at 50% 0, rgb(var(--color-sombra) / .07), transparent); position: relative; isolation: isolate; margin: 16px -10px 0; padding-inline: 14px; }
+:root[data-tema="oscuro"] .seccion { --sombra-hoja: radial-gradient(50% 100% at 50% 0, rgb(0 0 0 / .3), transparent); }
 .seccion::before { content: ''; position: absolute; z-index: -2; inset: -16px -10px auto; height: 44px; background: var(--sombra-hoja) 50% 0 / calc(100% - 60px) 14px no-repeat, var(--color-bg); }
 .seccion:first-child::before { display: none; }
 .fondo-seccion { position: absolute; z-index: -1; inset: 0; pointer-events: none; }
-.fondo-seccion > i { position: absolute; left: 0; right: 0; background: var(--hoja); border: 0 solid var(--color-line); }
+.fondo-seccion > i { position: absolute; left: 0; right: 0; background: var(--hoja); border: 0 solid var(--borde-hoja); }
 .fondo-seccion > :nth-child(1) { top: 0; height: 28px; border-width: 1px 1px 0; border-radius: 28px 28px 0 0; }
 .fondo-seccion > :nth-child(2) { top: 27px; bottom: 27px; border-width: 0 1px; transform-origin: 0 0; }
 .fondo-seccion > :nth-child(3) { bottom: 0; height: 28px; border-width: 0 1px 1px; border-radius: 0 0 28px 28px; }
@@ -844,7 +844,7 @@
 .seccion-ano:last-child { border-radius: 0 0 27px 27px; }
 .seccion-lote { padding-bottom: 18px; }
 .seccion-lote:has(> .seccion-ano) { padding-bottom: 1px; }
-.seccion-ano + .seccion-ano::before { content: ''; position: absolute; top: 0; left: 14px; right: 14px; height: 1px; background: var(--color-line); }
+.seccion-ano + .seccion-ano::before { content: ''; position: absolute; top: 0; left: 14px; right: 14px; height: 1px; background: var(--borde-hoja); }
 /* Al plegarse, lo de dentro se queda donde estaba mientras lo de debajo sube. */
 .seccion-lote[data-saliendo] { position: absolute; top: 100%; left: 14px; right: 14px; pointer-events: none; z-index: -1; }
 .seccion-cola { position: absolute; top: 100%; left: -20px; right: -20px; height: 100vh; background: var(--color-bg); pointer-events: none; }
