@@ -375,6 +375,21 @@ export async function subirPortada(bookId, fichero) {
   return r.url
 }
 
+// La contraportada tiene su propio sitio, fuera de la galería. Con un servidor
+// que aún no lo tiene, va por el de las portadas.
+export async function subirContraportada(bookId, blob) {
+  const datos = new FormData()
+  datos.append('file', blob, 'contraportada.jpg')
+  try {
+    return (await api(`/books/${bookId}/backcover`, { method: 'POST', body: datos })).url
+  } catch (e) {
+    if (e.status !== 404 && e.status !== 405) throw e
+    const { default_url: portada } = await api(`/books/${bookId}/covers`)
+    if (!portada) throw Object.assign(new Error('Ponle antes una portada al libro.'), { paraLeer: true })
+    return subirPortada(bookId, blob)
+  }
+}
+
 // El blob llega YA RECORTADO (ver RecortarFoto). Sin `generado=true`: una
 // foto de verdad nunca pisa el lomo compartido del libro, cada uno pone la
 // suya en su propia copia.

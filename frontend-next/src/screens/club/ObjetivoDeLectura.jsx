@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { api } from '../../platform/api'
 import HojaInferior, { useHoja } from '../luniteca/HojaInferior'
-import { IconObjetivo, IconPencil } from '../../ui/icons'
+import { IconPencil } from '../../ui/icons'
 import { diaDeSesion } from './clubShelf'
 import Desplegable from '../../ui/Desplegable'
 
@@ -24,28 +24,17 @@ import Desplegable from '../../ui/Desplegable'
 // guardar una sesión con página escribe las dos, porque cerrar una quedada es
 // justo el momento en que se decide (ver `_apuntar_objetivo` en el backend).
 //
-// El mismo componente en los dos sitios, pero con dos formas muy distintas:
-//
-// - En la ficha es una banda con su título ("Para la próxima · lun 21 sept") y
-//   el número grande. Ahí hay sitio y es donde se administra.
-// - En la tarjeta de la estantería es SOLO una diana y el número, metido en la
-//   misma línea que las demás señas del libro. La primera versión era la banda
-//   entera también aquí y, en el móvil de verdad, se comía la tarjeta.
-//
-// Y en la tarjeta, sin objetivo puesto no se enseña nada — ni al admin: una
-// tarjeta de estantería es para reconocer el libro de un vistazo, no un sitio
-// donde rellenar huecos. El admin lo pone desde la ficha o desde la sesión.
+// El mismo componente en los dos sitios: en la cabecera del club, una línea
+// sobre el color del libro; en la ficha, una banda con su título. Sin objetivo
+// solo lo ve el admin, para ponerlo.
 
 export default function ObjetivoDeLectura({ club, libro, esAdmin, onCambiado, variante = 'ficha' }) {
   const hoja = useHoja()
   const pagina = club.next_page
   const cuando = diaDeSesion(club.next_session?.date)
-  const enTarjeta = variante === 'tarjeta'
   const total = libro?.num_pages || null
 
-  // Sin objetivo no hay nada que enseñar: en la tarjeta nunca, y en la ficha
-  // solo si hay quien pueda ponerlo.
-  if (!pagina && (enTarjeta || !esAdmin)) return null
+  if (!pagina && !esAdmin) return null
 
   const editable = esAdmin
 
@@ -79,30 +68,19 @@ export default function ObjetivoDeLectura({ club, libro, esAdmin, onCambiado, va
           {pagina ? `Hasta la página ${pagina}` : 'Marcar hasta qué página'}
           {editable && <IconPencil className="h-4 w-4 shrink-0" />}
         </span>
-      ) : enTarjeta ? (
-        // La diana y el número, y nada más. Los márgenes negativos con relleno
-        // agrandan la zona que responde al dedo sin mover nada de sitio: el
-        // texto mide 11px y sin esto no se acierta.
-        <span
-          {...gestos}
-          className={`-my-1 inline-flex items-center gap-1 rounded-full px-1 py-1 font-medium text-accent ${editable ? 'cursor-pointer' : ''}`}
-        >
-          <IconObjetivo className="h-3 w-3 shrink-0" />
-          hasta la pág. {pagina}
-        </span>
       ) : (
         <span
           {...gestos}
-          className={`flex items-center gap-2 rounded-xl2 bg-accent-soft px-3.5 py-3 ${editable ? 'cursor-pointer' : ''}`}
+          className={`flex items-center gap-2 rounded-xl2 bg-surface px-4 py-3.5 text-left ${editable ? 'cursor-pointer' : ''}`}
         >
           <span className="min-w-0 flex-1">
-            <span className="block text-[10px] uppercase tracking-[0.14em] text-accent/75">
+            <span className="block text-[15px] text-ink-dim">
               Para la próxima{cuando ? ` · ${cuando}` : ''}
             </span>
             {/* El número no salta al cambiar: el que llega entra por abajo
                 mientras el que estaba sale por arriba, los dos en la misma
                 celda de la rejilla, así que la caja no cambia de alto. */}
-            <span className="mt-0.5 grid text-[15px] font-semibold text-accent">
+            <span className="mt-0.5 grid text-[17px] font-semibold text-ink">
               <AnimatePresence mode="popLayout" initial={false}>
                 <motion.span
                   key={pagina || 'sin'}
@@ -113,15 +91,15 @@ export default function ObjetivoDeLectura({ club, libro, esAdmin, onCambiado, va
                   transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
                 >
                   {pagina
-                    ? <>Hasta la página {pagina}{total ? <span className="font-normal text-accent/65"> de {total}</span> : null}</>
+                    ? <>Hasta la página {pagina}{total ? <span className="font-normal text-ink-dim"> de {total}</span> : null}</>
                     : (
-                      <span className="font-normal text-accent/70">Sin marcar todavía</span>
+                      <span className="font-normal text-ink-dim">Sin marcar todavía</span>
                     )}
                 </motion.span>
               </AnimatePresence>
             </span>
           </span>
-          {editable && <IconPencil className="h-4 w-4 shrink-0 text-accent/70" />}
+          {editable && <IconPencil className="h-4 w-4 shrink-0 text-accent" />}
         </span>
       )}
 

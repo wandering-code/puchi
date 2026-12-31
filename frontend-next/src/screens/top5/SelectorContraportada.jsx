@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react'
-import { api } from '../../platform/api'
-import { subirPortada } from '../luniteca/shelf'
+import { subirContraportada } from '../luniteca/shelf'
 import HojaInferior from '../luniteca/HojaInferior'
 import RecortarFoto from '../luniteca/RecortarFoto'
 import CamaraGuiada, { pedirSensores, proporcionEsperada } from '../luniteca/CamaraGuiada'
@@ -12,9 +11,8 @@ import { usarMisContraportadas } from './datos'
 // en la vitrina del top 5. Se guarda en la cuenta y vale para todo el que tenga
 // el libro (ver usarContraportadas).
 //
-// El archivo se sube por donde las portadas, que es lo que hay en el servidor;
-// por eso SelectorPortada descarta las que son contraportadas. Y si el libro no
-// tiene portada no se deja: el servidor pondría esta en su lugar.
+// Las primeras se subieron a la galería de portadas: por eso SelectorPortada
+// descarta las que son contraportadas.
 export default function SelectorContraportada({ abierta, libro, onCerrar }) {
   const [mias, guardar] = usarMisContraportadas()
   const [pendiente, setPendiente] = useState(null)
@@ -35,13 +33,11 @@ export default function SelectorContraportada({ abierta, libro, onCerrar }) {
     setSubiendo(true)
     setError(null)
     try {
-      const { default_url: portada } = await api(`/books/${libro.id}/covers`)
-      if (!portada) { setError('Ponle antes una portada al libro.'); return }
-      const nueva = await subirPortada(libro.id, blob)
+      const nueva = await subirContraportada(libro.id, blob)
       await guardar({ ...mias, [libro.id]: nueva })
       onCerrar()
-    } catch {
-      setError('No se ha podido subir la foto.')
+    } catch (e) {
+      setError(e.paraLeer ? e.message : 'No se ha podido subir la foto.')
     } finally {
       setSubiendo(false)
     }

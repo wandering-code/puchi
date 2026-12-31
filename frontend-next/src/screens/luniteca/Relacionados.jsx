@@ -190,7 +190,7 @@ function ReservaTira({ conLinea = false }) {
     <div className="-mx-6 flex gap-3 overflow-hidden px-6 pb-1" aria-hidden>
       {Array.from({ length: 5 }).map((_, i) => (
         <div key={i} className={`${ANCHO_PORTADA} shrink-0`}>
-          <div className="aspect-[2/3] animate-pulse rounded-md bg-surface-2" />
+          <div className="aspect-[.65] animate-pulse rounded-tapa bg-surface-2" />
           {conLinea ? <div className="my-2 h-3" /> : <div className="h-2.5" />}
           {conLinea && <div className="h-[15px] py-[3px]"><div className="h-full w-12 animate-pulse rounded bg-surface-2" /></div>}
           <div className="mt-0.5 h-[33px] space-y-[4.5px] pt-[2px]">
@@ -229,7 +229,7 @@ function Desplegable({ children }) {
 // personas de Actividad.
 function Tira({ children, refTira }) {
   return (
-    <div ref={refTira} className="tira-sin-barra -mx-6 flex snap-x snap-proximity gap-3 overflow-x-auto scroll-px-6 px-6 pb-1">
+    <div ref={refTira} className="tira-sin-barra -mx-6 -mt-1.5 flex snap-x snap-proximity gap-3 overflow-x-auto scroll-px-6 px-6 pb-1 pt-1.5">
       {children}
     </div>
   )
@@ -362,7 +362,7 @@ function Sugerencia({ s, onElegir, etiqueta, linea, refNodo }) {
           className={`relative rounded-md ${actual ? 'ring-2 ring-accent ring-offset-2 ring-offset-[color:var(--color-bg)]' : ''}`}
         >
           <div style={{ opacity: tuyo ? 0.55 : 1 }} className="transition-opacity">
-            <Cover url={s.cover_url} title={s.title} />
+            <Cover url={s.cover_url} title={s.title} enHueco />
           </div>
           {conMarca && (
             <span
@@ -423,7 +423,7 @@ export function HojaSugerencia({ hoja, onAnadido, onAbrirLibro }) {
         <div className="pb-2">
           <div className="flex gap-4">
             <div className="w-[96px] shrink-0">
-              <Cover url={v.cover_url} title={v.title} />
+              <Cover url={v.cover_url} title={v.title} ajustar />
             </div>
             <div className="min-w-0 flex-1 pt-1">
               {v.author && <p className="text-[15px] text-ink-dim">{v.author}</p>}

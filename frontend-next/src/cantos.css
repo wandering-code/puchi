@@ -48,6 +48,7 @@
 .tira[data-como="leyendo"][data-largo] > b { font-size: 26px; }
 .tira[data-como="leyendo"] > em { font-family: 'Sofia Extra', sans-serif; font-size: 58px; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
 .tira[data-como="leyendo"] > em > small { font-size: 28px; }
+.tira-ritmo { display: none; }
 .tira[data-como="fina"] { height: calc(22px + var(--grosor) * 16px); padding: 0 10px 0 12px; }
 .tira[data-como="fina"] > b { font-size: 19px; font-weight: 700; }
 .tira[data-como="fina"] > em { font-size: 13px; }
@@ -237,6 +238,9 @@
   .cabecera-cantos .tira[data-como="leyendo"] { height: 150px; }
   .cabecera-cantos .tira[data-como="leyendo"] > b { font-size: 40px; -webkit-line-clamp: 3; }
   .cabecera-cantos .tira[data-como="leyendo"] > em { font-size: 92px; }
+  .tira-ritmo { flex: none; display: flex; gap: clamp(20px, 3vw, 44px); margin-right: clamp(8px, 2vw, 32px); }
+  .tira-ritmo > span { font-size: 14px; line-height: 1.2; color: rgb(255 255 255 / .85); }
+  .tira-ritmo strong { display: block; margin-bottom: 3px; font-family: var(--font-display); font-size: 38px; font-weight: 800; line-height: .9; color: #fff; white-space: nowrap; }
   :root[data-diseno="cantos"] {
     .cabecera-cantos .pila, .seccion .pila { margin-inline: -32px; }
     .seccion { margin-inline: -32px; padding-inline: 32px; }

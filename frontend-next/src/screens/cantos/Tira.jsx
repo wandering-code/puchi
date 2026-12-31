@@ -1,17 +1,18 @@
 import { memo, useEffect } from 'react'
 import { trasArranque } from '../../platform/arranque'
 import { colorDePortada, usarPaletaDePortada } from '../luniteca/colorPortada'
-import { progressPct, totalPages } from '../luniteca/shelf'
+import { progressPct, ritmoDe, totalPages } from '../luniteca/shelf'
 
 // Un libro tumbado, visto por el canto: una franja de su color, más gruesa
 // cuantas más páginas tiene y más o menos larga según el libro, como en una pila
 // de verdad. Al tocarla, el libro sale de la pila, se pone de pie y se abre
 // (data-tumbado, en vuelo.js).
 //
+// `conRitmo`: cómo va, al lado del título, donde hay ancho (el único que se lee).
 // `como`: 'pila' (un listado), 'leyendo' (rellena hasta donde se va) o 'fina'.
 const SIN_COLOR = '#4a3f44'
 
-export const Tira = memo(function Tira({ entry, onAbrir, como = 'pila' }) {
+export const Tira = memo(function Tira({ entry, onAbrir, como = 'pila', conRitmo = false }) {
   const { book } = entry
   const paleta = usarPaletaDePortada(book.cover_url)
   const paginas = totalPages(entry) || 300
@@ -37,6 +38,7 @@ export const Tira = memo(function Tira({ entry, onAbrir, como = 'pila' }) {
       <span className="tira" data-tapa data-tumbado data-como={como} style={estilo} data-largo={largo > 40 ? 2 : largo > 26 ? 1 : undefined}>
         {como === 'leyendo' && <i style={{ transform: `scaleX(${pct / 100})` }} />}
         <b>{book.title}</b>
+        {conRitmo && <span className="tira-ritmo">{ritmoDe(entry).map(c => <span key={c.que}><strong>{c.n}</strong>{c.dice}</span>)}</span>}
         {cola && <em>{cola}</em>}
       </span>
     </button>
@@ -64,9 +66,9 @@ function traerPortada(url, ya = false) {
   seguir()
 }
 
-export function Pila({ entries, onAbrir, como }) {
+export function Pila({ entries, onAbrir, como, conRitmo }) {
   useEffect(() => { trasArranque(() => entries.forEach(e => traerPortada(e.book.cover_url))) }, [entries])
-  return <div className="pila">{entries.map(e => <Tira key={e.id} entry={e} onAbrir={onAbrir} como={como} />)}</div>
+  return <div className="pila">{entries.map(e => <Tira key={e.id} entry={e} onAbrir={onAbrir} como={como} conRitmo={conRitmo} />)}</div>
 }
 
 // La cabecera de una estantería: lo que se está leyendo, de lado a lado.
@@ -75,7 +77,7 @@ export function CabeceraCantos({ entries, onAbrir, vacia, children }) {
     <section data-cabecera className="cabecera-cantos">
       {children}
       {entries.length > 0
-        ? <div data-n={Math.min(entries.length, 4)}><Pila entries={entries} onAbrir={onAbrir} como="leyendo" /></div>
+        ? <div data-n={Math.min(entries.length, 4)}><Pila entries={entries} onAbrir={onAbrir} como="leyendo" conRitmo={entries.length === 1} /></div>
         : vacia && <p className="pb-2 text-[17px] text-ink-dim">{vacia}</p>}
     </section>
   )
