@@ -38,14 +38,17 @@ export function SeguirCantos({ entries, onAbrir }) {
 
 export function QuedadaCantos({ actual, cuando, hasta, faltan }) {
   return (
+    <>
+    <h3 className="titulo-inicio">El club</h3>
     <Link to="/club" className="quedada-cantos">
       {cuando && <b>{cuando.getDate()}<small>{cuando.toLocaleDateString('es', { month: 'short' }).replace('.', '')}</small></b>}
       <span>
-        <strong>{cuando ? `El club, ${cuando.toLocaleDateString('es', { weekday: 'long' })}` : 'El club lee'}</strong>
+        <strong>{cuando ? `Quedada el ${cuando.toLocaleDateString('es', { weekday: 'long' })}` : 'Leyendo ahora'}</strong>
         <span>{actual.book.title}{hasta ? `, hasta la página ${hasta}` : ''}</span>
         {faltan != null && <em>{faltan > 0 ? `Te ${faltan === 1 ? 'falta 1 página' : `faltan ${faltan} páginas`}` : 'Ya has llegado'}</em>}
       </span>
     </Link>
+    </>
   )
 }
 

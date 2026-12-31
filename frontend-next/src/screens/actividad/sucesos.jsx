@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../../platform/api'
 import { CON_AUDIOLIBROS } from '../../platform/variante'
 import Avatar from '../../ui/Avatar'
@@ -68,17 +68,20 @@ function haceCuanto(iso) {
   return new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-// Lo de dentro de una fila; el botón (`.suceso`) lo pone quien la usa.
-export function Suceso({ item, tuyo }) {
+// Una fila (va dentro de un `.suceso`): el icono lleva a la persona, y todo lo
+// demás, al libro tal como lo tiene ella.
+export function Suceso({ item, tuyo, onAbrir }) {
   const conNota = item.rating > 0 && (item.event_type === 'finished' || item.event_type === 'voted')
   return (
     <>
-      <Avatar jugador={item.player} size={44} />
+      <Link to={tuyo ? '/luniteca' : `/quien/${item.player?.id}`} aria-label={tuyo ? 'Tu estantería' : `Perfil de ${item.player?.name}`} className="suceso-quien"><Avatar jugador={item.player} size={44} /></Link>
+      <button onClick={onAbrir} className="suceso-que">
       <span className="min-w-0 flex-1">
         <span className="line-clamp-3 leading-snug">{!tuyo && <><b>{item.player?.name || '?'}</b>{' '}</>}{frase(item, tuyo)}</span>
         <small>{haceCuanto(item.created_at)}{conNota && ` · ★ ${String(item.rating).replace('.', ',')}`}</small>
       </span>
       <span className="w-11 shrink-0"><Cover url={item.book?.cover_url} title={item.book?.title} className="!rounded-[5px]" /></span>
+      </button>
     </>
   )
 }

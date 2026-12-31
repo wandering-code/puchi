@@ -224,7 +224,7 @@ function LoUltimo({ yo }) {
       {items === null && <div aria-hidden className="h-[400px]" />}
       {items?.length === 0 && <p className="text-[15px] text-ink-dim">Cuando alguien empiece o termine un libro, saldrá aquí.</p>}
       {items?.map(x => (
-        <button key={x.id} onClick={() => suceso.abrirElLibro(x, false)} className={`suceso ${suceso.abriendo === x.id ? 'opacity-60' : ''}`}><Suceso item={x} /></button>
+        <div key={x.id} className={`suceso ${suceso.abriendo === x.id ? 'opacity-60' : ''}`}><Suceso item={x} onAbrir={() => suceso.abrirElLibro(x, false)} /></div>
       ))}
       <Link to="/actividad" className="fila-suelta">Ver la comunidad</Link>
       <FichaDeSuceso suceso={suceso} />

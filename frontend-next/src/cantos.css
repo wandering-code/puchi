@@ -80,7 +80,7 @@
   .cabecera-leyendo { border-radius: 0; background: none; padding-bottom: 22px; }
   .cabecera-tono { background: linear-gradient(color-mix(in srgb, var(--c1) 70%, #000) 12px, transparent 12px), color-mix(in srgb, var(--c1) 70%, #000); }
   .mesa[data-n="1"] b { font-size: 44px; font-weight: 850; line-height: .9; }
-  .mandos { gap: 0; margin-top: 22px; }
+  .mandos { gap: 0; margin-top: 34px; }
   .mandos-campo { border-radius: 0; background: none; padding-left: 0; box-shadow: inset 0 -2px 0 var(--raya); }
   .mandos-campo:focus-within, .mandos-copia .mandos-campo { box-shadow: inset 0 -2px 0 var(--color-accent); }
   .mandos-boton { border-radius: 0; }
@@ -88,19 +88,23 @@
   .mandos-vistas > i { left: 0; top: auto; bottom: 0; height: 6px; border-radius: 0; background: var(--color-accent); }
   .mandos-vistas [aria-pressed="true"] { color: var(--color-ink); }
 
-  .seccion { --hoja-seccion: var(--color-bg); --sombra-hoja: linear-gradient(transparent, transparent); margin: 14px -20px 0; padding-inline: 20px; }
-  .seccion::before { inset: -14px 0 auto; }
+  .seccion { --hoja-seccion: var(--color-bg); --sombra-hoja: linear-gradient(transparent, transparent); margin: 52px -20px 0; padding-inline: 20px; }
+  .seccion:first-child, .mandos + .seccion, .mandos + * > .seccion:first-child { margin-top: 18px; }
+  .mandos + .seccion::before { display: none; }
+  /* Entre sección y sección, aire y una raya. Va en lo que tapa el hueco, para
+     que se mueva con ella al plegar la de antes. */
+  .seccion::before { inset: -52px 0 auto; height: 82px; background: linear-gradient(var(--raya) 0 0) 50% 49px / calc(100% - 40px) 3px no-repeat, var(--color-bg); }
   .seccion-ano, &[data-tema="oscuro"] .seccion-ano { --hoja: var(--color-bg); margin: 0 -20px; padding-inline: 20px; }
-  .seccion-ano + .seccion-ano { margin-top: 0; }
-  .seccion-ano + .seccion-ano::before { inset: 0 0 auto; height: 20px; }
+  .seccion-ano + .seccion-ano { margin-top: 9px; }
+  .seccion-ano + .seccion-ano::before { inset: -9px 0 auto; height: 29px; background: linear-gradient(var(--color-line) 0 0) 50% 4px / calc(100% - 40px) 1px no-repeat, var(--color-bg); }
   .seccion-ano:last-child::after { inset: auto 0 -2px; height: 30px; background: var(--color-bg); }
   .fondo-seccion, .seccion-ano > .fondo-seccion { --r: 0; }
-  .seccion .seccion-lote { padding-bottom: 12px; }
+  .seccion .seccion-lote { padding-bottom: 18px; }
   .seccion-lote[data-saliendo] { left: 20px; right: 20px; }
   .seccion-ano > .seccion-lote[data-saliendo] { left: 20px; right: 20px; }
   .seccion .pila { margin-inline: -20px; }
-  .plegado-cabeza { height: 62px; }
-  .seccion > .plegado-cabeza .font-display { font-size: 40px; line-height: 1; }
+  .plegado-cabeza { height: 78px; }
+  .seccion > .plegado-cabeza .font-display { font-size: 46px; line-height: 1; }
   .seccion-ano > .plegado-cabeza { height: 52px; }
   .seccion-ano > .plegado-cabeza .font-display { font-size: 28px; line-height: 1; }
   .monton { display: none; }
@@ -136,9 +140,10 @@
   .regla b { border-radius: 3px; }
 
   /* Inicio */
-  .titulo-inicio { margin: 34px 0 12px; padding-top: 12px; border-top: 2px solid var(--raya); font-size: 34px; font-weight: 850; letter-spacing: -.005em; }
+  .titulo-inicio { margin: 52px 0 18px; padding-top: 18px; border-top: 3px solid var(--raya); font-size: 40px; font-weight: 850; letter-spacing: -.005em; }
   .flex > .titulo-inicio { flex: 1; }
-  .suceso { padding: 9px 0; }
+  .suceso + .suceso { border-top: 1px solid var(--color-line); }
+  .suceso-quien, .suceso-que { padding-block: 13px; }
   .fila-suelta, .seguir, .quedada, .ano-tuyo, .otros-leyendo > button, .quedada-dia { border-radius: var(--r); }
 
   /* Comunidad, club y ajustes */
@@ -178,7 +183,7 @@
 .quedada-cantos strong { display: block; margin-bottom: 4px; font-family: var(--font-display); font-size: 32px; font-weight: 850; line-height: .95; }
 .quedada-cantos em { display: block; margin-top: 4px; font-style: normal; font-weight: 700; }
 
-.ano-cantos { display: flex; align-items: flex-end; gap: 14px; margin-top: 34px; padding-top: 22px; border-top: 2px solid var(--raya); }
+.ano-cantos { display: flex; align-items: flex-end; gap: 14px; margin-top: 52px; padding-top: 26px; border-top: 3px solid var(--raya); }
 .ano-cantos > b { font-family: var(--font-display); font-size: 150px; font-weight: 850; line-height: .74; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .ano-cantos > p { font-size: 15px; line-height: 1.3; color: var(--color-ink-dim); }
 .ano-cantos strong { display: block; font-size: 18px; color: var(--color-ink); }
@@ -258,8 +263,11 @@
     .cartel-cantos, .quedada-cantos, .inicio-columnas .pila { margin-left: -32px; margin-right: 0; width: auto; }
     .cartel-cantos { width: calc(100% + 32px); }
     .cartel-arriba > b { font-size: 170px; }
+    .inicio-columnas > :nth-child(3) .titulo-inicio { margin-top: 12px; border-top: 0; padding-top: 0; }
     .inicio-columnas .ano-cantos { margin-top: 20px; border-top: 0; padding-top: 0; }
     .pila-ano { margin-right: 0; }
+    .sucesos > .suceso { border-top: 1px solid var(--color-line); }
+    .sucesos { gap: 0 44px; }
     .inicio-columnas .tira[data-como="fina"] { height: calc(26px + var(--grosor) * 20px); }
   }
 }

@@ -132,18 +132,15 @@ export default function Actividad() {
           {aLaVista?.map(item => {
             const tuyo = item.player?.id === player?.id
             return (
-              <motion.button
+              <motion.div
                 key={item.id}
                 initial={listaPintada.current ? { opacity: 0, transform: tf({ y: 6 }) } : false}
                 animate={{ opacity: 1, transform: tf({ y: 0 }) }}
                 transition={{ duration: 0.18 }}
-                onClick={() => abrirElLibro(item, tuyo)}
                 className={`suceso ${abriendo === item.id ? 'opacity-60' : ''}`}
               >
-                {/* La entrada entera lleva al libro, se toque donde se toque:
-                    al registro de quien sea, y a nada más. */}
-                <Suceso item={item} tuyo={tuyo} />
-              </motion.button>
+                <Suceso item={item} tuyo={tuyo} onAbrir={() => abrirElLibro(item, tuyo)} />
+              </motion.div>
             )
           })}
         </Lista>
