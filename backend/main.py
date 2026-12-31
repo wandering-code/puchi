@@ -176,6 +176,8 @@ os.makedirs(_UPLOAD_DIR, exist_ok=True)
 
 _SPINE_UPLOAD_DIR = os.path.join(os.path.dirname(__file__), 'uploads', 'spines')
 os.makedirs(_SPINE_UPLOAD_DIR, exist_ok=True)
+_BACKCOVER_UPLOAD_DIR = os.path.join(os.path.dirname(__file__), 'uploads', 'backcovers')
+os.makedirs(_BACKCOVER_UPLOAD_DIR, exist_ok=True)
 
 _COVER_CACHE_MAX_BYTES = 8 * 1024 * 1024  # portada razonable ~cientos de KB; 8MB da margen sin abrir la puerta a abusos
 
@@ -2308,6 +2310,27 @@ async def upload_cover(
     db.commit()
     await _notify_luni("books", book_id=book.id)
     return {"url": url}
+
+
+@app.post("/books/{book_id}/backcover")
+async def upload_backcover(
+    book_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current: Player = Depends(get_current_player),
+):
+    """La foto de la contraportada, que se ve en la vitrina del top 5 (#136). No
+    entra en la galería de portadas ni toca el libro: quien la sube guarda la URL
+    en su cuenta (customization.next.contraportadas)."""
+    if not db.query(Book.id).filter(Book.id == book_id).first():
+        raise HTTPException(404, "Libro no encontrado")
+    ext = os.path.splitext(file.filename or '')[1].lower()
+    if ext not in ('.jpg', '.jpeg', '.png', '.webp', '.gif'):
+        ext = '.jpg'
+    filename = f"{uuid.uuid4().hex}{ext}"
+    with open(os.path.join(_BACKCOVER_UPLOAD_DIR, filename), 'wb') as f:
+        shutil.copyfileobj(file.file, f)
+    return {"url": f"/uploads/backcovers/{filename}"}
 
 
 @app.get("/books/{book_id}/covers")
