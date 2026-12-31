@@ -409,7 +409,7 @@ export const Plegado = memo(function Plegado({ clave = null, titulo, detalle = n
     // Las hojas que cambian de alto: la suya y, en un año, también la de «Leídos».
     const hojas = []
     for (let e = sec; e && e !== listados; e = e.parentElement) if (e.matches('.seccion, .seccion-ano')) hojas.push([e, e.offsetHeight])
-    const alto = sec.offsetHeight, arriba = sec.getBoundingClientRect().top
+    const alto = sec.offsetHeight, arriba = sec.getBoundingClientRect().top, bajado = zona?.scrollTop ?? 0
     const desde = [...sec.querySelectorAll(':scope > .plegado-cabeza .monton > *')].map(m => m.getBoundingClientRect()).filter(r => r.width)
     flushSync(() => { ponerAbierta(abre); ponerSaliendo(!abre) })
     const lote = sec.querySelector(':scope > [data-lote]')
@@ -427,11 +427,10 @@ export const Plegado = memo(function Plegado({ clave = null, titulo, detalle = n
     // y se llega deslizando, en vez de dar un salto al final.
     if (!abre && zona) {
       lote.style.display = 'none'
-      const sobra = zona.scrollTop - Math.max(0, zona.scrollHeight - zona.clientHeight)
-      const antes = zona.scrollTop
-      if (sobra > 0) zona.scrollTop -= sobra
-      // El navegador puede haberlo recortado él solo al medir.
-      const real = Math.max(sobra, antes - zona.scrollTop)
+      // Contra lo bajado ANTES de plegar: al medir, el navegador ya lo ha recortado.
+      const tope = Math.max(0, zona.scrollHeight - zona.clientHeight)
+      if (zona.scrollTop > tope) zona.scrollTop = tope
+      const real = bajado - zona.scrollTop
       lote.style.display = ''
       if (real > 0) for (const e of listados.parentElement.children) if (!e.matches('[data-mandos]')) e.animate([{ transform: `translateY(${-real}px)` }, { transform: 'none' }], t)
     }
@@ -453,6 +452,10 @@ export const Plegado = memo(function Plegado({ clave = null, titulo, detalle = n
 
     if (!abre) {
       if (salen) {
+        // Lo que ya ha pasado por encima las tapa del todo, también entre sección y
+        // sección: el recorte sube con ello.
+        const h = lote.offsetHeight, hasta = y => ({ clipPath: `inset(0 -100vw ${h - y}px -100vw)` })
+        lote.animate([hasta(Math.min(h, recorre)), hasta(0)], { ...t, fill: 'forwards' })
         // Primero las de abajo, que son las que antes estorban.
         const tiras = [...lote.querySelectorAll('.tira')].filter(e => e.getBoundingClientRect().top < innerHeight)
         tiras.forEach((e, i) => e.animate([{ transform: 'none' }, { transform: 'translateX(-102%)' }], { duration: 300, delay: (tiras.length - 1 - i) * Math.min(18, 160 / tiras.length), easing: 'cubic-bezier(.5, 0, .8, .5)', fill: 'forwards' }))
