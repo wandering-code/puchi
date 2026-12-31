@@ -1,0 +1,131 @@
+/* El top 5 de un perfil: la franja, la vitrina 3D y su editor. Lo de «Cantos», al
+   final. */
+.top5 { position: relative; margin-top: 16px; padding: 14px 16px 16px; border-radius: 26px; background: color-mix(in srgb, var(--color-surface) 60%, var(--color-bg)); }
+.top5 > header { display: flex; align-items: center; justify-content: space-between; min-height: 34px; }
+.top5 h3, .top5-vacio b { font-family: var(--font-display); font-size: 22px; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+.top5 > header button { position: relative; display: grid; place-items: center; width: 34px; height: 34px; margin-right: -6px; border-radius: 50%; color: var(--color-ink-dim); }
+.top5 > header button::after { content: ''; position: absolute; inset: -6px; }
+.top5-abre { display: block; width: 100%; margin-top: 8px; text-align: left; }
+.top5-fila { display: flex; align-items: flex-end; gap: 1.8%; }
+.top5-hueco { flex: none; width: calc(var(--w) * 1%); }
+.top5-dice { display: none; }
+.top5-libro { position: relative; display: block; box-shadow: 0 8px 14px -8px rgb(var(--color-sombra) / .6); transition: box-shadow .25s; }
+.top5-libro > i { position: absolute; inset: 0; border-radius: 2px; background: var(--c) center/100% 100%; }
+.top5-libro > u { position: absolute; left: -5px; bottom: -5px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--color-bg); color: var(--color-ink); box-shadow: 0 1px 4px rgb(0 0 0 / .3); font: 700 13px/1 var(--font-display); text-decoration: none; transition: opacity .2s; }
+/* Con la vitrina abierta, los libros están en ella. */
+.top5[data-fuera] .top5-libro { box-shadow: 0 8px 14px -8px transparent; }
+.top5[data-fuera] .top5-libro > i, .top5[data-fuera] .top5-tira { visibility: hidden; }
+.top5[data-fuera] .top5-libro > u { opacity: 0; }
+.top5-vacio { display: flex; width: 100%; align-items: center; gap: 14px; text-align: left; }
+.top5-vacio span { flex: 1; min-width: 0; } .top5-vacio small { display: block; margin-top: 5px; font-size: 15px; line-height: 1.35; color: var(--color-ink-dim); }
+.top5-vacio i { flex: none; padding: 11px 18px; border-radius: 22px; background: var(--color-bg); font-style: normal; font-weight: 650; font-size: 15px; }
+@media (width >= 900px) {
+  .top5:not(.top5-vacio) { padding: 18px 24px 22px; border-radius: 30px; }
+  .top5-fila { gap: 22px; }
+  .top5-hueco { flex: 0 1 20%; min-width: 0; display: flex; align-items: flex-end; gap: 14px; }
+  .top5-libro { flex: none; width: calc(var(--w) * 4px); }
+  .top5-dice { display: block; min-width: 0; padding-bottom: 2px; }
+  .top5-dice b { font: 700 17px/1.12 var(--font-display); letter-spacing: -.01em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+  .top5-dice small { display: block; margin-top: 4px; font-size: 14px; line-height: 1.25; color: var(--color-ink-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+@media (width < 900px) { :root[data-vitrina][data-ficha] .barra { z-index: 40; } }
+@media (600px <= width < 900px) { :root:not([data-diseno="cantos"]) .top5-fila { justify-content: space-between; } .top5-hueco { width: calc(var(--w) * .72%); } }
+/* El tuyo, en tu estantería: un botón junto a la campana. */
+.top5-boton { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--color-surface); color: var(--color-ink); } .sobre-color .top5-boton { background: rgb(255 255 255 / .16); color: #fff; }
+.top5-mini { display: grid; place-items: center; } .top5-mini > i { display: block; height: 28px; background: var(--c) center/100% 100%; }
+.top5-boton[data-fuera] .top5-mini { visibility: hidden; }
+.vitrina { position: fixed; inset: 0; z-index: 45; overflow: hidden; color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; visibility: hidden; }
+.vitrina[data-ve] { visibility: visible; }
+.vitrina[data-ve="casi"] { opacity: .01; pointer-events: none; }
+.vit-fondo, .vit-luz, .vit-num, .vit-pie { will-change: opacity; }
+.vit-fondo, .vit-luz { position: absolute; inset: 0; }
+.vit-luz { background: radial-gradient(75% 48% at 50% 38%, rgb(255 255 255 / .3), transparent 70%), linear-gradient(transparent 45%, rgb(0 0 0 / .5)); }
+.vit-num { display: none; }
+.vit-rueda { position: absolute; left: 50%; }
+.vit-libro { position: absolute; width: 0; height: 0; }
+.vit-libro > * { pointer-events: none; position: absolute; overflow: hidden; transform-origin: 50% 50%; }
+/* Los de detrás, más en sombra. */
+.vit-libro > *::after { content: ''; position: absolute; inset: 0; background: #000; opacity: var(--os, 0); }
+/* Sin esto se repintaba la portada entera en cada cuadro. */
+.vit-cara::after, .vit-detras::after, .vit-brillo { will-change: opacity, transform; }
+.vit-cara { background: var(--c) center/100% 100%; }
+.vit-cara > b { position: absolute; inset: 12% 10%; font: 700 calc(var(--u) * 13)/1.05 var(--font-display); }
+/* La sombra del canto, pegada al lomo. Sin hendidura más adentro: no casaba con él. */
+.vit-cara > i, .vit-detras > i { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / .3), rgb(0 0 0 / .1) 1%, transparent 2.6%); }
+.vit-detras > i { transform: scaleX(-1); }
+.vit-cara > .vit-brillo { inset: 0 -60%; background: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / .24) 50%, transparent 60%); }
+.vit-lomo { position: absolute; inset: 0; background: var(--c) center/100% 100%; color: var(--tinta); }
+.vit-lomo > i { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / .4), transparent 35% 70%, rgb(0 0 0 / .25)); }
+/* Cada tira enseña su trozo del mismo lomo. Con la luz de frente y un poco a la
+   izquierda, y la hendidura de las tapas en los dos bordes. */
+.vit-tira > .vit-lomo { inset: 0 auto 0 var(--trozo); width: var(--entera); }
+.vit-tira > .vit-lomo > i { background: linear-gradient(90deg, rgb(0 0 0 / .62), rgb(0 0 0 / .3) 9%, transparent 26%, rgb(255 255 255 / .22) 40%, transparent 56%, rgb(0 0 0 / .26) 82%, rgb(0 0 0 / .6)); }
+.vit-cofia { background: color-mix(in srgb, var(--c), #000 45%); clip-path: var(--fuera); }
+/* La cabezada, a rayas de tela, y las mismas hojas que por arriba. */
+.vit-cofia > i { position: absolute; inset: 0; clip-path: var(--tela); background: repeating-linear-gradient(0deg, #f4ead6 0 1.5px, color-mix(in srgb, var(--c), #7a1f1f 55%) 1.5px 3px); }
+.vit-cofia > div { position: absolute; inset: 0; clip-path: var(--papel); background: #dacfb9; } .vit-cofia span { position: absolute; inset: var(--q) 0; } .vit-cofia > div::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / .3), transparent 75%); }
+.vit-borde { background: color-mix(in srgb, var(--c), #fff 10%); clip-path: var(--ribete); }
+.vit-rotulo { position: absolute; left: 50%; top: 50%; display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 6); width: calc(var(--u) * 134); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--u) * -67); transform: rotate(90deg); white-space: nowrap; }
+.vit-rotulo b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 700 min(calc(var(--d) * .56), calc(var(--u) * 11))/1.2 var(--font-display); letter-spacing: -.01em; } .vit-rotulo b[data-largo] { font-size: min(calc(var(--d) * .5), calc(var(--u) * 7.4)); }
+.vit-rotulo small { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; font: 500 min(calc(var(--d) * .38), calc(var(--u) * 5.4))/1.2 var(--font-sans); opacity: .85; }
+.vit-hojas { background: repeating-linear-gradient(90deg, #efe6d4 0 1px, #dacfb9 1px 2px); } .vit-hojas[data-tumbada] { background: repeating-linear-gradient(0deg, #efe6d4 0 1px, #dacfb9 1px 2px); }
+/* Metidas entre dos tapas duras, las hojas reciben su sombra. */
+.vit-hojas::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / .26), transparent 14% 86%, rgb(0 0 0 / .26)); } .vit-hojas[data-tumbada]::before { background: linear-gradient(rgb(0 0 0 / .26), transparent 14% 86%, rgb(0 0 0 / .26)); }
+.vit-guarda { background: #d8ccb6; box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--c), #000 12%); }
+.vit-grueso { background: color-mix(in srgb, var(--c), #fff 10%); }
+.vit-detras { background: color-mix(in srgb, var(--c), #000 30%); }
+.vit-detras > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
+.vit-arte { position: absolute; inset: 0; background: center/100% 100%; }
+.vit-arte::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--c), #000 48%); opacity: .74; }
+.vit-texto { position: absolute; inset: 0; display: flex; flex-direction: column; padding: calc(var(--u) * 9) calc(var(--u) * 10) calc(var(--u) * 8); color: #fff; }
+.vit-texto h3 { font: 700 calc(var(--u) * 8.6)/1.04 var(--font-display); letter-spacing: -.01em; text-wrap: balance; }
+.vit-sinopsis { flex: 1; min-height: 0; margin-top: calc(var(--u) * 5); overflow: hidden; font: 450 calc(var(--u) * 4.75)/1.42 var(--font-sans); color: rgb(255 255 255 / .94); }
+.vit-sinopsis > p { white-space: pre-line; }
+.vit-solo { flex: 1; margin-top: calc(var(--u) * 5); font: 500 calc(var(--u) * 7)/1.2 var(--font-sans); }
+.vit-base { flex: none; display: flex; align-items: flex-end; justify-content: space-between; gap: calc(var(--u) * 6); margin-top: calc(var(--u) * 5); }
+.vit-base > div { min-width: 0; font: 450 calc(var(--u) * 4)/1.4 var(--font-sans); color: rgb(255 255 255 / .82); } .vit-base span, .vit-base strong { display: block; } .vit-base strong { margin-bottom: calc(var(--u) * 1); font-weight: 700; font-size: calc(var(--u) * 5); line-height: 1.15; color: #fff; }
+.vit-base figure { flex: none; width: calc(var(--u) * 34); padding: calc(var(--u) * 2) calc(var(--u) * 2.4) calc(var(--u) * 1.2); background: #fff; color: #111; }
+.vit-base svg { display: block; width: 100%; height: calc(var(--u) * 13); fill: #111; } .vit-base figcaption { margin-top: calc(var(--u) * .8); text-align: center; font: 500 calc(var(--u) * 3.5)/1 var(--font-sans); letter-spacing: .02em; }
+.vit-sombra { position: absolute; } .vit-sombra > i { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / .6), transparent); }
+.vit-pie { position: absolute; left: 26px; right: 26px; max-width: 520px; margin: auto; text-align: center; }
+.vit-puesto { font-size: 17px; font-weight: 700; line-height: 1; opacity: .85; }
+.vit-pie h2 { margin-top: 8px; font: 700 30px/1.03 var(--font-display); letter-spacing: -.02em; text-wrap: balance; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } .vit-pie h2[data-largo] { font-size: 25px; }
+.vit-autor { margin-top: 7px; font-size: 16px; opacity: .88; }
+.vit-frase { margin-top: 10px; font-size: 17px; line-height: 1.35; text-wrap: balance; }
+.vit-pie button { margin-top: 16px; padding: 13px 24px; border-radius: 24px; background: rgb(255 255 255 / .18); font-weight: 650; }
+.vit-x { position: absolute; z-index: 3; top: calc(env(safe-area-inset-top, 0px) + 14px); right: 16px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgb(0 0 0 / .3); }
+.vit-lapiz { right: auto; left: 16px; }
+.vit-pista { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); text-align: center; font-size: 15px; opacity: 0; }
+
+:root[data-diseno="cantos"] {
+  .top5-boton { border-radius: 3px; }
+  .top5-mini { width: 26px; justify-items: start; gap: 1px; } .top5-mini > i { height: 4px; border-radius: 0; background: var(--c); }
+  .top5 { margin: 46px -20px 0; padding: 0; border-radius: 0; background: none; }
+  .top5 > header { margin-inline: 20px; padding-top: 16px; border-top: 3px solid var(--raya); }
+  .top5 h3, .top5-vacio b { font-size: 46px; font-weight: 850; line-height: 1; }
+  .top5-abre { margin-top: 12px; }
+  .top5-fila { display: block; }
+  .top5-tira { display: flex; align-items: center; height: 28px; margin-bottom: 2px; padding-left: 20px; background: var(--c); color: #fff; font: 750 20px/1 var(--font-display); white-space: pre; overflow: hidden; transition: background-color .3s; }
+  .top5-vacio { margin-inline: 0; padding: 16px 0 0; width: 100%; border-top: 3px solid var(--raya); } .top5-vacio i { border-radius: 0; background: var(--color-ink); color: var(--color-bg); }
+  .vit-luz { background: none; }
+  .vit-num { display: block; position: absolute; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 0; right: 0; text-align: center; font: 850 min(24dvh, 54vw)/.74 var(--font-display); color: rgb(255 255 255 / .16); }
+  .vit-tapa { position: absolute; display: flex; align-items: center; left: 50%; top: 50%; padding-left: 20px; background: var(--c); color: #fff; font: 750 20px/1 var(--font-display); white-space: pre; }
+  .vit-pie { text-align: left; } .vit-puesto { display: none; }
+  .vit-pie h2 { margin: 0; font-size: 44px; font-weight: 850; line-height: .92; letter-spacing: 0; } .vit-pie h2[data-largo] { font-size: 34px; }
+  .vit-pie button { border-radius: 0; background: #fff; color: #111; }
+  .vit-x { border-radius: 3px; }
+  @media (width >= 900px) {
+    .top5, .top5:not(.top5-vacio) { display: block; margin-inline: -32px; padding: 0; } .top5 > header { margin-inline: 32px; }
+    .top5-tira { padding-left: 32px; } .vit-tapa { padding-left: 32px; } .top5-vacio { display: flex; margin-inline: 0; padding-top: 16px; }
+  }
+}
+
+/* El editor. */
+.top5-puestos { position: relative; list-style: none; }
+.top5-puesto { position: relative; display: flex; align-items: center; gap: 14px; margin-bottom: 8px; padding: 10px 8px 10px 0; border-radius: var(--radius-xl2); background: var(--color-surface); }
+.top5-asa { display: flex; align-items: center; gap: 10px; align-self: stretch; padding-left: 14px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .top5-asa:active { cursor: grabbing; } .top5-asa > * { pointer-events: none; }
+.top5-asa b { width: 14px; text-align: center; font: 700 21px/1 var(--font-display); }
+.top5-puesto div > button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; border-radius: 16px; background: var(--color-bg); font-size: 14px; font-weight: 600; color: var(--color-ink-dim); white-space: nowrap; }
+.top5-quitar { flex: none; align-self: flex-start; display: grid; place-items: center; width: 40px; height: 40px; color: var(--color-ink-mute); }
+.top5-puesto[data-cogido] { z-index: 3 !important; box-shadow: 0 10px 26px -10px rgb(var(--color-sombra) / .45); }

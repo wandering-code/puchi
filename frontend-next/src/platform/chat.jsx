@@ -20,6 +20,14 @@ import { enviarPorWS } from './live'
 
 const ChatContext = createContext(null)
 
+// Los mensajes salen del servidor en UTC pero sin decirlo, y el navegador los
+// tomaba por hora local: se veían con una o dos horas de menos, y uno recién
+// llegado podía darse por leído.
+const conZona = m => (/[zZ]$|[+-]\d\d:\d\d$/.test(m.created_at) ? m : { ...m, created_at: `${m.created_at}Z` })
+
+const POR_TANDA = 60
+let numero = 0
+
 // Lo que el club llama "el canal de todos". El backend lo crea al arrancar y
 // mete ahí a cada miembro; aquí se reconoce por el nombre para poder pintarlo
 // distinto y dejarlo siempre el primero.
@@ -41,9 +49,12 @@ export function ChatProvider({ children }) {
   // fuera estado tendría que reengancharse en cada cambio.
   const mirandoRef = useRef(null)
   const mirando = useCallback((canalId) => { mirandoRef.current = canalId }, [])
+  const mensajesRef = useRef(mensajes)
+  mensajesRef.current = mensajes
 
   // Los avisos los pinta quien quiera (App); aquí solo se dice qué ha pasado.
   const alLlegarMensaje = useRef(null)
+  const conectadoAntes = useRef(false)
   const alAvisarDe = useCallback(fn => { alLlegarMensaje.current = fn }, [])
 
   const cargarCanales = useCallback(async () => {
@@ -87,6 +98,32 @@ export function ChatProvider({ children }) {
     })
   }, [])
 
+  // `mas`: además de los que ya hay, los sesenta de antes. Devuelve si los había.
+  const cargarMensajes = useCallback(async (canalId, { mas = false } = {}) => {
+    const hay = mensajesRef.current[canalId]?.length ?? 0
+    const limite = Math.max(POR_TANDA, hay + (mas ? POR_TANDA : 0))
+    const datos = await api(`/channels/${canalId}/messages?limit=${limite}`).catch(() => null)
+    if (!datos) return true
+    setMensajes(prev => {
+      const antes = prev[canalId] ?? []
+      const claves = new Map(antes.filter(m => m.clave).map(m => [m.id, m.clave]))
+      const nuevos = datos.map(m => (claves.has(m.id) ? { ...conZona(m), clave: claves.get(m.id) } : conZona(m)))
+      // Lo que llegó por el socket mientras se pedía, y lo que aún va de camino.
+      const ids = new Set(nuevos.map(m => m.id))
+      const ultimo = nuevos.at(-1)?.id ?? 0
+      const conocidos = new Set(antes.map(m => m.id))
+      const recien = nuevos.filter(m => m.player_id === miId && !conocidos.has(m.id)).map(m => m.content)
+      const resto = antes.filter(m => {
+        if (!m.pendiente) return !ids.has(m.id) && m.id > ultimo
+        const i = recien.indexOf(m.content)
+        if (i >= 0) recien.splice(i, 1)
+        return i < 0
+      })
+      return { ...prev, [canalId]: [...nuevos, ...resto] }
+    })
+    return datos.length >= limite
+  }, [miId])
+
   // Arranque. Quien no es del club no tiene canales (el backend le saca de
   // todos al quitarle el acceso), así que no se pide nada.
   useEffect(() => {
@@ -103,8 +140,16 @@ export function ChatProvider({ children }) {
     if (!puede || !miId) return
 
     function alRecibir(ev) {
-      const msg = ev.detail
+      let msg = ev.detail
       if (!msg) return
+
+      // El socket ha vuelto: lo que se dijo mientras tanto hay que pedirlo.
+      if (msg.type === 'conectado') {
+        if (!conectadoAntes.current) { conectadoAntes.current = true; return }
+        cargarCanales()
+        Object.keys(mensajesRef.current).forEach(id => cargarMensajes(Number(id)))
+        return
+      }
 
       if (msg.type === 'presence') {
         setOnline(msg.online || [])
@@ -112,11 +157,19 @@ export function ChatProvider({ children }) {
       }
 
       if (msg.type === 'message') {
+        msg = conZona(msg)
         setMensajes(prev => {
-          const lista = prev[msg.channel_id] ?? []
+          // Sin haberla cargado no se empieza por aquí: parecería que la
+          // conversación entera es este mensaje. Se pide entera.
+          if (!prev[msg.channel_id]) { cargarMensajes(msg.channel_id); return prev }
+          const lista = prev[msg.channel_id]
           // El servidor reparte a todos los miembros, incluido quien lo
           // escribió: sin esto, el que envía vería su mensaje dos veces.
           if (lista.some(m => m.id === msg.id)) return prev
+          // El tuyo ya estaba puesto desde que le diste a enviar: se queda en
+          // su sitio, ahora con sus datos de verdad.
+          const i = msg.player_id === miId ? lista.findIndex(m => m.pendiente && m.content === msg.content) : -1
+          if (i >= 0) return { ...prev, [msg.channel_id]: lista.map((m, j) => (j === i ? { ...msg, clave: m.clave } : m)) }
           return { ...prev, [msg.channel_id]: [...lista, msg] }
         })
 
@@ -152,11 +205,6 @@ export function ChatProvider({ children }) {
   }, [puede, miId, cargarJugadores, cargarCanales])
 
   // ── Acciones ──────────────────────────────────────────────────────────────
-  const cargarMensajes = useCallback(async (canalId) => {
-    const datos = await api(`/channels/${canalId}/messages`).catch(() => null)
-    if (datos) setMensajes(prev => ({ ...prev, [canalId]: datos }))
-  }, [])
-
   // Se marca leído en el servidor Y aquí: el servidor guarda la marca para la
   // próxima vez que se abra la app, y la copia local hace que el punto de "sin
   // leer" se apague al instante sin esperar a nada.
@@ -173,8 +221,27 @@ export function ChatProvider({ children }) {
   const enviar = useCallback((canalId, texto) => {
     const contenido = texto.trim()
     if (!contenido || !canalId) return false
-    return enviarPorWS({ type: 'message', channel_id: canalId, content: contenido })
-  }, [])
+    if (!enviarPorWS({ type: 'message', channel_id: canalId, content: contenido })) return false
+    // Se ve en el acto, sin esperar a que el servidor lo devuelva.
+    const clave = `mio-${++numero}`
+    const mensaje = {
+      id: clave, clave, pendiente: true, channel_id: canalId, content: contenido, created_at: new Date().toISOString(),
+      player_id: miId, player_name: player?.name, player_color: player?.color, player_emoji: player?.avatar_emoji, player_avatar_url: player?.avatar_url,
+    }
+    setMensajes(prev => ({ ...prev, [canalId]: [...(prev[canalId] ?? []), mensaje] }))
+    // Si no vuelve, no ha llegado (la red se cayó sin avisar): se dice.
+    setTimeout(() => setMensajes(prev => (prev[canalId]?.some(m => m.pendiente && m.clave === clave)
+      ? { ...prev, [canalId]: prev[canalId].map(m => (m.clave === clave ? { ...m, fallido: true } : m)) }
+      : prev)), 8000)
+    return true
+  }, [miId, player])
+
+  // Volver a mandar uno que no salió.
+  const reintentar = useCallback((mensaje) => {
+    if (!enviar(mensaje.channel_id, mensaje.content)) return false
+    setMensajes(prev => ({ ...prev, [mensaje.channel_id]: prev[mensaje.channel_id].filter(m => m.clave !== mensaje.clave) }))
+    return true
+  }, [enviar])
 
   // Abre (o crea) la conversación con alguien y devuelve su id.
   const abrirDM = useCallback(async (otroId) => {
@@ -184,12 +251,29 @@ export function ChatProvider({ children }) {
     return id
   }, [cargarCanales, cargarMensajes])
 
+  // Lo último de cada conversación sale en la lista: se van trayendo por detrás
+  // al abrir la app, para que al entrar ya esté todo.
+  useEffect(() => {
+    if (!cargado || !puede) return
+    const faltan = canales.filter(c => c.last_message_at && !mensajesRef.current[c.id])
+    if (!faltan.length) return
+    const id = setTimeout(() => faltan.forEach(c => cargarMensajes(c.id)), 1500)
+    return () => clearTimeout(id)
+  }, [cargado, puede, canales, cargarMensajes])
+
   // ── Derivados ─────────────────────────────────────────────────────────────
   const sinLeerDe = useCallback((canal) => {
     if (!canal?.last_message_at) return false
     if (!canal.last_read_at) return true
     return new Date(canal.last_message_at) > new Date(canal.last_read_at)
   }, [])
+
+  // Cuántos, contando los que hay cargados. 0 si no se sabe.
+  const cuantosSinLeer = useCallback((canal) => {
+    if (!sinLeerDe(canal)) return 0
+    const desde = canal.last_read_at ? new Date(canal.last_read_at) : 0
+    return (mensajes[canal.id] ?? []).filter(m => m.player_id !== miId && new Date(m.created_at) > desde).length
+  }, [sinLeerDe, mensajes, miId])
 
   const sinLeer = useMemo(
     () => canales.filter(c => sinLeerDe(c)).length,
@@ -208,12 +292,12 @@ export function ChatProvider({ children }) {
     miId, puede, cargado,
     jugadores, otros, canales, online,
     mensajesDe: (id) => mensajes[id] ?? null,
-    cargarMensajes, enviar, marcarLeido, abrirDM, mirando, alAvisarDe,
-    sinLeer, sinLeerDe,
+    cargarMensajes, enviar, reintentar, marcarLeido, abrirDM, mirando, alAvisarDe,
+    sinLeer, sinLeerDe, cuantosSinLeer,
     estaOnline: (id) => online.includes(id),
   }), [
     miId, puede, cargado, jugadores, otros, canales, online, mensajes,
-    cargarMensajes, enviar, marcarLeido, abrirDM, mirando, alAvisarDe, sinLeer, sinLeerDe,
+    cargarMensajes, enviar, reintentar, marcarLeido, abrirDM, mirando, alAvisarDe, sinLeer, sinLeerDe, cuantosSinLeer,
   ])
 
   return <ChatContext.Provider value={valor}>{children}</ChatContext.Provider>

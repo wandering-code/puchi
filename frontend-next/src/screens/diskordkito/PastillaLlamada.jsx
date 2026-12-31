@@ -49,12 +49,12 @@ export default function PastillaLlamada() {
           animate={{ opacity: 1, transform: tf({ y: 0, scale: 1 }) }}
           exit={{ opacity: 0, transform: tf({ y: 24, scale: 0.9 }), transition: SALIDA }}
           transition={LLEGADA}
-          // Arrastrable: en un móvil estrecho, una pastilla fija abajo a la
-          // derecha tapa justo el botón de añadir libro de la Luniteca.
+          // Arrastrable, por si tapa algo. Nace por encima de la barra y del
+          // campo de escribir.
           drag
           dragMomentum={false}
           dragElastic={0.1}
-          className="fixed bottom-4 right-4 z-[64] flex items-center gap-2 rounded-full border border-line bg-surface/95 py-1.5 pl-1.5 pr-2 sombra-panel backdrop-blur-xl"
+          className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+var(--mini,0px)+92px)] right-4 z-[64] flex items-center gap-2 rounded-full bg-surface py-1.5 pl-1.5 pr-2 ring-1 ring-line sombra-panel"
         >
           <button
             onClick={agrandar}
@@ -99,7 +99,7 @@ export default function PastillaLlamada() {
             onClick={salirse}
             data-pulsa="0.9"
             aria-label={enGrupo ? 'Salir de la llamada' : 'Colgar'}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-danger text-white"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e0483f] text-white"
           >
             <IconColgar className="h-[18px] w-[18px]" />
           </motion.button>

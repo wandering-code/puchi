@@ -241,7 +241,7 @@ export default function PantallaLectura() {
             onClick={cerrar}
             aria-label="Cerrar la lectura"
             data-pulsa="0.92"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface text-ink"
           >
             <IconChevron className="h-5 w-5" />
           </motion.button>
@@ -253,7 +253,7 @@ export default function PantallaLectura() {
             onClick={() => ponerLetra((letra + 1) % LETRAS.length)}
             aria-label="Tamaño de la letra"
             data-pulsa="0.92"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface font-serif text-ink"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface font-serif text-ink"
           >
             <span className="text-[13px]">A</span><span className="text-[17px]">a</span>
           </motion.button>
@@ -261,7 +261,7 @@ export default function PantallaLectura() {
             onClick={hojaCapitulos.abrir}
             aria-label="Capítulos"
             data-pulsa="0.92"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface text-ink"
           >
             <IconList className="h-[18px] w-[18px]" />
           </motion.button>
@@ -312,7 +312,7 @@ export default function PantallaLectura() {
           <motion.button
             data-pulsa="0.98"
             onClick={() => { guardar(true); setCapId(sig.id); setSeguir(false) }}
-            className="mt-12 flex w-full items-center gap-3 rounded-xl2 border border-line bg-surface px-4 py-3.5 text-left active:bg-surface-2"
+            className="mt-12 flex w-full items-center gap-3 rounded-xl2 bg-surface px-4 py-3.5 text-left active:bg-surface-2"
           >
             <span className="min-w-0 flex-1">
               <span className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-mute">Siguiente capítulo</span>
@@ -512,7 +512,7 @@ function HojaCapitulos({ abierta, onCerrar, libro, capId, suenaId, sonando, onEl
   }, [abierta])
   return (
     <HojaInferior abierta={abierta} titulo="Capítulos" onCerrar={onCerrar}>
-      <div ref={lista} className="max-h-[60vh] overflow-y-auto overflow-hidden rounded-xl2 border border-line bg-surface">
+      <div ref={lista} className="max-h-[60vh] overflow-y-auto overflow-hidden rounded-xl2 bg-surface">
         {libro?.chapters.map((c, n) => {
           const actual = c.id === capId
           return (

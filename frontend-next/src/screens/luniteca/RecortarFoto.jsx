@@ -73,6 +73,7 @@ export default function RecortarFoto({
   titulo = 'Encuadra la imagen',
   instrucciones = 'Ajusta las esquinas al encuadre · pellizca o usa la rueda para acercar',
   proporcionInicial = 0.28,
+  salidaMax = SALIDA_MAX,
 }) {
   // Foto que no se ha podido leer (formato no soportado, archivo corrupto…)
   // — antes esto dejaba el recorte en negro para siempre sin explicar nada.
@@ -685,7 +686,7 @@ export default function RecortarFoto({
   function confirmar() {
     if (!lienzo || !rect) return
     setGuardando(true)
-    const outScale = Math.min(1, SALIDA_MAX / Math.max(rect.w, rect.h))
+    const outScale = Math.min(1, salidaMax / Math.max(rect.w, rect.h))
     const anchoSalida = Math.max(1, Math.round(rect.w * outScale))
     const altoSalida = Math.max(1, Math.round(rect.h * outScale))
     const canvas = document.createElement('canvas')
@@ -852,7 +853,7 @@ export default function RecortarFoto({
         </div>
 
         <div className="flex w-full gap-2.5">
-          <button onClick={onCancelar} className="h-11 flex-1 rounded-xl2 border border-line text-sm text-ink-dim">
+          <button onClick={onCancelar} className="h-11 flex-1 rounded-xl2 bg-surface-2 text-sm text-ink-dim">
             Cancelar
           </button>
           <button

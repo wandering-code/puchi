@@ -33,7 +33,7 @@ const MOTORES = {
   higgs: { nombre: 'Higgs', nota: 'con emociones' },
   firered: { nombre: 'FireRed', nota: 'más rápido' },
 }
-const ENTRADA = 'h-12 w-full rounded-xl2 border border-line bg-surface px-3.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line'
+const ENTRADA = 'h-12 w-full rounded-xl2 bg-surface px-3.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line'
 const SUAVE = { duration: 0.22, ease: [0.22, 1, 0.36, 1] }
 
 export default function FichaAudiolibro({ id, onCerrar, onCambiar, onBorrar }) {
@@ -140,7 +140,7 @@ export default function FichaAudiolibro({ id, onCerrar, onCambiar, onBorrar }) {
             onClick={onCerrar}
             aria-label="Volver a los audiolibros"
             data-pulsa="0.92"
-            className="pointer-events-auto mt-1 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface/90 text-ink shadow-sm backdrop-blur"
+            className="pointer-events-auto mt-1 flex h-10 w-10 items-center justify-center rounded-full bg-surface/90 text-ink shadow-sm backdrop-blur"
           >
             <IconArrowLeft className="h-5 w-5" />
           </motion.button>
@@ -224,7 +224,7 @@ export default function FichaAudiolibro({ id, onCerrar, onCambiar, onBorrar }) {
               <motion.button
                 data-pulsa="0.98"
                 onClick={hojaBuscar.abrir}
-                className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl2 border border-line text-sm font-medium text-ink-dim active:bg-surface-2"
+                className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl2 bg-surface-2 text-sm font-medium text-ink-dim active:bg-surface-2"
               >
                 <IconSearch className="h-4 w-4" />
                 Buscar otro en el catálogo
@@ -241,7 +241,7 @@ export default function FichaAudiolibro({ id, onCerrar, onCambiar, onBorrar }) {
                   : ''
               }`}
             >
-              <div className="overflow-hidden rounded-xl2 border border-line bg-surface">
+              <div className="overflow-hidden rounded-xl2 bg-surface">
                 {ab.chapters.map((cap, i) => (
                   <FilaCapitulo
                     key={cap.id}
@@ -312,7 +312,7 @@ function Cabecera({ ab, onEditar }) {
       <motion.button
         data-pulsa="0.96"
         onClick={() => onEditar()}
-        className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-xs text-ink-dim active:bg-surface-2"
+        className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1.5 text-xs text-ink-dim active:bg-surface-2"
       >
         <IconPencil className="h-3.5 w-3.5" />
         Título y autor
@@ -330,7 +330,7 @@ function Cifras({ ab }) {
   return (
     <div className="mt-6 grid grid-cols-3 gap-2">
       {cifras.map(c => (
-        <div key={c.etiqueta} className="rounded-xl2 border border-line bg-surface px-2 py-3 text-center">
+        <div key={c.etiqueta} className="rounded-xl2 bg-surface px-2 py-3 text-center">
           <p className="text-[11px] uppercase tracking-[0.1em] text-ink-mute">{c.etiqueta}</p>
           <p className="mt-1 whitespace-nowrap font-display text-[15px] font-bold leading-tight tabular-nums">{c.valor}</p>
           {c.nota && <p className="text-[11px] text-ink-mute">{c.nota}</p>}
@@ -448,7 +448,7 @@ function Oyentes({ oyentes }) {
           Nadie todavía: enlaza un libro que tenga alguien.
         </p>
       ) : (
-        <div className="overflow-hidden rounded-xl2 border border-line bg-surface">
+        <div className="overflow-hidden rounded-xl2 bg-surface">
           {lista.map((o, i) => (
             <div key={o.id} className={`flex items-center gap-3 px-3.5 py-2.5 ${i ? 'border-t border-line/70' : ''}`}>
               <Avatar jugador={o} size={32} />
@@ -655,7 +655,7 @@ function HojaCapitulo({ ab, cap, abierta, onCerrar, onAplicar }) {
         />
       </label>
 
-      <div className="mt-4 rounded-xl2 border border-line bg-surface px-4 py-3">
+      <div className="mt-4 rounded-xl2 bg-surface px-4 py-3">
         <Interruptor
           puesto={cap.included}
           onCambiar={v => onAplicar(api(`/audiobooks/${ab.id}/chapters/${cap.id}`, { method: 'PATCH', body: { included: v } }))}
@@ -690,7 +690,7 @@ function HojaCapitulo({ ab, cap, abierta, onCerrar, onAplicar }) {
       {cap.has_audio && cap.pieces && cap.status === 'listo' && (
         <button
           onClick={() => pantallaRetoque.abrir()}
-          className="mt-4 flex w-full items-center gap-3 rounded-xl2 border border-line px-4 py-3 text-left transition-transform duration-150 active:scale-[0.99] active:bg-surface-2"
+          className="mt-4 flex w-full items-center gap-3 rounded-xl2 bg-surface-2 px-4 py-3 text-left transition-transform duration-150 active:scale-[0.99] active:bg-surface-2"
         >
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-2 text-ink-dim">
             <IconRefresh className="h-4 w-4" />
@@ -722,7 +722,7 @@ function HojaCapitulo({ ab, cap, abierta, onCerrar, onAplicar }) {
         <motion.button
           data-pulsa="0.98"
           onClick={() => onAplicar(api(`/audiobooks/${ab.id}/chapters/${cap.id}/regenerate`, { method: 'POST' }))}
-          className="mt-3 flex w-full items-center gap-3 rounded-xl2 border border-line px-4 py-3 text-left active:bg-surface-2"
+          className="mt-3 flex w-full items-center gap-3 rounded-xl2 bg-surface-2 px-4 py-3 text-left active:bg-surface-2"
         >
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-2 text-ink-dim">
             <IconRefresh className="h-4 w-4" />
@@ -746,7 +746,7 @@ function HojaCapitulo({ ab, cap, abierta, onCerrar, onAplicar }) {
           data-pulsa="0.98"
           onClick={unir}
           disabled={uniendo}
-          className="mt-3 flex w-full items-center gap-3 rounded-xl2 border border-line px-4 py-3 text-left active:bg-surface-2 disabled:opacity-60"
+          className="mt-3 flex w-full items-center gap-3 rounded-xl2 bg-surface-2 px-4 py-3 text-left active:bg-surface-2 disabled:opacity-60"
         >
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-2 text-ink-dim">
             {uniendo ? <Girando className="h-4 w-4" /> : <IconUnir className="h-4 w-4" />}

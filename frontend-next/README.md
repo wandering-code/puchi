@@ -24,13 +24,13 @@ nginx directamente, igual que el frontend actual.
 
 - **Armazón**: login y **registro de cuenta nueva** contra el backend real (con
   las mismas diez caras que la Puchi actual, foto propia recortada en el
-  navegador, color, y la pantalla de "pendiente de aprobación"), menú lateral, y
+  navegador, color, y la pantalla de "pendiente de aprobación"), barra inferior (columna a la izquierda en el
+  ordenador), y
   pantallas de Inicio, Luniteca y Ajustes. Ya no hace falta pasar por la Puchi
   actual para nada.
-- **Inicio**: una guía corta de la app —qué hay en cada sección y las cuatro cosas
-  que no se adivinan mirando la pantalla—, armada a partir del mismo catálogo de
-  secciones que el menú, así que a quien no es del club no se le menciona el club.
-  Cada uno elige en Ajustes con qué pantalla arranca Puchi.
+- **Inicio**: qué estás leyendo, la quedada del club (si eres del club), tu año y
+  lo último de los demás. La guía de la app está en `/guia`: se llega desde el
+  final de Inicio y desde tu cara, arriba a la derecha.
 - **Luniteca**: la estantería completa contra los datos reales — sesiones por estado,
   leídos agrupados por año, tres vistas (cuadrícula, lista y estantería de lomos),
   búsqueda, filtros y orden, ficha del libro con todo lo editable, edición de los
@@ -43,10 +43,10 @@ nginx directamente, igual que el frontend actual.
   lo leído por año; la ficha de cada libro con quién lo propuso, las puntuaciones de
   todo el club y sus sesiones. Y **hasta qué página hay que leer para la próxima
   quedada**, a la vista en la tarjeta del libro que se está leyendo y en su ficha.
-  Solo la ven los miembros del club, desde el menú lateral. Ver más abajo.
+  Solo la ven los miembros del club, desde la barra. Ver más abajo.
 - **Administración**: aprobar, rechazar, desactivar y borrar cuentas, y marcar quién
-  entra en el club. Solo la ve el admin, desde el menú lateral.
-- **Claro y oscuro**: el tema se elige en el pie del menú lateral y vale para toda la
+  entra en el club. Solo la ve el admin, tocando su foto.
+- **Claro y oscuro**: el tema se elige tocando tu foto (o en Ajustes) y vale para toda la
   app. Ver más abajo.
 - **PWA**: manifest con iconos maskable, service worker y safe areas, para que añadida
   a la pantalla de inicio se comporte como una app.
@@ -64,7 +64,7 @@ src/
 ├── platform/     lo que no es "pantalla": sesión, API, WebSocket, viewport, capas
 ├── ui/           piezas sueltas reutilizables (iconos, gesto de arrastre)
 └── screens/
-    ├── Shell.jsx        armazón: barra superior, menú lateral, rutas
+    ├── Shell.jsx        armazón: barra inferior y rutas
     ├── LoginScreen.jsx
     ├── luniteca/        la app de libros
     │   ├── shelf.js         reglas de negocio (portadas de la Luniteca actual)
@@ -520,10 +520,31 @@ que desplazaba con `scrollTo()` dio por bueno un scroll que en el móvil no func
 
 ### Lo que no se toca sin probar en un iPhone
 
-`src/platform/viewport.js` está portado tal cual de la Puchi actual y resume la issue
-#13 entera: no se compensa el paneo del teclado de iOS, el contenido se aparta con
-`padding-bottom` (nunca encogiendo la caja), y lo que sube con el teclado se oculta.
-`index.html` lleva `viewport-fit=cover` e `interactive-widget=resizes-content`.
+Las reglas del teclado, en `src/platform/viewport.js`:
+
+- La página no se encoge al salir el teclado (`viewport-fit=cover` e
+  `interactive-widget=resizes-visual`): el contenido se aparta con `padding-bottom`.
+- **Un campo no se mueve mientras se enfoca.** Si tiene que cambiar de sitio, ya está
+  en el nuevo antes de enfocarlo, y lo que se anima es una copia.
+- Nada va pegado al teclado, salvo el campo del chat. La barra inferior se esconde.
+- Diskordkito (`.chat` en `index.css`): la cabecera está quieta y los mensajes y el campo son una lámina que sube con un transform. Los mensajes van en `column-reverse`: el cero del scroll es lo último.
+
+### Al abrir, y la franja de arriba
+
+- El splash no se quita hasta que lo que se ve está entero, con un tope de 4 s
+  (`platform/arranque.js`). La Luniteca y el Club guardan una copia en el dispositivo
+  (`platform/memoria.js`), que se borra al cerrar sesión.
+- Desde iOS 26 la franja de la hora no usa `theme-color`: toma el color de un elemento
+  fijo pegado arriba, y solo lo relee si aparece uno nuevo (`ponerTestigo` en
+  `platform/tema.js`).
+
+### El aspecto
+
+- `screens/luniteca/estanteria.jsx`: cabecera de lo que se está leyendo, buscador y
+  vistas, secciones y años. Lo usan la Luniteca, las estanterías ajenas y el club.
+- `screens/luniteca/PantallaFicha.jsx` y `vuelo.js`: la ficha a pantalla completa y el
+  libro que sale de la balda y vuelve a ella.
+- `disenos/`: los bocetos de los que sale todo. Solo existen en desarrollo.
 
 ## /kokito: la Puchi de prueba de audiolibros
 

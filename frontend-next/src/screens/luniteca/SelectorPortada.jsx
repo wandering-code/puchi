@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { api } from '../../platform/api'
+import { pedirJugadores } from '../top5/datos'
 import { useAuth } from '../../platform/auth'
 import { BotonBorrarEsquina, Cover } from './piezas'
 import HojaInferior from './HojaInferior'
@@ -37,7 +38,13 @@ export default function SelectorPortada({ abierta, libro, elegida, onCerrar, onE
     let cancelado = false
     setDatos(null)
     setError(null)
-    api(`/books/${libro.id}/covers`)
+    // En la galería están también las fotos de contraportada (ver
+    // SelectorContraportada): aquí no pintan nada.
+    Promise.all([api(`/books/${libro.id}/covers`), pedirJugadores(true)])
+      .then(([d, jugadores]) => {
+        const detras = new Set(jugadores.map(j => j.customization?.next?.contraportadas?.[libro.id]).filter(Boolean))
+        return { ...d, user_uploads: d.user_uploads.filter(u => !detras.has(u.url)), covers: d.covers.filter(u => !detras.has(u)) }
+      })
       // Quien la usa quiere saber cuál es la portada del libro (la que se ve
       // sin una propia), para enseñarla si se vuelve a ella antes de guardar.
       .then(d => { if (!cancelado) { setDatos(d); if (d.default_url !== undefined) onPorDefecto?.(d.default_url || '') } })

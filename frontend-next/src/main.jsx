@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import './index.css'
+import './cantos.css'
 import App from './App'
 import { AuthProvider } from './platform/auth'
 import { PreferenciasProvider } from './platform/preferencias'
@@ -9,6 +10,7 @@ import { ASPECTO, aplicarAspecto, aplicarTema, aspectoGuardado, temaGuardado } f
 import { aplicarEvento, cargarModos, decoracionGuardada, eventoActual } from './eventos'
 import { puedeVer } from './screens/secciones'
 import { iniciarActualizacion } from './platform/actualizar'
+import { iniciarArranque } from './platform/arranque'
 
 // Antes de montar nada: el tema tiene que estar puesto en el primer pintado.
 // El que manda es el de la cuenta, pero esa tarda en llegar del servidor, así
@@ -80,3 +82,4 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </React.StrictMode>
 )
+iniciarArranque()

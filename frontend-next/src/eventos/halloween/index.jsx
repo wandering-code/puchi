@@ -232,6 +232,6 @@ export default {
   // Lo que se cuenta en Ajustes junto al interruptor.
   descripcion: 'Murciélagos, telarañas y calabazas por toda la app, con los colores de la noche. Se adapta al tema claro y al oscuro.',
   // La barra de estado de iOS, a juego con --color-bg de cada tema.
-  barra: { claro: '#f3eadb', oscuro: '#120c17' },
+  barra: { claro: '#fdf9f2', oscuro: '#120c17' },
   adornos: { fondo: Fondo, contenido: Contenido, cabecera: Cabecera, logo: Logo, menu: Menu, menuFondo: MenuFondo, inicio: Inicio, balda: Balda, entreLibros: EntreLibros },
 }

@@ -126,12 +126,15 @@ export function matchesFilters(e, filters, conAudio = null) {
   return true
 }
 
-// Busca dentro de la estantería propia (título o autor). No es el buscador de
-// "Añadir libro", que va contra Open Library y todavía no está portado.
-export function matchesQuery(e, query) {
-  if (!query.trim()) return true
-  const q = query.trim().toLowerCase()
-  return (e.book.title || '').toLowerCase().includes(q) || (e.book.author || '').toLowerCase().includes(q)
+// Busca dentro de una estantería, por título o autor y sin tildes. Si alguna
+// palabra de sus libros empieza así, solo esos; si no, los que lo llevan dentro.
+const sinTildes = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+export function buscarEn(lista, query) {
+  const q = sinTildes(query).trim()
+  if (!q) return lista
+  const texto = new Map(lista.map(e => [e, ` ${sinTildes(`${e.book.title} ${e.book.author}`).replace(/[^\p{L}\p{N}]+/gu, ' ')}`]))
+  const empiezan = lista.filter(e => texto.get(e).includes(` ${q}`))
+  return empiezan.length ? empiezan : lista.filter(e => texto.get(e).includes(q))
 }
 
 export const SORT_FIELDS = [
@@ -203,7 +206,10 @@ export function statusPatch(newStatus, entry) {
   const today = new Date().toISOString().slice(0, 10)
   const total = totalPages(entry)
   const patch = { status: newStatus }
+  const deHoy = f => f?.slice(0, 10) === today
   if (newStatus === 'reading' && !entry.started_at) patch.started_at = today
+  // Terminado hoy y devuelto a leyendo: no estaba terminado.
+  if (newStatus === 'reading' && deHoy(entry.finished_at)) patch.finished_at = ''
   if (newStatus === 'rereading') { patch.started_at = today; patch.finished_at = '' }
   if (newStatus === 'read') {
     if (!entry.started_at)  patch.started_at  = today
@@ -220,6 +226,13 @@ export function statusPatch(newStatus, entry) {
     if (!entry.finished_at) patch.finished_at = today
   } else if (newStatus !== 'reading') {
     patch.current_page = 0
+    // De vuelta a «por leer»: si se empezó o terminó hoy mismo, fue sin querer y
+    // no deja ni fechas ni lectura. Lo de otros días se respeta.
+    if (deHoy(entry.started_at)) patch.started_at = ''
+    if (entry.status === 'read' && deHoy(entry.finished_at)) {
+      patch.finished_at = ''
+      patch.times_read = Math.max(0, (entry.times_read || 0) - 1)
+    }
   }
   return patch
 }
@@ -229,7 +242,7 @@ export function statusPatch(newStatus, entry) {
 // nuevos en cada render y se reconcilian cientos de portadas por nada.
 export function agruparEstanteria(shelf, { filters, query, sort, conAudio = null }) {
   const s = shelf || []
-  const visible = s.filter(e => matchesFilters(e, filters, conAudio) && matchesQuery(e, query))
+  const visible = buscarEn(s.filter(e => matchesFilters(e, filters, conAudio)), query)
 
   const reading = visible.filter(e => e.status === 'reading' || e.status === 'rereading')
   const read    = visible.filter(e => e.status === 'read')
@@ -362,6 +375,21 @@ export async function subirPortada(bookId, fichero) {
   return r.url
 }
 
+// La contraportada tiene su propio sitio, fuera de la galería. Con un servidor
+// que aún no lo tiene, va por el de las portadas.
+export async function subirContraportada(bookId, blob) {
+  const datos = new FormData()
+  datos.append('file', blob, 'contraportada.jpg')
+  try {
+    return (await api(`/books/${bookId}/backcover`, { method: 'POST', body: datos })).url
+  } catch (e) {
+    if (e.status !== 404 && e.status !== 405) throw e
+    const { default_url: portada } = await api(`/books/${bookId}/covers`)
+    if (!portada) throw Object.assign(new Error('Ponle antes una portada al libro.'), { paraLeer: true })
+    return subirPortada(bookId, blob)
+  }
+}
+
 // El blob llega YA RECORTADO (ver RecortarFoto). Sin `generado=true`: una
 // foto de verdad nunca pisa el lomo compartido del libro, cada uno pone la
 // suya en su propia copia.
@@ -370,4 +398,45 @@ export async function subirLomo(bookId, blob) {
   datos.append('file', blob, 'lomo.jpg')
   const r = await api(`/books/${bookId}/spine`, { method: 'POST', body: datos })
   return r.url
+}
+
+// Los dos números que mejor cuentan un libro según cómo lo lleves, para ponerlos
+// en grande en su ficha («Cantos»). `entry` sin estado (el club): solo del libro.
+export function cifrasDe(e) {
+  const total = totalPages(e), n = v => v.toLocaleString('es-ES', { useGrouping: 'always' })
+  const paginas = total && { que: 'paginas', n: n(total), dice: 'páginas' }
+  if (e.status === 'reading' || e.status === 'rereading') {
+    const pct = progressPct(e), quedan = total && Math.max(0, total - Math.round(e.current_page ?? total * pct / 100))
+    return [{ que: 'leido', n: `${pct} %`, dice: 'leído' }, quedan ? { que: 'quedan', n: n(quedan), dice: quedan === 1 ? 'página queda' : 'páginas quedan' } : paginas].filter(Boolean)
+  }
+  if (e.status === 'read' && e.started_at && e.finished_at) {
+    const dias = Math.max(1, Math.round((new Date(e.finished_at.slice(0, 10)) - new Date(e.started_at.slice(0, 10))) / 864e5))
+    return [paginas, { que: 'dias', n: n(dias), dice: dias === 1 ? 'día' : 'días' }].filter(Boolean)
+  }
+  return [paginas, e.book.year && { que: 'ano', n: e.book.year, dice: 'publicado' }].filter(Boolean)
+}
+
+// Cómo va un libro que se está leyendo: lo que queda, desde cuándo y, si ya hay
+// con qué calcularlo, el ritmo y cuándo se acabaría.
+export function ritmoDe(e, hoy = new Date()) {
+  const total = totalPages(e), r = []
+  if (!total) return r
+  const n = v => v.toLocaleString('es-ES', { useGrouping: 'always' })
+  const van = Math.round(e.current_page ?? total * progressPct(e) / 100), quedan = Math.max(0, total - van)
+  if (quedan) r.push({ que: 'quedan', n: n(quedan), dice: quedan === 1 ? 'página queda' : 'páginas quedan' })
+  if (!e.started_at) return r
+  const [a, m, d] = e.started_at.slice(0, 10).split('-').map(Number)
+  const medianoche = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())
+  const dias = Math.round((medianoche - new Date(a, m - 1, d)) / 864e5) + 1
+  if (dias < 1) return r
+  r.push({ que: 'dias', n: n(dias), dice: dias === 1 ? 'día leyéndolo' : 'días leyéndolo' })
+  const alDia = van / dias
+  // Con un solo día, o parado desde hace meses, el cálculo no dice nada.
+  if (dias < 2 || alDia < 1) return r
+  r.push({ que: 'ritmo', n: n(Math.round(alDia)), dice: Math.round(alDia) === 1 ? 'página al día' : 'páginas al día' })
+  if (quedan) {
+    const fin = new Date(medianoche.getFullYear(), medianoche.getMonth(), medianoche.getDate() + Math.ceil(quedan / alDia))
+    r.push({ que: 'fin', n: fin.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', ''), dice: 'lo acabas a este ritmo' })
+  }
+  return r
 }

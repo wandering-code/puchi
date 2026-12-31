@@ -23,10 +23,17 @@ const pila = []
 let backsPropios = 0
 let listenerPuesto = false
 
+// Con el gesto de volver de iOS, el propio sistema ya ha enseñado cómo se va la
+// pantalla: animarla otra vez sería verla irse dos veces.
+let yaAnimada = false
+export const vueltaYaAnimada = () => yaAnimada
+
 function asegurarListener() {
   if (listenerPuesto) return
   listenerPuesto = true
-  window.addEventListener('popstate', () => {
+  window.addEventListener('popstate', ev => {
+    yaAnimada = !!ev.hasUAVisualTransition
+    setTimeout(() => { yaAnimada = false }, 100)
     if (backsPropios > 0) { backsPropios--; return }
     const capa = pila[pila.length - 1]
     if (capa) capa.cerrar({ desdeHistorial: true })

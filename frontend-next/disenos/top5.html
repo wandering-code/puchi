@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<!-- Boceto del «top 5» de un perfil. Solo en `npm run dev` (/disenos/top5.html). Los datos salen de libros.json, que no se sube. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<meta name="darkreader-lock" />
+<title>Puchi: boceto del top 5</title>
+<style>
+@font-face { font-family: Gabarito; font-weight: 400 900; src: url(/fonts/gabarito-latin.woff2) format('woff2'); }
+@font-face { font-family: Figtree; font-weight: 300 900; src: url(/fonts/figtree-latin.woff2) format('woff2'); }
+@font-face { font-family: Sofia; font-weight: 100 500; src: url(/fonts/sofia-400-latin.woff2) format('woff2'); }
+@font-face { font-family: Sofia; font-weight: 501 900; src: url(/fonts/sofia-600-latin.woff2) format('woff2'); }
+@font-face { font-family: 'Sofia Extra'; font-weight: 100 900; src: url(/fonts/sofia-x-latin.woff2) format('woff2'); }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+:root { --t: Gabarito, sans-serif; --s: Figtree, sans-serif; --r: 24px; --rt: 7px; --hoja: #f6f3f4; }
+:root[data-d=cantos] { --t: 'Sofia Extra', 'Arial Narrow', sans-serif; --s: Sofia, sans-serif; --r: 0px; --rt: 2px; --hoja: #efeff1; }
+html, body { height: 100%; background: #fff; color: #141214; font: 16px/1.4 var(--s); overscroll-behavior: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+main { max-width: 640px; margin: auto; padding: calc(env(safe-area-inset-top) + 18px) 20px 110px; }
+header { display: flex; align-items: center; gap: 12px; }
+header i { display: grid; place-items: center; width: 46px; height: 46px; border-radius: calc(var(--r) + 3px); background: #64a5f3; font-style: normal; font-size: 24px; }
+header b { display: block; font: 750 27px/1 var(--t); } header small { color: #6a656a; font-size: 14px; }
+.lee { display: flex; align-items: center; gap: 14px; margin-top: 16px; padding: 14px; border-radius: var(--r); background: var(--c); color: #fff; }
+.lee img { width: 52px; border-radius: var(--rt); } .lee b { flex: 1; font: 700 20px/1.1 var(--t); } .lee em { font: 800 30px/1 var(--t); }
+.top { display: block; width: 100%; margin-top: 14px; }
+.top h3, .sec h3 { font: 750 22px/1 var(--t); } .top h3 { display: flex; justify-content: space-between; align-items: center; } .top h3 span { font: 600 14px/1 var(--s); color: #6a656a; }
+.fila { display: flex; align-items: flex-end; justify-content: space-between; margin-top: 12px; }
+[data-d=portadas] .top { padding: 16px 16px 14px; border-radius: 26px; background: var(--hoja); }
+[data-d=portadas] .fila > span { position: relative; display: block; height: var(--h); aspect-ratio: var(--q); border-radius: 5px; background: var(--c) center/100% 100%; box-shadow: 0 8px 14px -8px rgb(0 0 0 / .55); }
+.fila > span > u { position: absolute; left: -6px; bottom: -5px; display: grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .3); font: 750 13px/1 var(--t); text-decoration: none; }
+[data-d=cantos] .top { margin-top: 26px; padding-top: 16px; border-top: 3px solid; }
+[data-d=cantos] .top h3 { font-size: 34px; font-weight: 850; }
+[data-d=cantos] .lee { margin-inline: -20px; padding-inline: 20px; }
+[data-d=cantos] .fila { display: block; margin: 14px -20px 0; }
+[data-d=cantos] .fila > span { display: flex; align-items: center; width: var(--w); height: 27px; margin-bottom: 2px; padding-left: 20px; background: var(--c); color: #fff; font: 750 20px/1 var(--t); white-space: nowrap; overflow: hidden; }
+.sec { margin-top: 30px; } [data-d=cantos] .sec { border-top: 3px solid; padding-top: 16px; } [data-d=cantos] .sec h3 { font-size: 34px; font-weight: 850; }
+.busca { height: 48px; margin-top: 18px; padding: 0 18px; border-radius: 24px; background: var(--hoja); color: #6a656a; line-height: 48px; } [data-d=cantos] .busca { border-radius: 0; background: none; border-bottom: 2px solid #111; padding: 0; }
+.rej { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 14px; margin-top: 16px; } .rej img { width: 100%; aspect-ratio: .65; border-radius: var(--rt); object-fit: cover; box-shadow: 0 8px 14px -10px rgb(0 0 0 / .5); }
+.mando { position: fixed; z-index: 5; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 14px); transform: translateX(-50%); display: flex; gap: 4px; padding: 5px; border-radius: 30px; background: #141214; color: #fff; font: 600 15px/1 Figtree; box-shadow: 0 8px 24px rgb(0 0 0 / .3); }
+.mando button { padding: 11px 17px; border-radius: 24px; } .mando [aria-pressed=true] { background: #fff; color: #111; }
+
+/* La vitrina */
+#v { position: fixed; inset: 0; z-index: 9; color: #fff; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; visibility: hidden; }
+#v.si { visibility: visible; }
+#fondo, #luz { position: absolute; inset: 0; } 
+#luz { background: radial-gradient(75% 48% at 50% 36%, rgb(255 255 255 / .3), transparent 70%), linear-gradient(transparent 45%, rgb(0 0 0 / .5)); } [data-d=cantos] #luz { background: none; }
+#num { position: absolute; top: calc(env(safe-area-inset-top) + 2dvh); left: 0; right: 0; text-align: center; font: 850 min(96vw, 62dvh)/.8 var(--t); color: rgb(255 255 255 / .16); display: none; } [data-d=cantos] #num { display: block; }
+/* Sin preserve-3d, que en Safari falla: cada cara lleva su propia perspectiva, y
+   cuáles se ven y qué libro va delante lo decide el guion. */
+#esc { position: absolute; inset: 0; }
+#rueda { position: absolute; left: 50%; top: 40%; }
+.libro { position: absolute; width: 0; height: 0; }
+.libro > * { position: absolute; overflow: hidden; }
+.libro > *::after { content: ''; position: absolute; inset: 0; background: #000; opacity: var(--os, 0); }
+.cara { border-radius: 2px 4px 4px 2px; background: var(--c) center/100% 100%; }
+.cara > i { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / .28), rgb(255 255 255 / .16) 2.5%, transparent 6%), linear-gradient(105deg, transparent 38%, rgb(255 255 255 / .26) 50%, transparent 62%) var(--br, 50%) 0/300% 100%; }
+.lomo { background: var(--c) center/100% 100%; } .lomo > i { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / .42), transparent 35% 70%, rgb(0 0 0 / .25)); }
+.lomo > b { position: absolute; display: flex; align-items: center; left: 50%; top: 50%; padding-left: 20px; background: var(--c); font: 750 20px/1 var(--t); white-space: pre; }
+.canto { background: repeating-linear-gradient(90deg, #efe6d4 0 1px, #d9cdb6 1px 2px); } .canto.h { background: repeating-linear-gradient(0deg, #efe6d4 0 1px, #d9cdb6 1px 2px); }
+.canto::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / .3), transparent 12% 88%, rgb(0 0 0 / .3)); }
+.detras { padding: 12% 11%; border-radius: 4px 2px 2px 4px; background: color-mix(in srgb, var(--c), #000 38%); font: 500 10.5px/1.5 var(--s); color: rgb(255 255 255 / .92); } .detras b { display: block; margin-bottom: 8px; font: 750 17px/1.05 var(--t); }
+.sombra { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / .6), transparent); }
+#pie { position: absolute; left: 26px; right: 26px; top: 66.5%; text-align: center; max-width: 520px; margin: auto; }
+#pie .p { font: 800 17px/1 var(--s); opacity: .85; } #pie h2 { margin-top: 8px; font: 750 31px/1.02 var(--t); text-wrap: balance; } #pie .a { margin-top: 7px; font-size: 16px; opacity: .88; } #pie .f { margin-top: 14px; font-size: 17px; line-height: 1.4; text-wrap: balance; }
+#pie button { margin-top: 18px; padding: 13px 24px; border-radius: var(--r); background: rgb(255 255 255 / .18); font-weight: 650; }
+[data-d=cantos] #pie { text-align: left; } [data-d=cantos] #pie h2 { font-size: 46px; font-weight: 850; line-height: .9; } [data-d=cantos] #pie .p { display: none; } [data-d=cantos] #pie button { background: #fff; color: #111; }
+#x { position: absolute; z-index: 3; top: calc(env(safe-area-inset-top) + 14px); right: 16px; width: 44px; height: 44px; border-radius: calc(var(--r) + 4px); background: rgb(0 0 0 / .3); text-align: center; font-size: 19px; }
+#pista { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 24px); text-align: center; font-size: 15px; opacity: 0; }
+</style>
+</head>
+<body>
+<main></main>
+<div class="mando"><button data-ir="portadas">Portadas</button><button data-ir="cantos">Cantos</button></div>
+<div id="v"><div id="fondo"></div><div id="luz"></div><div id="num"></div><div id="esc"><div id="rueda"></div></div><div id="pie"></div><div id="pista">Arrastra para girarlo. Toca para soltarlo.</div><button id="x" aria-label="Cerrar">✕</button></div>
+<script type="module">
+const $ = s => document.querySelector(s), R = document.documentElement
+const TODOS = await fetch('./libros.json').then(r => r.json())
+// Elegidos al azar entre los mejor puntuados, y las frases son de ejemplo.
+const TOP = [16, 50, 104, 48, 45].map(id => TODOS.find(b => b.id === id)), N = TOP.length
+const FRASES = ['El final me tuvo despierto hasta las cuatro.', 'Lo empecé un viernes y el domingo ya lo había terminado.', 'Como un abrazo de cuatrocientas páginas.', 'Mejor todavía que el primero.', 'Entré sin saber nada, y así hay que entrar.']
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))
+for (const b of TOP) { const c = rgb(b.c), l = Math.max(...c), k = Math.min(1, 125 / l); b.f = c.map(v => Math.round(v * k)); b.hex = `rgb(${b.f})` }
+const q = new URLSearchParams(location.search)
+
+function pintar(d) {
+  R.dataset.d = d
+  document.querySelectorAll('[data-ir]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ir === d))
+  const lee = TODOS.find(b => b.s === 'reading' && b.p) || TODOS[1], leidos = TODOS.filter(b => b.s === 'read' && b.p).slice(0, 9)
+  const alto = [118, 98, 90, 82, 75]
+  $('main').innerHTML = `<header><i>⭐</i><div><b>wander</b><small>65 libros leídos</small></div></header>
+  <div class="lee" style="--c:color-mix(in srgb, ${lee.c}, #000 30%)">${d === 'portadas' ? `<img src="${lee.p}" alt="">` : ''}<b>${lee.t}</b><em>62%</em></div>
+  <button class="top"><h3>Su top 5<span>Ver vitrina ›</span></h3><div class="fila">${TOP.map((b, i) => d === 'portadas'
+    ? `<span style="--h:${alto[i]}px;--q:${b.q};--c:${b.hex};background-image:url(${b.p})"><u>${i + 1}</u></span>`
+    : `<span style="--c:${b.hex};--w:${100 - i * 7}%">${i + 1}&ensp;${b.t}</span>`).join('')}</div></button>
+  <div class="busca">Buscar en su estantería</div>
+  <div class="sec"><h3>Leídos</h3><div class="rej">${leidos.map(b => `<img src="${b.p}" alt="">`).join('')}</div></div>`
+  $('.top').onclick = () => abrir()
+  montar()
+}
+
+const LEJOS = 1150
+// La perspectiva, ya resuelta en la matriz y sin profundidad propia.
+const proyectar = m => `matrix3d(${[[m.m11, m.m12, m.m13], [m.m21, m.m22, m.m23], [0, 0, 0], [m.m41, m.m42, m.m43]].map(([x, y, z], i) => (i === 2 ? '0,0,1,0' : [x, y, 0, (i === 3 ? 1 : 0) - z / LEJOS].map(n => n.toFixed(7)).join())).join()})`
+let W, H, libros = []
+function montar() {
+  W = Math.min(innerWidth * .5, innerHeight * .255, 250); H = W / .655
+  $('#rueda').innerHTML = ''
+  const cantos = R.dataset.d === 'cantos'
+  libros = TOP.map((b, i) => {
+    const D = Math.min(b.lq, .22) * H, e = document.createElement('div')
+    e.className = 'libro'; e.style.setProperty('--c', b.hex)
+    const pon = (c, w, h, t, extra = '', html = '') => `<div class="${c}" style="width:${w}px;height:${h}px;left:${-w / 2}px;top:${-h / 2}px;${extra}" data-t="${t}">${html}</div>`
+    e.innerHTML = pon('cara', W, H, `translateZ(${D / 2}px)`, `background-image:url(${b.p})`, '<i></i>')
+      + pon('detras', W, H, `rotateY(180deg) translateZ(${D / 2}px)`, '', `<b>${b.t}</b>${b.x ? b.x.slice(0, 250) + '…' : b.a}`)
+      + pon('lomo', D, H, `rotateY(-90deg) translateZ(${W / 2}px)`, `background-image:url(${b.l})`, `<i></i>${cantos ? `<b></b>` : ''}`)
+      + pon('canto', D - 3, H - 5, `rotateY(90deg) translateZ(${W / 2 - 2}px)`)
+      + pon('canto h', W - 3, D - 3, `rotateX(90deg) translateZ(${H / 2 - 2}px)`) + pon('canto h', W - 3, D - 3, `rotateX(-90deg) translateZ(${H / 2 - 2}px)`)
+    const s = document.createElement('div'); s.className = 'sombra'
+    Object.assign(s.style, { width: `${W * 1.5}px`, height: `${W * .8}px`, left: `${-W * .75}px`, top: `${-W * .4}px` })
+    $('#rueda').append(s, e)
+    return { b, e, s, D, tapa: e.querySelector('.lomo > b'), caras: [...e.children].map(f => ({ f, m: new DOMMatrix(f.dataset.t) })) }
+  })
+}
+
+// pos: qué libro está delante; t: 0 en la franja, 1 en la vitrina; g: cogido.
+let pos = 0, vel = 0, meta = null, t = 0, haciaT = 0, g = 0, cogido = false, yaw = 0, pitch = 0, vy = 0, vp = 0, vivo = false, sitios = [], escrito = -1, antes = 0
+const mod = n => ((n % N) + N) % N, mez = (a, b, k) => a + (b - a) * k, sua = k => k * k * (3 - 2 * k)
+function abrir() {
+  sitios = [...document.querySelectorAll('.fila > span')].map(e => e.getBoundingClientRect())
+  pos = 0; vel = 0; meta = 0; yaw = pitch = 0; cogido = false; g = 0; haciaT = 1; escrito = -1
+  $('#v').classList.add('si'); document.querySelectorAll('.fila > span').forEach(e => { e.style.visibility = 'hidden' })
+  if (!vivo) { vivo = true; antes = performance.now(); requestAnimationFrame(cuadro) }
+}
+function cerrar() { cogido = false; haciaT = 0; pos = mod(pos + .5) - .5; meta = Math.round(pos) }
+function escribir(i) {
+  if (i === escrito) return
+  escrito = i; const b = TOP[i]
+  $('#num').textContent = i + 1
+  $('#pie').innerHTML = `<div class="p">Número ${i + 1}</div><h2>${b.t}</h2><div class="a">${b.a} · ★ ${String(b.r).replace('.', ',')}</div><p class="f">«${FRASES[i]}»</p><button>Ver el libro</button>`
+}
+function dibujar(ahora) {
+  const cantos = R.dataset.d === 'cantos', cx = innerWidth / 2, cy = innerHeight * .4, radio = W * 1.16 * (1 + g * .55)
+  const i0 = Math.round(pos), fr = pos - i0, A = TOP[mod(Math.floor(pos))].f, B = TOP[mod(Math.floor(pos) + 1)].f, k = pos - Math.floor(pos)
+  const e = sua(t)
+  $('#fondo').style.background = `rgb(${A.map((v, i) => Math.round(mez(v, B[i], k)))})`
+  for (const s of ['#fondo', '#luz', '#x', '#num']) $(s).style.opacity = Math.min(1, t * 1.6)
+  escribir(mod(i0))
+  const ve = Math.max(0, 1 - Math.abs(fr) * 2.6) * Math.max(0, t * 3 - 2)
+  $('#pie').style.opacity = ve * (1 - g); $('#pie').style.transform = `translateX(${-fr * 90}px)`; $('#pie').style.pointerEvents = g > .5 ? 'none' : ''
+  $('#num').style.transform = `translateX(${-fr * innerWidth * .9}px)`; $('#pista').style.opacity = g * .85
+  libros.forEach((l, i) => {
+    let d = mod(i - pos); if (d > N / 2) d -= N
+    const a = d * 2 * Math.PI / N, c = Math.cos(a), s = Math.sin(a), delante = Math.max(0, c) ** 4
+    const P = { x: s * radio, y: 0, z: (c - 1) * radio * .95 + g * delante * 120, rz: 0, rx: pitch * g * delante - 3 * delante, ry: -50 * s + delante * (mez(27 + Math.sin(ahora / 1500) * 5, 27 + yaw, g)), sx: 1, sy: 1, sz: 1 }
+    const r = sitios[i]
+    const O = cantos
+      ? { x: r.left + r.width / 2 - cx, y: r.top + r.height / 2 - cy, z: -W / 2, rz: -90, rx: 0, ry: 90, sx: 1, sy: r.width / H, sz: r.height / l.D }
+      : { x: r.left + r.width / 2 - cx, y: r.top + r.height / 2 - cy, z: -l.D / 2, rz: 0, rx: 0, ry: 0, sx: r.width / W, sy: r.height / H, sz: 1 }
+    if (!cantos) O.z = 0 - l.D / 2
+    const v = {}; for (const n in P) v[n] = mez(O[n], P[n], e)
+    v.z += Math.sin(e * Math.PI) * 60
+    const M = new DOMMatrix().translateSelf(v.x, v.y, v.z).rotateAxisAngleSelf(0, 0, 1, v.rz).rotateAxisAngleSelf(1, 0, 0, v.rx).rotateAxisAngleSelf(0, 1, 0, v.ry).scaleSelf(v.sx, v.sy, v.sz)
+    for (const { f, m } of l.caras) {
+      const w = M.multiply(m), mira = -w.m31 * w.m41 - w.m32 * w.m42 + w.m33 * (LEJOS - w.m43)
+      f.style.visibility = mira > 0 ? 'visible' : 'hidden'
+      if (mira > 0) f.style.transform = proyectar(w)
+    }
+    l.e.style.zIndex = Math.round(1000 + v.z)
+    l.e.style.setProperty('--os', (e * (1 - (c + 1) / 2) * .62).toFixed(3)); l.e.style.setProperty('--br', `${50 + v.ry * 1.4}%`)
+    // Con las medidas de la franja de la lista, para que al llegar sea la misma.
+    if (l.tapa) {
+      l.tapa.style.opacity = Math.max(0, 1 - e * 5); l.tapa.textContent = `${i + 1}\u2002${l.b.t}`
+      Object.assign(l.tapa.style, { width: `${r.width}px`, height: `${r.height}px`, margin: `${-r.height / 2}px 0 0 ${-r.width / 2}px`, transform: `rotate(90deg) scale(${1 / O.sy}, ${1 / O.sz})` })
+    }
+    l.s.style.transform = proyectar(new DOMMatrix().translateSelf(P.x, H / 2 + 26, P.z).rotateAxisAngleSelf(1, 0, 0, 90)); l.s.style.opacity = e * e
+  })
+}
+function cuadro(ahora) {
+  const dt = Math.min(.034, (ahora - antes) / 1000); antes = ahora
+  t += Math.sign(haciaT - t) * Math.min(Math.abs(haciaT - t), dt / (haciaT ? .85 : .6))
+  if (!dedo) {
+    if (meta != null) { const f = (meta - pos) * 90 - vel * 17; vel += f * dt; pos += vel * dt }
+    if (cogido) { yaw += vy * dt; pitch += vp * dt; vy *= Math.exp(-2.2 * dt); vp *= Math.exp(-5 * dt); pitch *= Math.exp(-1.5 * dt) }
+    else if (g > 0) yaw *= Math.exp(-6 * dt)
+  }
+  g += ((cogido ? 1 : 0) - g) * (1 - Math.exp(-8 * dt)); if (!cogido && g < .002) g = 0
+  dibujar(ahora)
+  if (!haciaT && t <= 0) { vivo = false; $('#v').classList.remove('si'); document.querySelectorAll('.fila > span').forEach(e => { e.style.visibility = '' }); return }
+  requestAnimationFrame(cuadro)
+}
+let dedo = null
+const V = $('#v')
+V.onpointerdown = e => { if (e.target.closest('button') || !haciaT) return; V.setPointerCapture(e.pointerId); dedo = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, n: performance.now(), t0: performance.now(), v: 0, w: 0 } }
+V.onpointermove = e => {
+  if (!dedo) return
+  const dx = e.clientX - dedo.x, dy = e.clientY - dedo.y, n = performance.now(), dt = Math.max(1, n - dedo.n) / 1000
+  dedo.x = e.clientX; dedo.y = e.clientY; dedo.n = n; dedo.v = mez(dedo.v, dx / dt, .5); dedo.w = mez(dedo.w, dy / dt, .5)
+  if (cogido) { yaw += dx * .55; pitch = Math.max(-38, Math.min(38, pitch - dy * .3)) } else pos -= dx / (W * 1.25)
+}
+V.onpointerup = V.onpointercancel = e => {
+  if (!dedo) return
+  const m = Math.hypot(dedo.x - dedo.x0, dedo.y - dedo.y0), v = performance.now() - dedo.n > 90 ? 0 : dedo.v, w = performance.now() - dedo.n > 90 ? 0 : dedo.w
+  const toca = m < 7 && performance.now() - dedo.t0 < 350, x = dedo.x0, y = dedo.y0
+  dedo = null
+  if (toca) {
+    const dentro = Math.abs(x - innerWidth / 2) < W * .62 && Math.abs(y - innerHeight * .4) < H * .6
+    if (cogido) { cogido = false; yaw = ((yaw + 180) % 360 + 360) % 360 - 180 } else if (dentro) { cogido = true; vy = vp = 0 } else if (y < innerHeight * .66) meta = Math.round(pos) + (x > innerWidth / 2 ? 1 : -1)
+  } else if (cogido) { vy = v * .55; vp = -w * .2 } else { vel = -v / (W * 1.25); meta = Math.round(pos + Math.max(-1.6, Math.min(1.6, vel * .22))) }
+}
+$('#x').onclick = cerrar
+document.querySelectorAll('[data-ir]').forEach(b => { b.onclick = () => pintar(b.dataset.ir) })
+addEventListener('resize', () => { montar() })
+pintar(q.get('d') || 'portadas')
+window.__top = { ver: (o) => { ({ pos = pos, t = t } = o) } }
+</script>
+</body>
+</html>

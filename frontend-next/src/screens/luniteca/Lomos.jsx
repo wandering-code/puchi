@@ -648,7 +648,20 @@ export function usarLomosTorcidos() {
   return [torcidos !== false, poner]
 }
 
-export default function Lomos({ entries, onAbrir, fueraId = null, generosDeAutor = null, progreso = null }) {
+// Lo que necesitan los lomos de una sección plegada, traído de antemano: al
+// abrirla, los que salen volando ya van con su dibujo.
+export function prepararLomos(entries, generosDeAutor) {
+  const primeros = entries.slice(0, 24)
+  precargarImagenes(primeros.map(e => e.book?.spine_url).filter(Boolean))
+  for (const e of primeros) {
+    if (e.book?.spine_custom) { if (e.book.spine_url) proporcionFoto(e.book.spine_url) } else {
+      colorDePortada(e.book?.cover_url)
+      cargarFuente(tipografiaDe(e, generosDeAutor?.get(claveAutor(e.book?.author)) || null))
+    }
+  }
+}
+
+export default function Lomos({ entries, onAbrir, generosDeAutor = null, progreso = null }) {
   const [torcidos] = usarLomosTorcidos()
   const EntreLibros = usarPiezaDeAdorno('entreLibros')
   // Las medidas del texto dependen de la fuente, y las fuentes propias llegan
@@ -719,17 +732,21 @@ export default function Lomos({ entries, onAbrir, fueraId = null, generosDeAutor
 
   return (
     <div
-      className="flex flex-wrap items-end gap-x-1.5"
-      // La balda, dibujada con un degradado que se repite cada fila. Así no
-      // hace falta partir los libros en filas a mano ni saber cuántos caben.
-      //
-      // No es una línea, es un canto: la sombra que se acumula donde los
-      // libros la tocan, el filo de luz que recibe por arriba, la cara, y la
-      // sombra que proyecta debajo. Era una raya de 3px, y unos lomos con
-      // relieve propio apoyados sobre algo plano no acababan de asentarse.
-      // Los colores salen de --balda-* porque en oscuro se invierten: allí la
-      // cara es MÁS clara que el fondo, como una madera que recibe algo de luz.
-      style={{
+      className="balda-lomos relative isolate flex flex-wrap items-end gap-x-1.5"
+    >
+      {/* La balda, dibujada con un degradado que se repite cada fila. Así no
+          hace falta partir los libros en filas a mano ni saber cuántos caben.
+
+          No es una línea, es un canto: la sombra que se acumula donde los
+          libros la tocan, el filo de luz que recibe por arriba, la cara, y la
+          sombra que proyecta debajo. Era una raya de 3px, y unos lomos con
+          relieve propio apoyados sobre algo plano no acababan de asentarse.
+          Los colores salen de --balda-* porque en oscuro se invierten: allí la
+          cara es MÁS clara que el fondo, como una madera que recibe algo de luz.
+
+          Va en su propia capa: al plegar una
+          sección se funde ella, y los libros no. */}
+      <i aria-hidden className="absolute inset-0 -z-10" style={{
         backgroundImage: [
           'repeating-linear-gradient(to bottom',
           `transparent 0 ${ALTO_FILA - 11}px`,          // el aire sobre la balda
@@ -739,15 +756,13 @@ export default function Lomos({ entries, onAbrir, fueraId = null, generosDeAutor
           `var(--balda-sombra) ${ALTO_FILA - 2}px`,     // y su sombra, que se va
           `transparent ${ALTO_FILA}px)`,
         ].join(', '),
-      }}
-    >
+      }} />
       {entries.map((e, i) => (
         <Fragment key={e.id}>
         <Lomo
           entry={e}
           onAbrir={onAbrir}
           revision={revision}
-          volando={e.id === fueraId}
           sinPrisa={seAcabaLaEspera}
           generoDelAutor={generosDeAutor?.get(claveAutor(e.book.author)) || null}
           // Los que todavía no toca se montan VACÍOS: ocupan su sitio exacto
@@ -877,7 +892,7 @@ function capasDeFondo({ libro, paleta, claro, alto, conNervios, tapaDura }) {
   }
 }
 
-const Lomo = memo(function Lomo({ entry, onAbrir, volando = false, sinPrisa = false, generoDelAutor = null, conContenido = true, torcidos = true, progreso = null }) {
+const Lomo = memo(function Lomo({ entry, onAbrir, sinPrisa = false, generoDelAutor = null, conContenido = true, torcidos = true, progreso = null }) {
   // Una sola vez: antes se medía aquí y otra vez dentro de argumentosDeTexto,
   // y con la balda entera montada eso era el doble de trabajo por lomo.
   const medido = medidas(entry, generoDelAutor)
@@ -994,6 +1009,10 @@ const Lomo = memo(function Lomo({ entry, onAbrir, volando = false, sinPrisa = fa
     >
       <button
         ref={boton}
+        data-libro={entry.id}
+        data-tapa
+        data-canto
+        data-lomo-vacio={lleno ? undefined : ''}
         // Se pasa el nodo: la animación de abrir clona este mismo lomo para
         // que el que sale volando sea idéntico al que estaba en la balda.
         onClick={ev => onAbrir(entry, ev.currentTarget)}
@@ -1002,7 +1021,7 @@ const Lomo = memo(function Lomo({ entry, onAbrir, volando = false, sinPrisa = fa
         onPointerDown={() => precargarImagen(libro.cover_url, { urgente: true })}
         aria-label={libro.title}
         title={`${libro.title}${libro.author ? ` — ${libro.author}` : ''}`}
-        className={`relative overflow-hidden transition-[background-color,transform] duration-300 active:translate-y-[-4px] ${volando ? 'invisible' : ''} ${llegando ? 'lomo-llega' : ''}`}
+        className={`relative overflow-hidden transition-[background-color,transform] duration-300 active:translate-y-[-4px] ${llegando ? 'lomo-llega' : ''}`}
         onAnimationEnd={() => setLlegando(false)}
         style={{
           width: anchoEfectivo,

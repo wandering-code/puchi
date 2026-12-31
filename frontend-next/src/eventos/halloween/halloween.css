@@ -10,13 +10,13 @@
    CSS en el build. */
 
 :root[data-evento="halloween"]:not([data-tema="oscuro"]) {
-  --color-bg:        #f3eadb;
-  --color-surface:   #fffaf2;
-  --color-surface-2: #e9d8c0;
+  --color-bg:        #fdf9f2;
+  --color-surface:   #f6ecdd;
+  --color-surface-2: #ecdcc5;
   --color-line:      #ddc8aa;
   --color-ink:       #241a24;   /* tinta con un punto morado */
   --color-ink-dim:   #75646f;
-  --color-ink-mute:  #8b7a83;
+  --color-ink-mute:  #7a6972;
   --color-accent:    #c4541a;   /* calabaza; 4.6 sobre el crema */
   --color-accent-soft: rgba(196,84,26,0.13);
   --color-accent-line: rgba(196,84,26,0.38);

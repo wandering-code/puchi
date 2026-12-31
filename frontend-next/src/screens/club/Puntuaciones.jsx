@@ -65,7 +65,7 @@ export default function Puntuaciones({ entradaId, onCambiado }) {
   return (
     <section className="mb-8">
       <div className="mb-2.5 flex items-center gap-2">
-        <h3 className="text-[11px] uppercase tracking-[0.14em] text-ink-mute">
+        <h3 className="font-display text-lg font-bold tracking-[-0.02em] text-ink">
           Puntuaciones{votos?.length ? ` · ${votos.length}` : ''}
         </h3>
         <span className="h-px flex-1 bg-line" />
@@ -85,7 +85,7 @@ export default function Puntuaciones({ entradaId, onCambiado }) {
         </AnimatePresence>
       </div>
 
-      <div className="overflow-hidden rounded-xl2 border border-line bg-surface">
+      <div className="overflow-hidden rounded-xl2 bg-surface">
         <div className="flex items-center justify-between gap-3 px-4 py-3">
           <div className="min-w-0">
             <p className="text-sm font-semibold">Tu puntuación</p>

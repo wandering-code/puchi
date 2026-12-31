@@ -1,8 +1,5 @@
-// Manejo de viewport/teclado en móvil. PORTADO TAL CUAL desde
-// frontend/src/main.jsx (la Puchi actual) — es lo único de este proyecto que
-// NO se rediseña. Costó la issue #13 entera de dar con ello en dispositivo
-// real, y los comentarios largos con el historial de lo que se probó y
-// fracasó siguen en aquel archivo. Resumen de las reglas que no se rompen:
+// Manejo de viewport/teclado en móvil. Costó la issue #13 y, después, varias
+// rondas de bocetos en un iPhone (#134). Las reglas que no se rompen:
 //
 //   1. No se compensa el paneo de iOS. Safari sube la página al enfocar un
 //      campo tapado por el teclado; cancelarlo (translateY sobre #root) daba
@@ -14,6 +11,12 @@
 //   3. El contenido se aparta del teclado con padding-bottom, nunca
 //      encogiendo la caja: encogiéndola el fondo se corta y asoma lo que hay
 //      detrás.
+//   4. En iPhone la página NO se encoge con el teclado (resizes-visual, lo
+//      pone index.html): encogiéndola, Safari dejaba una franja blanca encima
+//      y tardaba en recuperarla. En Android sí (resizes-content).
+//   5. Un campo no se mueve mientras sale el teclado. Se enfoca con
+//      preventScroll, y lo que haya que colocar se coloca ANTES (evento
+//      `antes-de-enfocar`): si Safari lo ve moverse, sube la página él.
 import { useEffect, useState } from 'react'
 
 // Bloquea el rebote elástico del documento sin romper los scrolls internos.
@@ -64,14 +67,70 @@ function setKb(px) {
 // Restar vv.offsetTop es imprescindible: si Safari ya subió la página para
 // enseñar el campo, esa subida YA aparta el contenido y no descontarla lo
 // aparta el doble (se veía como una franja de fondo sobre el teclado).
-// Con interactive-widget=resizes-content esto vale 0 casi siempre; se queda
-// como red de seguridad para donde el navegador no haga caso de la directiva.
+// Con resizes-content (Android) vale 0; en iPhone, lo que mide el teclado.
 function measureKb() {
   const vv = window.visualViewport
   const root = document.getElementById('root')
   if (!vv || !root) return 0
   const overlap = root.offsetHeight - vv.height - vv.offsetTop
   return overlap > 100 ? Math.round(overlap) : 0
+}
+
+const CAMPOS = 'input, textarea, [contenteditable=""], [contenteditable="true"]'
+const SIN_TECLADO = '[type=checkbox], [type=radio], [type=range], [type=file], [type=button], [type=submit]'
+const escribiendo = () => !!document.activeElement?.matches?.(CAMPOS) && !document.activeElement.matches(SIN_TECLADO)
+const tactil = window.matchMedia?.('(pointer: coarse)').matches
+const enIOS = 'standalone' in navigator && tactil
+
+// Lo que midió el teclado la última vez, para apartarse en el mismo toque y no
+// cuando Safari avise, que es bastante después.
+const CLAVE_KB = 'puchi_kb'
+function kbRecordado() {
+  try { return +localStorage.getItem(CLAVE_KB) || (enIOS ? (screen.height > 700 ? 336 : 260) : 0) } catch { return 0 }
+}
+
+let comprobar = 0
+export function enfocar(campo) {
+  campo.dispatchEvent(new Event('antes-de-enfocar', { bubbles: true }))
+  campo.focus({ preventScroll: true })
+  if (!enIOS || campo.matches(SIN_TECLADO)) return
+  if (!measureKb()) setKb(kbRecordado())
+  // Con un teclado de verdad conectado no sale ninguno en pantalla.
+  clearTimeout(comprobar)
+  comprobar = setTimeout(() => setKb(measureKb()), 900)
+}
+
+// El toque sobre un campo lo enfocamos nosotros, con preventScroll. También al
+// tocar la caja que lo envuelve (un <label>).
+function useEnfocarSinMover() {
+  useEffect(() => {
+    if (!tactil) return
+    let desde = null, devolver = 0
+    const alTocar = ev => { const t = ev.touches[0]; desde = { x: t.clientX, y: t.clientY } }
+    const alSoltar = ev => {
+      const t = ev.changedTouches[0]
+      const campo = ev.target.closest?.(CAMPOS) ?? (ev.target.closest?.('button') ? null : ev.target.closest?.('label')?.querySelector(CAMPOS))
+      if (!campo || campo.matches(SIN_TECLADO) || campo.disabled || campo.readOnly) return
+      if (!desde || document.activeElement === campo || Math.hypot(t.clientX - desde.x, t.clientY - desde.y) > 10) return
+      ev.preventDefault()
+      enfocar(campo)
+    }
+    // iOS 26 a veces no devuelve la página a su sitio al cerrar el teclado. Con
+    // él ya fuera, se le recuerda.
+    const alSalir = () => {
+      clearTimeout(devolver)
+      devolver = setTimeout(() => { if (!escribiendo() && (window.visualViewport?.offsetTop > 0 || window.scrollY > 0)) window.scrollTo(0, 0) }, 450)
+    }
+    document.addEventListener('touchstart', alTocar, { passive: true })
+    document.addEventListener('touchend', alSoltar, { passive: false })
+    document.addEventListener('focusout', alSalir)
+    return () => {
+      clearTimeout(devolver)
+      document.removeEventListener('touchstart', alTocar)
+      document.removeEventListener('touchend', alSoltar)
+      document.removeEventListener('focusout', alSalir)
+    }
+  }, [])
 }
 
 export function usePublishViewportVars() {
@@ -95,7 +154,11 @@ export function usePublishViewportVars() {
         pedido = false
         poner('--vvh', `${vv.height}px`)
         poner('--vvtop', `${vv.offsetTop}px`)
-        setKb(measureKb())
+        const kb = measureKb()
+        if (kb) { try { localStorage.setItem(CLAVE_KB, kb) } catch { /* privado */ } }
+        // A medio salir, Safari avisa todavía con 0: no se deshace lo que ya
+        // se ha apartado en el toque.
+        if (kb || !escribiendo()) setKb(kb)
       })
     }
     publish()
@@ -107,7 +170,10 @@ export function usePublishViewportVars() {
     // teclado fantasma de ~100px hasta que cualquier gesto lo recalculaba.
     const ro = new ResizeObserver(publish)
     ro.observe(root)
+    const alSalir = () => setTimeout(() => { if (!escribiendo()) setKb(0) }, 60)
+    document.addEventListener('focusout', alSalir)
     return () => {
+      document.removeEventListener('focusout', alSalir)
       ro.disconnect()
       vv.removeEventListener('resize', publish)
       vv.removeEventListener('scroll', publish)
@@ -124,64 +190,63 @@ export function usePublishViewportVars() {
   }, [])
 }
 
-// Red de seguridad, y solo eso: si tras abrirse el teclado el campo enfocado
-// SIGUE fuera de la zona visible, se le trae con el scroll de su contenedor.
-// La versión que desplazaba siempre, sin mirar, era peor que el problema.
+// Si el campo queda tapado por el teclado, se desplaza SOLO su lista, una vez
+// y suave, cuando el teclado ya ha terminado de salir. Si ya se ve, nada.
 export function useScrollFocusedIntoView() {
   useEffect(() => {
-    let timer = null
-    function revealIfHidden(el) {
-      const root = document.getElementById('root')
-      if (!el || !root || !el.isConnected || document.activeElement !== el) return
-      const kb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kb')) || 0
-      const rootRect = root.getBoundingClientRect()
-      const limiteAbajo = rootRect.top + root.offsetHeight - kb
-      const r = el.getBoundingClientRect()
-      if (r.top >= rootRect.top && r.bottom <= limiteAbajo) return // ya se ve entero
-      el.scrollIntoView({ block: 'nearest' })
+    const vv = window.visualViewport
+    if (!vv) return
+    let espera = 0
+    const revelar = () => {
+      clearTimeout(espera)
+      espera = setTimeout(() => {
+        const el = document.activeElement
+        if (!escribiendo()) return
+        let lista = el.parentElement
+        while (lista && !(/(auto|scroll)/.test(getComputedStyle(lista).overflowY) && lista.scrollHeight > lista.clientHeight)) lista = lista.parentElement
+        if (!lista || lista === document.documentElement || lista === document.body) return
+        const r = el.getBoundingClientRect(), c = lista.getBoundingClientRect()
+        const abajo = Math.min(c.bottom, vv.offsetTop + vv.height) - 16
+        const arriba = Math.max(c.top, 0) + 12
+        if (r.bottom > abajo && r.top > arriba) lista.scrollBy({ top: Math.min(r.bottom - abajo, r.top - arriba), behavior: 'smooth' })
+        else if (r.top < arriba && r.bottom < abajo) lista.scrollBy({ top: r.top - arriba, behavior: 'smooth' })
+      }, 90)
     }
-    function onFocusIn(ev) {
-      const el = ev.target
-      if (!el?.matches?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return
-      // Una sola vez, con el teclado ya abierto del todo y después de que
-      // Safari haya hecho lo suyo — no se compite con él.
-      clearTimeout(timer)
-      timer = setTimeout(() => revealIfHidden(el), 400)
-    }
-    function onFocusOut() { clearTimeout(timer) }
-    document.addEventListener('focusin', onFocusIn)
-    document.addEventListener('focusout', onFocusOut)
+    vv.addEventListener('resize', revelar)
+    document.addEventListener('focusin', revelar)
+    // Una hoja larga se acorta con el teclado (.hoja-panel): hasta que no acaba
+    // no se sabe si el campo queda a la vista.
+    const alAcortarse = ev => { if (ev.propertyName === 'max-height') revelar() }
+    document.addEventListener('transitionend', alAcortarse)
     return () => {
-      clearTimeout(timer)
-      document.removeEventListener('focusin', onFocusIn)
-      document.removeEventListener('focusout', onFocusOut)
+      clearTimeout(espera)
+      vv.removeEventListener('resize', revelar)
+      document.removeEventListener('focusin', revelar)
+      document.removeEventListener('transitionend', alAcortarse)
     }
   }, [])
 }
 
-// Los tres juntos, que es como se usan siempre.
+// Todos juntos, que es como se usan siempre.
 export function useMobileViewport() {
   useLockBackgroundScroll()
   usePublishViewportVars()
   useScrollFocusedIntoView()
+  useEnfocarSinMover()
 }
 
 // ¿Está el usuario escribiendo? Cualquier barra anclada abajo sube con el
 // teclado en iOS (no se compensa el paneo, ver arriba), y la solución adoptada
-// en la Puchi actual es ocultarla mientras se escribe, como hacen las apps
-// nativas. Ahora mismo no hay ninguna — la navegación se fue al menú lateral —
-// pero esto vuelve a hacer falta en cuanto una pantalla tenga barra de
-// acciones. Se mira el foco, no --kb: con interactive-widget=resizes-content
-// --kb vale 0 casi siempre.
+// es ocultarla mientras se escribe, como hacen las apps nativas. Se mira el foco
+// y no --kb: en Android vale 0.
 export function useIsTyping() {
   const [typing, setTyping] = useState(false)
   useEffect(() => {
-    const SEL = 'input, textarea, [contenteditable=""], [contenteditable="true"]'
-    function onFocusIn(ev) { if (ev.target?.matches?.(SEL)) setTyping(true) }
+    function onFocusIn() { if (escribiendo()) setTyping(true) }
     function onFocusOut() {
       // En el siguiente tick: al saltar de un campo a otro hay un instante sin
       // foco, y sin esto la barra parpadearía en cada salto.
-      setTimeout(() => setTyping(!!document.activeElement?.matches?.(SEL)), 0)
+      setTimeout(() => setTyping(escribiendo()), 0)
     }
     document.addEventListener('focusin', onFocusIn)
     document.addEventListener('focusout', onFocusOut)

@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { motion } from 'motion/react'
-import { IconArrow, IconCheck, IconPlus } from '../ui/icons'
+import { IconArrow, IconCheck } from '../ui/icons'
 import Desplegable from '../ui/Desplegable'
+import ElegirCara from './ElegirCara'
+import { CARAS, COLORES } from './caras'
 
 // Crear cuenta, sin pasar por la Puchi actual.
 //
@@ -15,43 +17,6 @@ import Desplegable from '../ui/Desplegable'
 // registro no emite sesión, después no hay forma de llamar a
 // `POST /players/me/avatar`, que exige estar dentro.
 
-// Las mismas diez ilustraciones que la Puchi anterior (ahora en /v1), para
-// que una cuenta creada aquí se vea igual allí.
-//
-// Lo que se GUARDA es siempre `/avatars/x.svg` desde la raíz, que es donde
-// las sirve nginx para las dos Puchis (esta versión ya vive en la raíz, así
-// que `guardar` y `ver` coinciden; se mantienen separados por si la app
-// vuelve a vivir bajo un subpath en algún despliegue).
-const CARAS = [
-  ['cat-surprised', 'Gato sorprendido'],
-  ['dog-happy', 'Perro feliz'],
-  ['panda-sleepy', 'Panda dormido'],
-  ['octopus-cool', 'Pulpo con gafas'],
-  ['owl-drowsy', 'Búho despistado'],
-  ['frog-nervous', 'Rana nerviosa'],
-  ['potato-happy', 'Patata feliz'],
-  ['ghost-cheeky', 'Fantasma burlón'],
-  ['cactus-cool', 'Cactus con gafas'],
-  ['egg-happy', 'Huevo frito feliz'],
-].map(([id, label]) => ({
-  id,
-  label,
-  guardar: `/avatars/${id}.svg`,
-  ver: `${import.meta.env.BASE_URL}avatars/${id}.svg`,
-}))
-
-// El color acompaña al nombre por toda la app (quién escribió cada mensaje,
-// quién propuso un libro), así que conviene que se distingan entre sí más que
-// que sean bonitos por separado.
-const COLORES = [
-  '#b5603c', '#c2874a', '#3f6b52', '#4b7fa8',
-  '#60a5fa', '#8b6bb1', '#c2528a', '#7a6f63',
-]
-
-// A cuánto se guarda la foto. 512 va sobrado para un avatar que se ve a 56px
-// como mucho, y evita subir cuatro megas de una foto de móvil.
-const LADO = 512
-
 export default function Registro({ onVolver }) {
   const [nombre, setNombre] = useState('')
   const [pin, setPin] = useState('')
@@ -62,27 +27,6 @@ export default function Registro({ onVolver }) {
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [hecho, setHecho] = useState(false)
-  const fichero = useRef(null)
-
-  // La previsualización es un object URL: hay que soltarlo al cambiarla o al
-  // salir, o se queda la foto entera retenida en memoria.
-  useEffect(() => () => { if (foto?.url) URL.revokeObjectURL(foto.url) }, [foto])
-
-  async function elegirFoto(ev) {
-    const f = ev.target.files?.[0]
-    ev.target.value = ''   // permite volver a elegir la MISMA foto
-    if (!f) return
-    setError('')
-    try {
-      const blob = await recortarCuadrada(f)
-      setFoto(previa => {
-        if (previa?.url) URL.revokeObjectURL(previa.url)
-        return { blob, url: URL.createObjectURL(blob) }
-      })
-    } catch {
-      setError('No se ha podido leer esa imagen')
-    }
-  }
 
   async function enviar(ev) {
     ev.preventDefault()
@@ -123,70 +67,7 @@ export default function Registro({ onVolver }) {
         <p className="mt-2 text-sm text-ink-dim">Un admin tendrá que aprobarla antes de que puedas entrar.</p>
       </div>
 
-      {/* La cara, lo primero: es lo que se elige con gusto, y engancha más que
-          empezar por un campo de texto. */}
-      <p className="mb-2 px-1 text-[13px] text-ink-dim">Tu cara</p>
-      <div className="mb-5 grid grid-cols-5 gap-2">
-        {CARAS.map(c => {
-          const puesta = !foto && cara.id === c.id
-          return (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => { setFoto(null); setCara(c) }}
-              aria-label={c.label}
-              aria-pressed={puesta}
-              className={`relative aspect-square overflow-hidden rounded-xl2 border-2 transition-colors ${
-                puesta ? 'border-accent' : 'border-line'
-              }`}
-              style={{ background: puesta ? color : 'var(--color-surface)' }}
-            >
-              <img src={c.ver} alt="" className="h-full w-full object-cover" />
-            </button>
-          )
-        })}
-
-      </div>
-
-      {/* Tu foto, en su propia fila y no como una celda más de la rejilla: diez
-          caras llenan dos filas justas, y la celda once se quedaba sola en una
-          tercera media vacía. Así además se puede decir con palabras lo que es. */}
-      <button
-        type="button"
-        onClick={() => fichero.current?.click()}
-        aria-label="Usar una foto tuya"
-        aria-pressed={!!foto}
-        className={`mb-5 flex w-full items-center gap-3 rounded-xl2 border-2 px-3 py-2.5 text-left transition-colors ${
-          foto ? 'border-accent bg-accent-soft' : 'border-dashed border-line'
-        }`}
-      >
-        <span className={`flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full ${foto ? '' : 'bg-surface-2 text-ink-mute'}`}>
-          {foto
-            ? <img src={foto.url} alt="" className="h-full w-full object-cover" />
-            : <IconPlus className="h-5 w-5" />}
-        </span>
-        <span className={`text-sm ${foto ? 'font-semibold text-accent' : 'text-ink-dim'}`}>
-          {foto ? 'Usando una foto tuya · toca para cambiarla' : 'O usa una foto tuya'}
-        </span>
-      </button>
-      <input ref={fichero} type="file" accept="image/*" onChange={elegirFoto} className="hidden" />
-
-      <p className="mb-2 px-1 text-[13px] text-ink-dim">Tu color</p>
-      <div className="mb-5 flex flex-wrap gap-2">
-        {COLORES.map(c => (
-          <button
-            key={c}
-            type="button"
-            onClick={() => setColor(c)}
-            aria-label={`Color ${c}`}
-            aria-pressed={color === c}
-            className={`h-9 w-9 rounded-full border-2 transition-transform ${
-              color === c ? 'scale-110 border-ink' : 'border-transparent'
-            }`}
-            style={{ background: c }}
-          />
-        ))}
-      </div>
+      <ElegirCara {...{ color, setColor, cara, setCara, foto, setFoto }} onError={setError} />
 
       <div className="flex flex-col gap-3">
         <Campo etiqueta="Nombre" valor={nombre} onCambiar={v => { setNombre(v); setError('') }} autoComplete="username" autoCapitalize="words" autoCorrect="off" />
@@ -269,7 +150,7 @@ function Pendiente({ nombre, onVolver }) {
 
 // Mismo campo con etiqueta flotante que la pantalla de entrar, para que las dos
 // se sientan la misma pantalla y no dos formularios de apps distintas.
-function Campo({ etiqueta, valor, onCambiar, mal = false, ...resto }) {
+export function Campo({ etiqueta, valor, onCambiar, mal = false, ...resto }) {
   const [enfocado, setEnfocado] = useState(false)
   const arriba = enfocado || valor.length > 0
   return (
@@ -293,31 +174,4 @@ function Campo({ etiqueta, valor, onCambiar, mal = false, ...resto }) {
       />
     </label>
   )
-}
-
-// Recorta la foto a un cuadrado por el centro y la reduce, en el propio
-// navegador. No es el recortador con el que se elige el encuadre a mano que
-// tiene la Puchi actual: se coge el centro, que es donde está la cara en
-// prácticamente cualquier foto de perfil. Lo otro es una pantalla entera con
-// su gesto de arrastrar y pellizcar, y no vale la pena para esto.
-function recortarCuadrada(fichero) {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(fichero)
-    const img = new Image()
-    img.onload = () => {
-      URL.revokeObjectURL(url)
-      const lado = Math.min(img.width, img.height)
-      const lienzo = document.createElement('canvas')
-      lienzo.width = LADO
-      lienzo.height = LADO
-      lienzo.getContext('2d').drawImage(
-        img,
-        (img.width - lado) / 2, (img.height - lado) / 2, lado, lado,
-        0, 0, LADO, LADO,
-      )
-      lienzo.toBlob(b => (b ? resolve(b) : reject(new Error('sin blob'))), 'image/jpeg', 0.9)
-    }
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('no carga')) }
-    img.src = url
-  })
 }

@@ -22,7 +22,7 @@
   font-family: 'Public Sans';
   font-style: normal;
   font-weight: 400 800;
-  font-display: optional;
+  font-display: swap;
   src: url('/fonts/public-sans-latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
@@ -65,100 +65,77 @@
   src: url('/fonts/narrow-latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
+/* Las dos del diseño «Portadas»: Gabarito titula y Figtree lleva el texto. */
 @font-face {
-  font-family: 'Inter';
+  font-family: 'Gabarito';
   font-style: normal;
-  font-weight: 400 700;
+  font-weight: 400 900;
   font-display: optional;
-  src: url('/fonts/inter-latin.woff2') format('woff2');
+  src: url('/fonts/gabarito-latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'Inter';
+  font-family: 'Figtree';
   font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url('/fonts/inter-latin-ext.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  font-weight: 300 900;
+  font-display: optional;
+  src: url('/fonts/figtree-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* Reservas con las métricas de Inter y Public Sans (ver arriba). */
-@font-face { font-family: 'Inter Reserva'; font-weight: 400; src: local('Arial'), local('ArialMT');
-  size-adjust: 106.13%; ascent-override: 91.28%; descent-override: 22.73%; line-gap-override: 0%; }
-@font-face { font-family: 'Inter Reserva'; font-weight: 700; src: local('Arial Bold'), local('Arial-BoldMT');
-  size-adjust: 101.5%; ascent-override: 95.44%; descent-override: 23.76%; line-gap-override: 0%; }
-@font-face { font-family: 'Public Sans Reserva'; font-weight: 400; src: local('Arial'), local('ArialMT');
-  size-adjust: 103.83%; ascent-override: 91.49%; descent-override: 21.67%; line-gap-override: 0%; }
-@font-face { font-family: 'Public Sans Reserva'; font-weight: 700; src: local('Arial Bold'), local('Arial-BoldMT');
-  size-adjust: 98.89%; ascent-override: 96.07%; descent-override: 22.75%; line-gap-override: 0%; }
+/* Reservas con las métricas de cada una (ver arriba). */
+@font-face { font-family: 'Figtree Reserva'; font-weight: 400; src: local('Arial'), local('ArialMT');
+  size-adjust: 98.88%; ascent-override: 96.07%; descent-override: 25.28%; line-gap-override: 0%; }
+@font-face { font-family: 'Figtree Reserva'; font-weight: 700; src: local('Arial Bold'), local('Arial-BoldMT');
+  size-adjust: 96.74%; ascent-override: 98.2%; descent-override: 25.84%; line-gap-override: 0%; }
+@font-face { font-family: 'Gabarito Reserva'; font-weight: 400; src: local('Arial'), local('ArialMT');
+  size-adjust: 96.01%; ascent-override: 97.9%; descent-override: 27.08%; line-gap-override: 0%; }
+@font-face { font-family: 'Gabarito Reserva'; font-weight: 700; src: local('Arial Bold'), local('Arial-BoldMT');
+  size-adjust: 92.81%; ascent-override: 101.28%; descent-override: 28.01%; line-gap-override: 0%; }
 
 /* ── Tokens ──────────────────────────────────────────────────────────────
    Toda la estética nueva sale de aquí. Están como variables de @theme (no
    colores sueltos en los componentes) justamente porque la paleta se va a
    mover mucho: cambiarla debe ser editar este bloque, no barrer el proyecto.
    Tailwind 4 genera las utilidades solo (bg-surface, text-ink, rounded-xl2…). */
+/* A partir de aquí la barra de abajo es una columna a la izquierda. */
+@custom-variant nav (@media (width >= 900px));
+
 @theme {
-  /* Paleta traída tal cual de Luniteca (nueva) — las variables --luni3-* de
-     frontend/src/index.css, ver lunitecaV3Theme.js. Editorial cálido: crema,
-     tinta parda y terracota. Los nombres de aquí son los genéricos de esta
-     app; la equivalencia con las de allí va en el comentario de cada línea,
-     para que si aquella paleta se retoca se sepa qué mover.
+  /* Diseño «Portadas» (issue #134): fondo liso, y el color lo ponen los
+     libros. Los nombres son genéricos a propósito: otro diseño («Cantos») es
+     este mismo bloque con otros valores bajo su propio selector en :root, sin
+     tocar los componentes. */
+  --color-bg:        #ffffff;
+  --color-surface:   #f4f1f2;   /* campos, tarjetas, la barra de abajo */
+  --color-surface-2: #e8e2e4;
+  --color-line:      #e6e0e2;
+  --color-ink:       #1b1517;
+  --color-ink-dim:   #6d6265;
+  --color-ink-mute:  #766b6e;
+  --color-accent:    #b3202d;
+  --color-accent-soft: rgba(179,32,45,0.12);
+  --color-accent-line: rgba(179,32,45,0.35);
+  --color-on-accent: #ffffff;
+  --color-accent-2:  #1b6a40;
+  --color-danger:    #a63a12;   /* tirando a naranja: el acento ya es rojo */
+  --color-read:      #1b6a40;
+  --color-want:      #857a7d;
 
-     Es una paleta CLARA, al revés que el arranque de esta app: lo que
-     dependía de un fondo oscuro (barra de estado de iOS, splash de la PWA,
-     el grano, las manchas del login) está ajustado en consecuencia. */
-  /* El fondo baja un punto y surface-2 y la línea bajan de verdad: entre la
-     superficie más clara y la más oscura había 1.21 de contraste —las tres
-     eran prácticamente el mismo tono— y por eso no había dónde apoyar nada.
-     Ahora 1.34, y los colores de texto no se mueven (medido: ink 14.8→14.4,
-     dim 4.44→4.32, y mute incluso mejora, 3.07→3.29). */
-  --color-bg:        #f5f0e7;   /* luni3-bg, un punto más hondo */
-  --color-surface:   #fffdfa;   /* luni3-surface */
-  --color-surface-2: #e6dccb;   /* luni3-surfaceHi */
-  --color-line:      #dacfbc;   /* luni3-border */
-  --color-ink:       #241f1a;   /* luni3-text */
-  --color-ink-dim:   #7a6f63;   /* luni3-sub */
-  --color-ink-mute:  #8d8374;   /* luni3-muted */
-  --color-accent:    #b5603c;   /* luni3-accent */
-  --color-accent-soft: rgba(181,96,60,0.12);  /* luni3-accentBg */
-  --color-accent-line: rgba(181,96,60,0.35);  /* luni3-accentBd */
-  /* Sobre el terracota no se puede poner tinta: el texto de un botón sólido
-     va en el crema de las superficies. */
-  --color-on-accent: #fdfbf9;
-  --color-accent-2:  #3f6b52;   /* luni3-read, el verde de "leído" */
-  --color-danger:    #a4432b;   /* luni3-dropped */
-  /* Los otros dos estados de lectura de Luniteca, ya definidos para cuando se
-     porte la biblioteca. */
-  --color-read:      #3f6b52;   /* luni3-read */
-  --color-want:      #9a9184;   /* luni3-want */
+  /* La tinta de las sombras y el velo de detrás de lo que se abre encima. */
+  --color-sombra: 27 12 16;
+  --color-velo: rgba(0,0,0,0.6);
 
-  /* La tinta de las sombras. En claro es parda, del color de la madera y el
-     papel; en oscuro, negra, que es lo único que se ve sobre un fondo así.
-     Las sombras concretas se declaran abajo como utilidades con nombre para
-     que no haya un rgba() suelto por los componentes. */
-  --color-sombra: 60 40 20;
+  --radius-tapa: 8px;
+  --radius-xl2: 1.375rem;
+  --radius-xl3: 1.875rem;
 
-  /* El velo que se pone detrás de una hoja o de la ficha. No puede salir de
-     --color-ink: en oscuro la tinta es casi blanca y el velo aclaraba el
-     fondo en vez de apagarlo, que es justo lo contrario de lo que hace un
-     velo. */
-  --color-velo: rgba(36,31,26,0.25);
-
-  --radius-xl2: 1.25rem;
-  --radius-xl3: 1.75rem;
-
-  /* Public Sans para lo que titula — la misma que usa la Luniteca nueva de la
-     Puchi actual (V3_FONT en lunitecaV3Theme.js): recta, sin gracias, que es
-     lo que pide esta paleta editorial. Los títulos se distinguen del texto por
-     peso y por el espaciado apretado, no por ser de otra familia. Inter se
-     queda para el resto, que es donde mejor está (textos pequeños de interfaz).
-     El fallback del sistema va detrás, para el primer pintado. */
-  --font-display: 'Public Sans', 'Public Sans Reserva', system-ui, -apple-system, sans-serif;
-  --font-sans: 'Inter', 'Inter Reserva', system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-display: 'Gabarito', 'Gabarito Reserva', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Figtree', 'Figtree Reserva', system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
 
   /* Una sola curva para todo lo que se mueve. Que todo comparta easing es la
      mitad de que una interfaz parezca cuidada. */
-  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.3, 1);
 }
 
 /* ── Base ────────────────────────────────────────────────────────────────
@@ -185,19 +162,7 @@
     /* El viewport meta ya bloquea el pellizco; esto quita además el
        doble-tap-para-zoom y el retardo de 300ms al tocar. */
     touch-action: manipulation;
-    /* El color de fondo y, encima, un tile de 128px de ruido: da textura de
-       papel y evita el banding de una superficie lisa en pantallas OLED.
-       Va aquí, en el fondo del documento, en vez de en una capa a pantalla
-       completa dentro de la app (que es como estaba) por sencillez: un nodo y
-       una capa menos, y la opacidad dentro del propio SVG en lugar de un
-       mix-blend-mode. En fotogramas por segundo da igual: se cambió creyendo
-       que esa capa costaba frames, y la medición con calentamiento demostró
-       que no era ella. */
     background-color: var(--color-bg);
-    /* El grano va en una variable porque en oscuro tiene que ser al revés:
-       manchas claras. El mismo ruido negro sobre un fondo oscuro no se ve, y
-       el fondo se queda liso — que es justo el banding que esto evita. */
-    background-image: var(--textura-papel);
     color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -263,21 +228,20 @@
    fogonazo claro al abrir con el tema oscuro puesto. */
 :root,
 :root[data-tema="claro"] {
-  --textura-papel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
   color-scheme: light;
 
   /* La balda de la vista de estantería. Cuatro piezas, que es lo que tiene un
      canto de verdad: la sombra donde los libros la tocan, el filo de luz, la
      cara y la sombra que proyecta debajo. Antes era una raya de 3px de
      --color-line, y unos lomos con relieve apoyados en una línea plana. */
-  --balda-contacto: rgba(60, 40, 20, 0.13);
+  --balda-contacto: rgba(27, 12, 16, 0.12);
   --balda-luz:      rgba(255, 255, 255, 0.9);
-  --balda-cara:     #e0d3bd;
-  --balda-sombra:   rgba(60, 40, 20, 0.16);
+  --balda-cara:     #ddd5d8;
+  --balda-sombra:   rgba(27, 12, 16, 0.14);
 
   /* El filo de una portada. Sobre el crema basta con una línea parda: la
      portada se recorta contra el fondo sin parecer que lleve marco. */
-  --filo-portada: rgba(60, 40, 20, 0.18);
+  --filo-portada: rgba(27, 12, 16, 0.12);
 
   /* Cuánto del color del propio libro se lleva su tarjeta de "Leyendo".
      Sobre el crema basta con poco: el tono se reconoce enseguida y el texto
@@ -287,29 +251,24 @@
 }
 
 :root[data-tema="oscuro"] {
-  /* Mismo carácter que el claro, del otro lado: no un gris neutro, sino tinta
-     parda oscura, y el terracota subido de luz para que aguante el contraste
-     sobre ella. El acento claro pide texto oscuro encima, así que on-accent
-     se da la vuelta. */
-  --color-bg:        #141009;
-  --color-surface:   #221d15;
-  --color-surface-2: #332b20;
-  --color-line:      #453b2d;
-  --color-ink:       #f2ece3;
-  --color-ink-dim:   #b6ab9c;
-  --color-ink-mute:  #8d8375;
-  --color-accent:    #d97a4f;
-  --color-accent-soft: rgba(217,122,79,0.16);
-  --color-accent-line: rgba(217,122,79,0.42);
-  --color-on-accent: #1a1410;
-  --color-accent-2:  #6fae88;
-  --color-danger:    #e07a5f;
-  --color-read:      #6fae88;
-  --color-want:      #8d8375;
+  --color-bg:        #141214;
+  --color-surface:   #231f21;
+  --color-surface-2: #332d30;
+  --color-line:      #383134;
+  --color-ink:       #f7f2f3;
+  --color-ink-dim:   #b3a7aa;
+  --color-ink-mute:  #a0949a;
+  --color-accent:    #f0525f;
+  --color-accent-soft: rgba(240,82,95,0.16);
+  --color-accent-line: rgba(240,82,95,0.42);
+  --color-on-accent: #22070a;
+  --color-accent-2:  #7fcf9f;
+  --color-danger:    #ff9468;
+  --color-read:      #7fcf9f;
+  --color-want:      #978b8e;
 
   --color-sombra: 0 0 0;
-  --color-velo: rgba(0,0,0,0.55);
-  --textura-papel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)' fill='%23ffffff' opacity='0.03'/%3E%3C/svg%3E");
+  --color-velo: rgba(0,0,0,0.65);
   /* Que el navegador sepa en qué tema está: sin esto, los controles nativos
      (barras de scroll, el calendario de un input) siguen saliendo en claro. */
   color-scheme: dark;
@@ -319,7 +278,7 @@
      luz, y las sombras sí son negras de verdad. */
   --balda-contacto: rgba(0, 0, 0, 0.55);
   --balda-luz:      rgba(255, 255, 255, 0.13);
-  --balda-cara:     #2b2418;
+  --balda-cara:     #3a3236;
   --balda-sombra:   rgba(0, 0, 0, 0.5);
 
   /* Y el filo de las portadas es claro, no oscuro: sobre este fondo una línea
@@ -502,38 +461,8 @@
 @layer utilities {
   @media (hover: hover) and (pointer: fine) {
     .deja-la-barra { margin-right: -0.625rem; padding-right: 0.625rem; }
-    .deja-la-barra-ancho { width: calc(100% + 1.875rem); }
   }
 }
-
-/* ── Sección plegada ─────────────────────────────────────────────────────
-   Una sección de la estantería plegada del todo es solo su franja de título:
-   baja hasta el borde de abajo de la tarjeta (tapando su relleno) y se
-   redondea como ella. Sin esto quedaba una tira de tarjeta bajo la franja, y
-   las esquinas rectas de la franja asomaban por fuera de las redondas.
-   Solo cuando el contenido está plegado DE VERDAD (data-plegado lo pone
-   Desplegable en el último fotograma, y el telón lo tiene en cuenta), y solo
-   el Desplegable de la sección, no el de un año (por eso el `>`). Fuera de
-   capa: tiene que ganar a -mt-4/border-b de las utilidades. */
-[data-caja-seccion]:has(> [data-plegado]) > .titulo-banda {
-  margin-bottom: -1rem;
-  border-bottom-left-radius: inherit;
-  border-bottom-right-radius: inherit;
-  border-bottom-width: 0;
-}
-
-/* ── Secciones de la estantería: capas propias, siempre ──────────────────
-   Cada tarjeta de sección y el contenido que se pliega dentro llevan su capa
-   de la GPU desde el principio. En Safari de iOS, pintar lomos es caro, y al
-   plegar o desplegar el navegador tenía que sacarlos a una capa al empezar la
-   animación y devolverlos al acabar: repintándolos en los dos momentos. Medido
-   en el simulador: tirones de 100-300ms en mitad del movimiento. Con capa
-   propia, lo que se desliza no se repinta, y el contenido que aparece se pinta
-   antes de que arranque la animación (ver cuandoHayaFluidez en Desplegable).
-   Son pocas capas grandes y Safari solo pinta los trozos que están a la
-   vista. */
-[data-caja-seccion] { will-change: transform; }
-[data-caja-seccion] [data-desplegable] { will-change: opacity; }
 
 /* ── Safe areas ──────────────────────────────────────────────────────────
    Solo valen algo con viewport-fit=cover en el meta viewport (index.html).
@@ -555,14 +484,173 @@
    detrás — eso ya se probó en la Puchi actual y se descartó. */
 /* --mini: lo que ocupa el mini reproductor de audiolibros cuando está a la
    vista (lo pone MiniReproductor.jsx); 0 si no hay. */
-@utility pb-kb { padding-bottom: calc(var(--kb, 0px) + env(safe-area-inset-bottom, 0px) + var(--mini, 0px)); }
+/* --barra: el sitio de la barra de abajo, solo en las pantallas (.con-barra). */
+@utility pb-kb { padding-bottom: calc(var(--kb, 0px) + env(safe-area-inset-bottom, 0px) + var(--mini, 0px) + var(--barra, 0px)); }
 
-/* Igual que pb-kb pero con un respiro propio: para lo que se queda PEGADO
-   abajo del todo, como el campo de escribir del chat. Con pb-kb a secas, sin
-   teclado y en un móvil sin zona segura por abajo, la caja queda rozando el
-   borde de la pantalla (y en Safari, pegada a su barra de herramientas). Se
-   veía apretado en una captura del iPhone. */
-@utility pb-escritura { padding-bottom: calc(var(--kb, 0px) + env(safe-area-inset-bottom, 0px) + 0.625rem + var(--mini, 0px)); }
+/* ── La barra de las secciones ───────────────────────────────────────────
+   Se mueve solo con transform. Cuándo, en ui/barra.js. Al abrir un libro se
+   aparta POR DELANTE de él (z-75; la ficha va a 50), y al cerrarlo vuelve
+   cuando el libro ya está llegando a su sitio: un libro medio tapado por la
+   barra sale por detrás de ella, no la atraviesa. */
+.con-barra { --barra: 108px; }
+.barra {
+  position: fixed;
+  z-index: 40;
+  left: max(14px, env(safe-area-inset-left, 0px));
+  right: max(14px, env(safe-area-inset-right, 0px));
+  bottom: max(env(safe-area-inset-bottom, 0px) - 8px, 14px);
+  height: 68px;
+  padding: 0 6px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+  border-radius: 34px;
+  background: var(--color-surface);
+  box-shadow: 0 14px 34px -12px rgb(0 0 0 / .47), 0 0 0 1px color-mix(in srgb, var(--color-ink) 7%, transparent);
+  transition: transform .42s var(--ease-out-soft);
+}
+.barra-boton { position: relative; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--color-ink-dim); }
+.barra-boton[aria-current] { color: var(--color-accent); }
+.barra-marca {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  width: calc((100% - 12px) / 5);
+  height: 56px;
+  transform: translateX(calc(var(--i) * 100%));
+  transition: transform .5s var(--ease-out-soft), opacity .2s;
+}
+.barra-marca::before { content: ''; position: absolute; inset: 0 2px; border-radius: 28px; background: color-mix(in oklab, var(--color-accent) 13%, transparent); }
+@media (width < 900px) {
+  :root[data-ficha] .barra { z-index: 75; }
+  :root[data-ficha="abierta"] .barra { transform: translateY(170%); transition: transform .3s cubic-bezier(.4, 0, .7, .4); }
+  :root[data-ficha="vuelve"] .barra { transition: transform .38s var(--ease-out-soft) .26s; }
+  :root[data-ficha="deshace"] .barra { transition: transform .3s var(--ease-out-soft); }
+  :root[data-escribe] .barra, .barra[data-ida] { transform: translateY(170%); transition-duration: .2s; }
+}
+/* En pantallas anchas, la columna de la izquierda. Si no sobra sitio, solo los
+   iconos. */
+:root { --lateral: 0px; }
+.lateral { display: none; }
+@media (width >= 900px) {
+  :root { --lateral: 84px; }
+  .con-barra { --barra: 24px; padding-left: calc(var(--lateral) + 32px); padding-right: 32px; }
+  .barra { display: none; }
+  .lateral { position: fixed; z-index: 40; inset: 0 auto 0 0; display: flex; flex-direction: column; width: var(--lateral); padding: 20px 14px; background: var(--hoja-suelta); overflow: hidden auto; scrollbar-width: none; }
+  .lateral[data-ida] { opacity: 0; transition: opacity .2s; }
+  .lateral-marca { display: flex; align-items: center; gap: 12px; height: 44px; padding-left: 9px; font-family: var(--font-display); font-size: 25px; font-weight: 700; letter-spacing: -.02em; }
+  .lateral-marca img { width: 38px; }
+  .lateral-anadir { flex: none; display: flex; align-items: center; justify-content: center; gap: 10px; height: 50px; margin: 18px 0; border-radius: 18px; background: var(--color-accent); color: var(--color-on-accent); font-weight: 700; }
+  .lateral-lista { position: relative; }
+  .lateral-lista > i { position: absolute; inset: 0 0 auto; height: 50px; border-radius: 18px; background: color-mix(in oklab, var(--color-accent) 13%, transparent); transform: translateY(calc(var(--i) * 54px)); transition: transform .5s var(--ease-out-soft), opacity .2s; }
+  .lateral-lista > a { position: relative; display: flex; align-items: center; gap: 14px; height: 50px; margin-bottom: 4px; padding: 0 17px; border-radius: 18px; font-weight: 600; color: var(--color-ink-dim); transition: color .2s, background-color .2s; }
+  /* Solo con ratón: al tocar, el iPad lo deja puesto y parecía otra marca, ya en
+     el destino, mientras la de verdad iba de camino. */
+  @media (hover: hover) { .lateral-lista > a:not([aria-current]):hover { background: color-mix(in srgb, var(--color-ink) 5%, transparent); } }
+  .lateral-lista > a[aria-current] { color: var(--color-accent); transition: color .2s .12s; }
+  .lateral-lista b { margin-left: auto; min-width: 22px; padding: 4px 6px; border-radius: 99px; background: var(--color-accent); color: var(--color-on-accent); font-size: 12px; line-height: 14px; text-align: center; }
+}
+@media (900px <= width < 1240px) {
+  .lateral-marca { font-size: 0; }
+  .lateral-anadir > span, .lateral-lista a > span { display: none; }
+  .lateral-lista b { position: absolute; top: 2px; right: 0; }
+}
+@media (width >= 1240px) { :root { --lateral: 236px; } }
+/* El mini reproductor va encima de la barra, y baja cuando ella se va. */
+.sobre-la-barra { transform: translateY(-76px); transition: transform .38s var(--ease-out-soft); }
+:root[data-ficha="abierta"] .sobre-la-barra, :root[data-escribe] .sobre-la-barra { transform: none; }
+@media (width >= 900px) { .sobre-la-barra { transform: none; } }
+
+/* ── La ficha de un libro (PantallaFicha.jsx) ────────────────────────────── */
+.ficha-capa { position: fixed; inset: 0; z-index: 50; visibility: hidden; }
+.ficha-velo { position: absolute; inset: 0; background: var(--color-velo); opacity: 0; transition: opacity .32s; }
+.ficha-hoja { position: absolute; inset: 0; overflow: hidden; will-change: transform; }
+.ficha-fondo { position: absolute; inset: 0; background: var(--color-bg); }
+.ficha-fondo::before { content: ''; position: absolute; inset: 0 0 45%; background: var(--c); }
+.ficha-cuerpo { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: none; scrollbar-width: none; }
+.ficha-cuerpo::-webkit-scrollbar { display: none; }
+.ficha-cartel { position: relative; z-index: 1; display: flex; justify-content: center; padding: calc(env(safe-area-inset-top, 0px) + 34px) 0 34px; }
+.ficha-tinte { position: absolute; inset: 0; background: var(--c); }
+.ficha-tinte, .ficha-fondo::before { transition: background-color .35s; }
+/* La portada difuminada llena el color, y arriba y abajo se funde con él: así no
+   hay corte con la franja de la hora ni con las esquinas del papel. */
+.ficha-tinte { overflow: hidden; }
+.ficha-tinte > canvas { position: absolute; inset: -12%; width: 124%; height: 124%; object-fit: cover; }
+.ficha-tinte > canvas:not([data-lista]) { display: none; }
+.ficha-tinte:has(> [data-lista])::after { content: ''; position: absolute; inset: 0; background: linear-gradient(var(--c), transparent calc(env(safe-area-inset-top, 0px) + 56px), transparent calc(100% - 64px), var(--c)), rgb(0 0 0 / .16); }
+[data-recien] .ficha-tinte, [data-recien] .ficha-fondo::before { transition: none; }
+.ficha-portada { position: relative; width: min(42vw, 200px); will-change: transform; }
+.ficha-portada .sombra-portada { box-shadow: 0 2px 4px rgb(0 0 0 / .27), 0 28px 44px -18px rgb(0 0 0 / .67); }
+.ficha-papel { position: relative; min-height: 60vh; padding: 28px 22px calc(var(--kb, 0px) + env(safe-area-inset-bottom, 0px) + var(--mini, 0px) + 34px); background: var(--color-bg); border-radius: var(--radius-xl3) var(--radius-xl3) 0 0; }
+.ficha-botones { position: sticky; z-index: 4; top: calc(env(safe-area-inset-top, 0px) + 14px); height: 0; display: flex; justify-content: space-between; padding: 0 16px; pointer-events: none; }
+.ficha-botones > :first-child { margin-left: auto; }
+/* Esta se va con la página al bajar: solo la X se queda, y así no tapa. */
+.ficha-accion { position: absolute; z-index: 4; top: calc(env(safe-area-inset-top, 0px) + 14px); left: 16px; }
+.ficha-redondo { pointer-events: auto; flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-top: 14px; border-radius: 50%; background: rgb(0 0 0 / .4); color: #fff; }
+.ficha-asa { position: absolute; z-index: 5; top: calc(env(safe-area-inset-top, 0px) + 6px); left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: rgb(255 255 255 / .5); pointer-events: none; }
+@media (width >= 900px) {
+  /* Una hoja grande en medio: a un lado el libro y al otro lo suyo. */
+  .ficha-capa { --alto-ficha: min(860px, 100dvh - 56px); --ancho-cartel: clamp(320px, 34vw, 400px); }
+  .ficha-hoja { inset: calc((100dvh - var(--alto-ficha)) / 2) auto auto 50%; width: min(1120px, 100vw - 72px); height: var(--alto-ficha); margin-left: calc(min(1120px, 100vw - 72px) / -2); border-radius: var(--radius-xl3); }
+  .ficha-fondo::before { inset: 0 auto 0 0; width: var(--ancho-cartel); }
+  .ficha-cuerpo { display: grid; grid-template: 0 auto / var(--ancho-cartel) minmax(0, 1fr); }
+  .ficha-botones { grid-area: 1 / 1 / 2 / 3; }
+  .ficha-cartel { grid-area: 2 / 1; position: sticky; top: 0; height: var(--alto-ficha); align-items: center; align-content: center; padding-block: 34px; }
+  .ficha-portada { width: min(68%, 270px); }
+  .ficha-papel { grid-area: 2 / 2; min-height: var(--alto-ficha); border-radius: 0; padding: 44px 44px 40px; }
+  .ficha-velo { background: rgb(0 0 0 / .33); }
+  .ficha-asa { display: none; }
+}
+.libro3d { position: absolute; z-index: 3; pointer-events: none; }
+.libro3d > * { backface-visibility: hidden; -webkit-backface-visibility: hidden; margin: 0; will-change: transform; }
+
+/* Al escribir en algo a pantalla completa, iOS recoloca la página de detrás y se
+   la vería asomar junto al teclado. */
+@media (width < 900px) { :root[data-escribe][data-ficha="abierta"] #root { opacity: 0; } }
+
+/* La regla de por dónde vas: se arrastra de lado. */
+.regla { position: relative; height: 52px; touch-action: pan-y; cursor: grab; --p: 0; }
+.regla::before, .regla i { content: ''; position: absolute; left: 0; right: 0; top: 21px; height: 10px; border-radius: 5px; background: var(--color-surface-2); transition: transform .3s var(--ease-out-soft); }
+.regla i { background: var(--color-accent); clip-path: inset(0 calc((1 - var(--p)) * 100%) 0 0 round 5px); }
+.regla b { position: absolute; top: 12px; left: calc(var(--p) * (100% - 28px)); width: 28px; height: 28px; border-radius: 50%; background: var(--color-accent); border: 4px solid var(--color-bg); transition: transform .3s var(--ease-out-soft); }
+.regla[data-coge]::before, .regla[data-coge] i { transform: scaleY(1.8); }
+.regla[data-coge] b { transform: scale(1.4); }
+
+/* Sobre una cabecera de color, los botones van en blanco. */
+.sobre-color button { color: #fff; }
+
+/* ── Diskordkito ─────────────────────────────────────────────────────────── */
+/* La tarjeta del club: el color de su libro, oscurecido hasta que el blanco se lea. */
+.canal { background: oklch(from color-mix(in srgb, var(--c), #000 22%) min(l, .46) c h); transition: background-color .4s; }
+.canal[aria-current] { box-shadow: 0 0 0 3px var(--color-bg), 0 0 0 5px var(--color-ink); }
+
+/* La cabecera está quieta; los mensajes y el campo son una lámina que sube con
+   el teclado (y se aparta del mini reproductor) por detrás de ella. */
+.chat { display: flex; flex-direction: column; --aparta: max(var(--mini, 0px), var(--kb, 0px) - env(safe-area-inset-bottom, 0px)); }
+.chat[data-suelta] { --aparta: var(--mini, 0px); }
+.chat-cabeza { position: relative; z-index: 2; flex: none; display: flex; align-items: center; gap: 12px; padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 10px; background: var(--color-bg); box-shadow: 0 1px 0 var(--color-line); }
+.chat[data-suelta] .chat-cabeza { padding: 14px 18px; background: var(--hoja-suelta); box-shadow: none; }
+.chat[data-suelta], .chat[data-suelta] .chat-pie { background: var(--hoja-suelta); }
+.chat[data-suelta] .chat-campo { background: var(--color-bg); }
+.sombra-suelta { box-shadow: 0 18px 40px -30px rgb(0 0 0 / .5); }
+.chat-redondo { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+.chat-tramo { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.chat-lamina { height: 100%; display: flex; flex-direction: column; transform: translateY(calc(var(--aparta) * -1)); transition: transform .38s var(--ease-out-soft); }
+.chat-rueda { position: absolute; inset: 0; display: flex; flex-direction: column-reverse; overflow: hidden auto; overscroll-behavior: contain; overflow-anchor: none; touch-action: pan-y; }
+.chat-hilo { flex: none; padding: 4px 14px 8px; }
+/* Lo que la lámina esconde por arriba, para poder llegar al primer mensaje. */
+.chat-hueco { flex: none; height: var(--aparta); }
+.burbuja { max-width: 100%; padding: 10px 16px; border-radius: 22px; font-size: 16px; line-height: 1.38; white-space: pre-wrap; overflow-wrap: anywhere; }
+.burbuja[data-fin="mia"] { border-bottom-right-radius: 7px; }
+.burbuja[data-fin="suya"] { border-bottom-left-radius: 7px; }
+.chat-pie { position: relative; z-index: 1; flex: none; padding: 8px 12px calc(env(safe-area-inset-bottom, 0px) + 10px); background: var(--color-bg); }
+.chat-campo { display: flex; align-items: flex-end; gap: 8px; padding: 5px 5px 5px 18px; border-radius: 27px; background: var(--color-surface); }
+.chat-campo textarea { flex: 1; min-width: 0; min-height: 44px; padding: 11px 0; resize: none; background: none; outline: 0; font-size: 16px; line-height: 22px; color: var(--color-ink); }
+.chat-campo textarea::placeholder { color: var(--color-ink-dim); opacity: 1; }
+.chat-enviar { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--color-ink-mute); transition: background-color .2s, color .2s, transform .35s var(--ease-out-soft); }
+.chat-enviar[data-hay] { background: var(--color-accent); color: var(--color-on-accent); }
+.chat-bajar { position: absolute; right: 14px; bottom: 10px; display: flex; align-items: center; gap: 6px; height: 44px; min-width: 44px; padding: 0 12px; justify-content: center; border-radius: 22px; background: var(--color-bg); font-size: 14px; font-weight: 600; box-shadow: 0 6px 20px -6px rgb(0 0 0 / .4), 0 0 0 1px var(--color-line); transform: translateY(56px); visibility: hidden; transition: transform .35s var(--ease-out-soft), visibility 0s .35s; }
+.chat-bajar[data-visible] { transform: none; visibility: visible; transition-delay: 0s; }
 
 /* Tiras de portadas que se deslizan de lado (ver Relacionados.jsx): sin barra
    de desplazamiento, que en escritorio se pintaba debajo de las portadas. */
@@ -667,14 +755,6 @@
 :root[data-tema="oscuro"][data-acento="pino"] {
   --color-accent: #6fb3ae; --color-accent-soft: rgba(111,179,174,0.16); --color-accent-line: rgba(111,179,174,0.42);
 }
-/* Sin el grano del papel: el fondo, liso. */
-:root[data-textura="no"] { --textura-papel: none; }
-
-/* El ancho mínimo de cada portada en la cuadrícula (ver Coleccion): con 68px
-   salen 4 columnas en casi cualquier móvil; pequeñas, 5; grandes, 3. */
-:root { --portada-min: 68px; }
-:root[data-portadas="pequenas"] { --portada-min: 56px; }
-:root[data-portadas="grandes"]  { --portada-min: 92px; }
 
 /* ── Colores de cada sección ─────────────────────────────────────────────
    La paleta entre la que elige cada sección (COLORES_SECCION en tema.js), en
@@ -682,7 +762,7 @@
    <html>, puesto antes del primer pintado). COLOR_DE_ESTADO (separacion.jsx)
    lee las --color-seccion-*, así que la estantería no sabe nada de esto. */
 :root {
-  --paleta-terracota: #b5603c; --paleta-ocre: #8a6118; --paleta-rosa: #a8455a; --paleta-ciruela: #80496d; --paleta-azul: #3e5f8a; --paleta-pino: #2f6a6a; --paleta-verde: #3f6b52; --paleta-gris: #9a9184; --paleta-rojo: #a4432b;
+  --paleta-terracota: #b3202d; --paleta-ocre: #8a6118; --paleta-rosa: #a8455a; --paleta-ciruela: #80496d; --paleta-azul: #3e5f8a; --paleta-pino: #2f6a6a; --paleta-verde: #3f6b52; --paleta-gris: #9a9184; --paleta-rojo: #a4432b;
   --paleta-acento: var(--color-accent);
   --color-seccion-reading: var(--color-accent);
   --color-seccion-read: var(--color-read);
@@ -690,7 +770,7 @@
   --color-seccion-dropped: var(--color-danger);
 }
 :root[data-tema="oscuro"] {
-  --paleta-terracota: #d97a4f; --paleta-ocre: #d9a54f; --paleta-rosa: #e58a9b; --paleta-ciruela: #c98fb6; --paleta-azul: #86a8d4; --paleta-pino: #6fb3ae; --paleta-verde: #6fae88; --paleta-gris: #8d8375; --paleta-rojo: #e07a5f;
+  --paleta-terracota: #f0525f; --paleta-ocre: #d9a54f; --paleta-rosa: #e58a9b; --paleta-ciruela: #c98fb6; --paleta-azul: #86a8d4; --paleta-pino: #6fb3ae; --paleta-verde: #6fae88; --paleta-gris: #8d8375; --paleta-rojo: #e07a5f;
 }
 :root[data-color-reading="acento"] { --color-seccion-reading: var(--paleta-acento); }
 :root[data-color-reading="terracota"] { --color-seccion-reading: var(--paleta-terracota); }
@@ -732,3 +812,270 @@
 :root[data-color-dropped="verde"] { --color-seccion-dropped: var(--paleta-verde); }
 :root[data-color-dropped="gris"] { --color-seccion-dropped: var(--paleta-gris); }
 :root[data-color-dropped="rojo"] { --color-seccion-dropped: var(--paleta-rojo); }
+
+/* ── Una estantería (luniteca/estanteria.jsx) ────────────────────────────── */
+.cabecera-rebote { position: absolute; left: 0; right: 0; top: -100vh; height: calc(100vh + 1px); will-change: transform; }
+@media (width >= 900px) { .cabecera-rebote { display: none; } }
+.cabecera-leyendo { position: relative; z-index: 3; isolation: isolate; margin: 0 -20px; padding-bottom: 24px; overflow: hidden; color: #fff; background: #342c30; border-radius: 0 0 32px 32px; }
+/* Arriba del todo es de un solo color, el mismo que la barra de estado. */
+.cabecera-tono { position: absolute; inset: 0; background: linear-gradient(color-mix(in srgb, var(--c1) 70%, #000) 12px, transparent 100px), linear-gradient(#0000004d, #00000085), var(--tono); }
+.mesa { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; padding: 10px 20px 0; }
+.mesa button { display: flex; flex-direction: column; min-width: 0; text-align: left; }
+.mesa button:active .mesa-libro { transform: scale(.97); }
+.mesa-libro { display: block; width: 100%; transition: transform .35s var(--ease-out-soft); }
+.mesa-libro .rounded-tapa { box-shadow: 0 2px 4px rgb(0 0 0 / .33), 0 18px 26px -12px rgb(0 0 0 / .73); }
+.mesa-dice { display: block; width: 100%; margin-top: 13px; }
+.mesa-dice b { font-weight: 600; font-size: 15px; line-height: 1.2; min-height: 2.4em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.mesa-dice small { display: none; }
+.mesa-avance { display: block; height: 6px; margin: 9px 0 7px; border-radius: 3px; overflow: hidden; background: rgb(255 255 255 / .25); }
+.mesa-avance i { display: block; height: 100%; border-radius: 3px; background: #fff; transform-origin: 0 0; }
+.mesa-dice em { font-style: normal; font-weight: 700; font-size: 15px; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mesa-dice em span { font-weight: 500; }
+.mesa:is([data-n="3"], [data-n="4"]) em span { display: none; }
+.mesa[data-n="2"] { padding-inline: 44px; gap: 30px; }
+.mesa[data-n="4"] { grid-auto-columns: 29%; overflow: auto hidden; scrollbar-width: none; overscroll-behavior-x: contain; padding-bottom: 8px; }
+.mesa[data-n="4"]::-webkit-scrollbar { display: none; }
+.mesa[data-n="1"] button { flex-direction: row; align-items: center; gap: 22px; }
+.mesa[data-n="1"] .mesa-libro { flex: none; width: 34%; }
+.mesa[data-n="1"] .mesa-dice { flex: 1; min-width: 0; margin: 0; }
+.mesa[data-n="1"] b { font-family: var(--font-display); font-weight: 700; font-size: 28px; line-height: 1.05; letter-spacing: -.02em; min-height: 0; -webkit-line-clamp: 4; }
+.mesa[data-n="1"] small { display: block; margin-top: 6px; font-size: 16px; }
+.mesa[data-n="1"] .mesa-avance { margin-top: 18px; }
+
+.mandos { --mandos-arriba: calc(env(safe-area-inset-top, 0px) + var(--aire-techo, 0px) + 12px); position: sticky; z-index: 2; top: var(--mandos-arriba); display: flex; align-items: center; gap: 10px; margin-top: 20px; }
+.mandos::before { content: ''; position: absolute; z-index: -1; inset: calc(var(--mandos-arriba) * -1) -20px -10px; background: var(--color-bg); }
+.mandos.mandos-copia { position: fixed; margin: 0; }
+.mandos-copia::before { top: -140px; }
+.mandos-campo { display: flex; flex: 1; align-items: center; gap: 11px; min-width: 0; height: 54px; padding: 0 5px 0 17px; border-radius: var(--radius-xl2); background: var(--color-surface); color: var(--color-ink-dim); transition: box-shadow .2s; }
+.mandos-campo:focus-within, .mandos-copia .mandos-campo { box-shadow: inset 0 0 0 2px var(--color-accent); }
+.mandos-campo input::-webkit-search-cancel-button { display: none; }
+.mandos-boton { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 18px; color: var(--color-ink-dim); }
+.mandos-vistas { position: relative; flex: none; display: flex; padding: 5px; border-radius: var(--radius-xl2); background: var(--color-surface); }
+.mandos-vistas > i { position: absolute; left: 5px; top: 5px; width: 44px; height: 44px; border-radius: 18px; background: var(--color-bg); box-shadow: 0 1px 4px rgb(0 0 0 / .2); transform: translateX(calc(var(--i) * 100%)); transition: transform .42s var(--ease-out-soft); }
+.mandos-vistas button { position: relative; display: grid; place-items: center; width: 44px; height: 44px; color: var(--color-ink-dim); transition: color .2s; }
+.mandos-vistas [aria-pressed="true"] { color: var(--color-accent); }
+@media (width <= 374px) { .mandos-vistas button, .mandos-vistas > i { width: 38px; } }
+.buscando .listados { min-height: 100vh; }
+
+.listados { position: relative; display: flow-root; }
+/* Una sección es una hoja un poco levantada. Las de detrás pasan por encima al
+   plegar y desplegar: cada una lleva a la espalda un trozo de página (::before)
+   que tapa el hueco entre las dos, con la sombra de la de arriba pintada. */
+.seccion { --hoja-seccion: color-mix(in srgb, var(--color-surface) 60%, var(--color-bg)); --hoja: var(--hoja-seccion); --sombra-hoja: radial-gradient(50% 100% at 50% 0, rgb(var(--color-sombra) / .08), transparent); position: relative; isolation: isolate; margin: 16px -10px 0; padding-inline: 14px; }
+:root[data-tema="oscuro"] .seccion { --sombra-hoja: radial-gradient(50% 100% at 50% 0, rgb(0 0 0 / .34), transparent); }
+.seccion::before { content: ''; position: absolute; z-index: -2; inset: -16px -10px auto; height: 44px; background: var(--sombra-hoja) 50% 0 / calc(100% - 60px) 14px no-repeat, var(--color-bg); }
+.seccion:first-child::before { display: none; }
+/* Y detrás de sus esquinas de abajo, para lo que pase por debajo de ella. */
+.seccion::after, .seccion-ano::after { content: ''; position: absolute; z-index: -2; inset: auto 0 -2px; height: 30px; background: var(--color-bg); }
+.fondo-seccion { --r: 28px; position: absolute; z-index: -1; inset: 0; pointer-events: none; }
+.fondo-seccion > i { position: absolute; left: 0; right: 0; background: var(--hoja); }
+.fondo-seccion > :nth-child(1) { top: 0; height: 28px; border-radius: var(--r) var(--r) 0 0; }
+.fondo-seccion > :nth-child(2) { top: 27px; bottom: 27px; transform-origin: 0 0; }
+.fondo-seccion > :nth-child(3) { bottom: 0; height: 28px; border-radius: 0 0 var(--r) var(--r); }
+.fondo-seccion > :nth-child(3)::after { content: ''; position: absolute; top: 100%; left: 20px; right: 20px; height: 14px; background: var(--sombra-hoja); }
+/* Cada año es otra hoja, más clara, apoyada en la de «Leídos». Mismo mecanismo:
+   el ::before tapa el hueco con la de arriba y el ::after del último, el de abajo. */
+.seccion-ano { --hoja: var(--color-bg); position: relative; isolation: isolate; margin: 0 -8px; padding-inline: 8px; }
+:root[data-tema="oscuro"] .seccion-ano { --hoja: color-mix(in srgb, var(--color-surface-2) 55%, var(--color-surface)); }
+.seccion-ano + .seccion-ano { margin-top: 9px; }
+.seccion-ano > .fondo-seccion { --r: 22px; }
+.seccion-ano + .seccion-ano::before { content: ''; position: absolute; z-index: -2; inset: -9px 0 auto; height: 37px; background: var(--sombra-hoja) 50% 0 / calc(100% - 40px) 9px no-repeat, var(--hoja-seccion); }
+.seccion-ano::after { background: var(--hoja-seccion); }
+/* Con las esquinas de «Leídos», y fuera de ellas el color de la página. */
+.seccion-ano:last-child::after {
+  inset: auto -6px -8px; height: 38px;
+  background:
+    linear-gradient(var(--hoja-seccion) 0 0) 0 0 / 100% 9px no-repeat,
+    linear-gradient(var(--hoja-seccion) 0 0) 50% 0 / calc(100% - 54px) 36px no-repeat,
+    radial-gradient(circle at 100% 0, var(--hoja-seccion) 27.5px, transparent 28px) 0 8px / 28px 28px no-repeat,
+    radial-gradient(circle at 0 0, var(--hoja-seccion) 27.5px, transparent 28px) 100% 8px / 28px 28px no-repeat,
+    var(--color-bg);
+}
+.seccion-ano > .fondo-seccion > :nth-child(3)::after { height: 9px; }
+.seccion-ano:last-child > .fondo-seccion > :nth-child(3)::after { height: 6px; }
+.seccion-lote { padding-bottom: 18px; }
+.seccion-lote:has(> .seccion-ano) { padding-bottom: 6px; }
+/* Al plegarse, lo de dentro se queda donde estaba mientras lo de debajo sube. */
+.seccion-lote[data-saliendo] { position: absolute; top: 100%; left: 14px; right: 14px; pointer-events: none; z-index: -1; }
+.seccion-ano > .seccion-lote[data-saliendo] { left: 8px; right: 8px; }
+.seccion-cola { position: absolute; top: 100%; left: -20px; right: -20px; height: 100vh; background: var(--color-bg); pointer-events: none; }
+
+/* ── Ajustes ──────────────────────────────────────────────────────────────── */
+.ajustes-hoja { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 20px 18px; border-radius: 28px; background: var(--hoja-suelta); }
+
+/* ── Las hojas y el teclado ──────────────────────────────────────────────────
+   La hoja sube entera lo que ocupa el teclado, y su fondo sigue por debajo
+   para que no asome nada entre los dos. Si no cabe, se acorta a la vez. */
+.hoja { --sobre-teclado: max(0px, var(--kb, 0px) - env(safe-area-inset-bottom, 0px)); }
+.hoja-panel { position: relative; max-height: min(85dvh, 100dvh - var(--sobre-teclado) - env(safe-area-inset-top, 0px) - 12px); transition: max-height .3s cubic-bezier(.32, .72, 0, 1); }
+.hoja-panel::after { content: ''; position: absolute; inset: calc(100% - 1px) 0 auto; height: 60vh; background: var(--color-bg); pointer-events: none; }
+
+/* ── En el ordenador ─────────────────────────────────────────────────────────
+   Una fila de lado a lado no se lee: las listas van en columnas. */
+.lista-tarjetas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+@media (min-width: 900px) {
+  .lista-libros { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); column-gap: 44px; }
+  .lista-tarjetas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ajustes > section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+  .ajustes > section > :last-child { order: -1; }
+  .ajustes > section .titulo-inicio:first-child { margin-top: 14px; }
+  .ajustes-general { width: calc(50% - 20px); }
+  .vistazo { margin: 0; padding: 14px 0 0; }
+  .vistazo > div { height: min(560px, calc(100dvh - 120px)); }
+}
+
+/* ── Comunidad ───────────────────────────────────────────────────────────── */
+.gente { display: grid; gap: 8px; }
+.gente > a { --hoja: var(--hoja-suelta); display: flex; align-items: center; gap: 14px; min-height: 84px; padding: 12px 14px; border-radius: 24px; background: var(--hoja); }
+
+/* ── La lectura del club ─────────────────────────────────────────────────── */
+.carrera { position: relative; display: block; width: calc(100% - 36px); height: calc(46px + var(--filas) * 38px); margin: 14px 18px 0; }
+.carrera > i { position: absolute; left: -18px; right: -18px; bottom: 26px; height: 8px; border-radius: 4px; background: rgb(255 255 255 / .22); }
+.carrera > i + i { right: auto; left: 0; width: 100%; border-radius: 0; background: rgb(255 255 255 / .5); transform-origin: 0 50%; }
+.carrera:has(> i + i) > i:first-child::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 18px; border-radius: 4px 0 0 4px; background: rgb(255 255 255 / .5); }
+.carrera > b { position: absolute; bottom: 0; width: 0; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.carrera > b::before { content: ''; position: absolute; left: -1.5px; bottom: 21px; width: 3px; height: 18px; border-radius: 2px; background: #fff; }
+.carrera > b > span { position: absolute; left: 0; bottom: 0; transform: translateX(-50%); }
+.carrera > span { position: absolute; bottom: calc(42px + var(--y) * 38px); width: 34px; height: 34px; margin-left: -17px; border-radius: 50%; box-shadow: 0 2px 6px rgb(0 0 0 / .4); }
+.carrera > span[data-yo] { z-index: 1; box-shadow: 0 0 0 3px #fff, 0 2px 8px rgb(0 0 0 / .5); }
+@media (width >= 900px) {
+  .lectura-club { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 20px; }
+  .lectura-club > .mesa[data-n="1"] { grid-auto-columns: minmax(0, 1fr); }
+}
+
+/* ── Inicio ─────────────────────────────────────────────────────────────── */
+.titulo-inicio { margin: 32px 0 14px; font-family: var(--font-display); font-size: 24px; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+.seguir { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: 34% minmax(0, 1fr); gap: 20px; align-items: center; width: 100%; padding: 20px; border-radius: 28px; text-align: left; color: #fff; background: linear-gradient(rgb(0 0 0 / .2), rgb(0 0 0 / .5)), var(--c); }
+.seguir-dice { min-width: 0; }
+.seguir-dice > b { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-family: var(--font-display); font-size: 25px; font-weight: 700; line-height: 1.05; letter-spacing: -.02em; }
+.seguir-dice > small { display: block; margin-top: 6px; font-size: 15px; }
+.seguir-dice > em { display: block; margin-top: 9px; font-style: normal; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.seguir-avance { display: block; height: 6px; margin-top: 18px; border-radius: 3px; overflow: hidden; background: rgb(255 255 255 / .28); }
+.seguir-avance > i { display: block; height: 100%; border-radius: 3px; background: #fff; transform-origin: 0 50%; }
+.otros-leyendo { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-top: 10px; }
+.otros-leyendo > button { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px; border-radius: 22px; text-align: left; background: var(--hoja-suelta); }
+:root { --hoja-suelta: color-mix(in srgb, var(--color-surface) 62%, var(--color-bg)); }
+.otros-leyendo b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 15px; font-weight: 600; line-height: 1.2; }
+.otros-leyendo small { display: block; margin-top: 3px; font-size: 13px; color: var(--color-ink-dim); }
+.quedada { display: flex; align-items: center; gap: 16px; width: 100%; padding: 16px; border-radius: 28px; text-align: left; background: var(--hoja-suelta); }
+.quedada-dia { flex: none; width: 58px; padding: 9px 0 8px; border-radius: 16px; background: var(--color-bg); text-align: center; font-size: 14px; line-height: 1.1; color: var(--color-ink-dim); }
+.quedada-dia > b { display: block; font-family: var(--font-display); font-size: 27px; font-weight: 700; line-height: 1; color: var(--color-accent); }
+.ano-tuyo { padding: 22px 20px 16px; border-radius: 28px; background: var(--hoja-suelta); }
+.ano-cifras { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--color-ink-dim); }
+.ano-cifras b { display: block; font-family: var(--font-display); font-size: 38px; font-weight: 700; line-height: 1; letter-spacing: -.03em; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+/* Un montón de libros por mes. Si son muchos, se pisan y asoma solo el borde. */
+.ano-meses { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; align-items: end; margin-top: 24px; }
+.ano-meses > span { display: flex; flex-direction: column; align-items: stretch; min-width: 0; }
+.ano-meses button { display: block; width: 100%; border-radius: 3px; }
+.ano-meses button + button { margin-top: var(--pisa); }
+.ano-meses small { margin-top: 7px; padding-top: 5px; border-top: 1px solid var(--color-line); text-align: center; font-size: 12px; color: var(--color-ink-dim); }
+.suceso { display: flex; width: 100%; transition: opacity .2s; }
+.suceso-quien, .suceso-que { display: flex; align-items: center; transition: transform .35s var(--ease-out-soft); }
+.suceso-quien { flex: none; padding: 10px 14px 10px 0; }
+.suceso-que { flex: 1; min-width: 0; gap: 14px; padding: 10px 0; text-align: left; }
+.suceso b { font-weight: 650; }
+.suceso small { display: block; margin-top: 3px; font-size: 14px; color: var(--color-ink-dim); }
+.suceso-quien:active { transform: scale(.92); }
+.suceso-que:active { transform: scale(.98); }
+.ano-tuyo { position: relative; }
+.ano-enlace { position: absolute; inset: 0; border-radius: inherit; }
+.ano-tuyo > :not(.ano-enlace) { position: relative; pointer-events: none; }
+.ano-tuyo button { pointer-events: auto; }
+.ano-datos { margin-top: 14px; font-size: 15px; line-height: 1.35; color: var(--color-ink-dim); }
+.ano-datos > li { padding: 11px 0; }
+.ano-datos > li + li { border-top: 1px solid var(--color-line); }
+.ano-datos b { display: block; font-weight: 600; color: var(--color-ink); }
+.ano-mas { display: flex; align-items: center; justify-content: space-between; margin-top: 2px; padding: 12px 0 4px; border-top: 1px solid var(--color-line); font-size: 15px; font-weight: 600; color: var(--color-accent); }
+
+/* Tus números (numeros/Numeros.jsx) */
+.num-caja { padding: 22px 20px 18px; border-radius: 28px; background: var(--hoja-suelta); }
+.num-nota { margin-top: 14px; font-size: 14px; line-height: 1.35; color: var(--color-ink-dim); }
+.num-anos { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin-top: 22px; }
+.num-anos > * { display: block; min-width: 0; text-align: center; }
+.num-anos > * > span { position: relative; display: flex; align-items: flex-end; justify-content: center; height: 150px; padding-top: 24px; border-bottom: 1px solid var(--color-line); }
+.num-anos i { width: 100%; max-width: 44px; height: 100%; border-radius: 4px 4px 0 0; background: var(--color-accent); transform-origin: 50% 100%; transition: transform .5s var(--ease-out-soft), opacity .3s; }
+.num-anos b { position: absolute; inset: 24px 0 auto; height: 126px; margin-top: -22px; font-size: 15px; font-weight: 600; line-height: 20px; font-variant-numeric: tabular-nums; transform: translateY(calc((1 - var(--n)) * 125px)); transition: transform .5s var(--ease-out-soft); }
+.num-anos small { display: block; height: 28px; padding-top: 7px; font-size: 13px; line-height: 20px; white-space: nowrap; color: var(--color-ink-dim); }
+.num-anos[data-elegido] > :not([aria-pressed="true"]) i { opacity: .3; }
+.num-anos > [aria-pressed="true"] small { font-weight: 700; color: var(--color-ink); }
+.num-notas { margin-top: 0; gap: 3px; }
+.num-barras { margin-block: -7px; }
+.num-barras > li { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .5s var(--ease-out-soft), opacity .3s; }
+.num-barras > li[aria-hidden] { grid-template-rows: 0fr; opacity: 0; }
+.num-barras > li > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; min-height: 0; overflow: hidden; font-size: 16px; line-height: 1.3; }
+.num-barras span { padding-top: 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.num-barras b { padding-top: 7px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.num-barras > li > div > i { grid-column: 1 / -1; height: 8px; margin: 5px 0 7px; border-radius: 4px; overflow: hidden; background: color-mix(in oklab, var(--color-accent) 13%, transparent); }
+.num-barras > li > div > i > i { display: block; height: 100%; border-radius: 4px; background: var(--color-accent); transition: transform .5s var(--ease-out-soft); }
+.ano-cifras + .num-barras { margin-top: 13px; }
+.sus-numeros { display: flex; align-items: center; gap: 12px; margin: 14px 0 4px; padding: 14px 18px; border-radius: 22px; background: var(--hoja-suelta); }
+.sus-numeros > span { flex: 1; min-width: 0; font-size: 15px; line-height: 1.35; color: var(--color-ink-dim); }
+.sus-numeros b { display: block; font-size: 16px; font-weight: 600; color: var(--color-ink); }
+.num-curiosas { font-size: 16px; line-height: 1.4; padding-block: 8px; }
+.num-curiosas > li { padding: 13px 0; }
+.num-curiosas > li + li { border-top: 1px solid var(--color-line); }
+@media (width >= 900px) {
+  .numeros-columnas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 36px; }
+  .num-ancha { grid-column: 1 / -1; }
+}
+.fila-suelta { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 50px; margin-top: 8px; border-radius: 20px; background: var(--hoja-suelta); font-weight: 600; }
+@media (width >= 900px) {
+  .inicio-columnas { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 36px; align-items: start; }
+  .inicio-columnas > :nth-child(3) { grid-area: 1 / 2 / 3 / 3; }
+  .inicio-columnas > :nth-child(3) .titulo-inicio { margin-top: 8px; }
+  .comunidad > section > div > .titulo-inicio { margin-top: 26px; }
+  .gente { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
+  .sucesos { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 4px 44px; }
+}
+@media (width >= 1400px) {
+  .inicio-columnas { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto; }
+  .inicio-columnas > :nth-child(3) { grid-area: 1 / 3; }
+  .inicio-columnas > :nth-child(2) .titulo-inicio { margin-top: 8px; }
+}
+.hueco-tapa { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: .65; }
+.hueco-tapa > div { flex: none; width: 100%; }
+.hueco-tapa:has(> .hueco-fondo) { overflow: hidden; border-radius: var(--radius-tapa); }
+.nota-tapa { position: absolute; top: 6px; right: 6px; min-width: 24px; padding: 4px 7px; border-radius: 99px; background: var(--color-accent); color: var(--color-on-accent); font-size: 12px; font-weight: 700; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; box-shadow: 0 1px 4px rgb(0 0 0 / .35); transition: opacity .2s; }
+:root[data-portadas="pequenas"] .nota-tapa { top: 4px; right: 4px; padding: 3px 6px; font-size: 11px; }
+.hueco-fondo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(9px) brightness(.8); transform: scale(1.25); }
+.rejilla-libros { display: grid; grid-template-columns: repeat(var(--portadas-por-fila, 3), minmax(0, 1fr)); gap: 18px 14px; }
+:root[data-portadas="pequenas"] { --portadas-por-fila: 4; }
+:root[data-portadas="grandes"] { --portadas-por-fila: 2; }
+.libro-pulsa { transition: transform .35s var(--ease-out-soft); }
+.libro-pulsa:active { transform: scale(.97); }
+.plegado-cabeza { display: flex; align-items: center; gap: 10px; width: 100%; height: 66px; text-align: left; }
+.seccion-ano > .plegado-cabeza { height: 60px; }
+/* Al plegar aparece cuando los libros ya están encima de él (moverLibros). */
+.monton { display: flex; margin-left: auto; transition: opacity .12s .45s; }
+.monton > * { width: 34px; box-shadow: 0 0 0 2px var(--hoja); }
+.monton > * + * { margin-left: -12px; }
+[aria-expanded="true"] > .monton { opacity: 0; transition: none; }
+/* Con la pantalla ancha y uno o dos libros sobra sitio: la portada difuminada de
+   fondo, de qué va y cómo se lleva. */
+.cabecera-foto, .mesa-sinopsis, .mesa-ritmo { display: none; }
+@media (width >= 900px) {
+  .cabecera-foto { display: block; position: absolute; inset: 0; overflow: hidden; }
+  .cabecera-foto > canvas { position: absolute; inset: -12%; width: 124%; height: 124%; object-fit: cover; }
+  .cabecera-foto > canvas:not([data-lista]) { display: none; }
+  .cabecera-foto::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--c1, #000) 50%, #000); opacity: .73; }
+  .mesa-sinopsis { margin-top: 14px; font-size: 16px; line-height: 1.5; max-width: 90ch; color: rgb(255 255 255 / .86); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .mesa-ritmo { display: flex; flex-wrap: wrap; gap: 12px 40px; margin-top: 18px; }
+  .mesa-ritmo > span { font-size: 14px; line-height: 1.2; color: rgb(255 255 255 / .82); }
+  .mesa-ritmo strong { display: block; margin-bottom: 4px; font-family: var(--font-display); font-size: 30px; font-weight: 700; line-height: 1; letter-spacing: -.02em; color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .mesa[data-n="2"] .mesa-ritmo { display: grid; grid-template-columns: repeat(2, max-content); gap: 10px 32px; }
+  .mesa[data-n="2"] .mesa-ritmo strong { font-size: 24px; }
+  .cabecera-leyendo { margin: 18px 0 0; border-radius: 34px; }
+  /* Se reparten todo el ancho, cada uno con lo suyo al lado. */
+  .mesa, .mesa[data-n] { grid-auto-columns: minmax(270px, 1fr); padding-inline: 28px; gap: 32px; overflow: auto hidden; scrollbar-width: none; padding-bottom: 14px; }
+  .mesa[data-n] button { flex-direction: row; align-items: center; gap: 22px; }
+  .mesa[data-n] .mesa-libro { flex: none; width: 130px; }
+  .mesa[data-n="1"] .mesa-libro { width: 185px; }
+  .mesa[data-n] .mesa-dice { flex: 1; min-width: 0; margin: 0; }
+  .mesa[data-n] b { font-family: var(--font-display); font-size: 23px; font-weight: 700; line-height: 1.08; letter-spacing: -.02em; min-height: 0; -webkit-line-clamp: 3; }
+  .mesa[data-n="1"] b { font-size: 34px; }
+  .mesa[data-n] small { display: block; margin-top: 6px; font-size: 15px; }
+  .mesa[data-n] em span { display: inline; }
+  .rejilla-libros { grid-template-columns: repeat(auto-fill, minmax(var(--portada-ancha, 140px), 1fr)); }
+  :root[data-portadas="pequenas"] { --portada-ancha: 105px; }
+  :root[data-portadas="grandes"] { --portada-ancha: 185px; }
+}

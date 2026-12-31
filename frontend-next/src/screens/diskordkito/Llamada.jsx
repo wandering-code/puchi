@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { useLlamadas } from '../../platform/llamadas'
+import { ponerBarraDeFicha } from '../../platform/tema'
 import Avatar from '../../ui/Avatar'
 import { LLEGADA, SALIDA } from '../../ui/curvas'
 import { IconColgar, IconEncoger, IconMicro, IconMicroOff, IconVideoCamara, IconVideoCamaraOff } from '../../ui/icons'
@@ -39,16 +40,22 @@ export default function Llamada() {
   // estás en la llamada o la estás haciendo tú.
   const aLaVista = (estado === 'llamando' || estado === 'activa') && !encogida
   const conVideo = tipo === 'video'
+  // La franja de arriba del iPhone, negra como esto.
+  useEffect(() => {
+    if (!aLaVista) return
+    ponerBarraDeFicha('#0d0b09')
+    return () => ponerBarraDeFicha(null)
+  }, [aLaVista])
 
   return createPortal(
     <AnimatePresence>
       {aLaVista && (
         <motion.div
           className="fixed inset-0 z-[65] flex flex-col bg-[#0d0b09] text-white"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0, transition: SALIDA }}
-          transition={LLEGADA}
+          initial={{ transform: 'translateY(100%)' }}
+          animate={{ transform: 'translateY(0%)' }}
+          exit={{ transform: 'translateY(100%)', transition: SALIDA }}
+          transition={{ ...LLEGADA, duration: 0.42 }}
         >
           <Escena
             estado={estado}

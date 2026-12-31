@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { CON_AUDIOLIBROS } from '../../platform/variante'
 import Interruptor from '../../ui/Interruptor'
-import { FORMATO_LABEL, etiquetaFormato, STATUS_COLOR, STATUS_LABEL, STATUS_ORDER, formatoPrecio, readingDatesLabel, statusPatch } from './shelf'
+import { etiquetaFormato, STATUS_LABEL, formatoPrecio, readingDatesLabel, statusPatch } from './shelf'
 import { IconChevron } from '../../ui/icons'
 import HojaInferior, { useHoja } from './HojaInferior'
 import { LLEGADA, SALIDA } from '../../ui/curvas'
@@ -13,61 +13,73 @@ import { deslizar, fotografiar, movimientoReducido } from '../../ui/telon'
 // modal pequeño con lo justo para cambiarlo. Es la idea de la Luniteca nueva
 // de la Puchi actual, hecha aquí con las herramientas de esta app.
 
-// Mismo fondo para las seis, tengan valor puesto o no: antes solo lo
-// llevaban Carpeta, Formato y Precio cuando ya tenían algo elegido (para
-// distinguirse de "sin carpeta"/"sin formato"), y Estado, Fechas y Lecturas
-// ninguna vez — así que la mitad de la fila parecía tocable y la otra mitad
-// no, sin que esa diferencia dijera nada de verdad. Todas son el mismo tipo
-// de botón (abren su hoja para cambiar el dato), así que llevan el mismo
-// fondo siempre.
 export function Pastilla({ children, onClick, color }) {
   return (
-    <motion.button
+    <button
       onClick={onClick}
-      data-pulsa="0.96"
-      transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-      className="inline-flex items-center gap-1.5 rounded-full border bg-accent-soft px-3 py-1.5 text-xs transition-colors"
-      style={{
-        borderColor: color || 'var(--color-line)',
-        color: color || 'var(--color-ink-dim)',
-      }}
+      data-pulsa="0.95"
+      className="inline-flex h-10 items-center gap-1.5 rounded-full bg-surface px-4 text-[15px] font-semibold text-ink"
+      style={color ? { color } : undefined}
     >
       {children}
-    </motion.button>
+    </button>
   )
 }
 
 // ─── Estado ────────────────────────────────────────────────────────────────
+// Los cuatro de siempre, a la vista, y la marca que se desliza al elegido.
+// «Releyendo» comparte sitio con «Leyendo»: al tocarlo desde un libro ya leído
+// se pregunta, porque puede ser una relectura o que aún no estuviera acabado.
+const ESTADOS = ['want_to_read', 'reading', 'read', 'dropped']
 export function EditorEstado({ entry, onActualizar }) {
   const hoja = useHoja()
+  const cual = entry.status === 'rereading' ? 'reading' : entry.status
+  const poner = id => { if (id !== entry.status) onActualizar(statusPatch(id, entry)) }
+  const tocar = id => {
+    if (id === 'reading' && (cual === 'reading' || entry.status === 'read')) hoja.abrir()
+    else poner(id)
+  }
   return (
     <>
-      <Pastilla onClick={hoja.abrir} color={STATUS_COLOR[entry.status]}>
-        <span className="font-semibold uppercase tracking-[0.06em]">{STATUS_LABEL[entry.status]}</span>
-      </Pastilla>
-      <HojaInferior abierta={hoja.abierta} titulo="Estado" onCerrar={hoja.cerrar}>
-            <div className="flex flex-col gap-2 pb-2">
-              {STATUS_ORDER.map(id => {
-                const activo = id === entry.status
-                const color = STATUS_COLOR[id]
-                return (
-                  <button
-                    key={id}
-                    onClick={() => { hoja.cerrar(); if (id !== entry.status) onActualizar(statusPatch(id, entry)) }}
-                    className="rounded-xl2 border px-4 py-3 text-left text-sm font-semibold transition-colors"
-                    style={{
-                      borderColor: color,
-                      background: activo ? color : 'transparent',
-                      color: activo ? 'var(--color-on-accent)' : 'var(--color-ink)',
-                    }}
-                  >
-                    {STATUS_LABEL[id]}
-                  </button>
-                )
-              })}
-            </div>
+      <Segmentos
+        etiqueta="Estado"
+        opciones={ESTADOS.map(id => [id, id === 'reading' && entry.status === 'rereading' ? 'Releyendo' : STATUS_LABEL[id]])}
+        elegida={cual}
+        onElegir={tocar}
+      />
+      <HojaInferior abierta={hoja.abierta} titulo="¿Lo lees por primera vez?" onCerrar={hoja.cerrar}>
+        <div className="flex flex-col gap-2 pb-2">
+          {[['reading', 'Sí, lo estoy leyendo'], ['rereading', 'No, lo estoy releyendo']].map(([id, texto]) => (
+            <button
+              key={id}
+              data-pulsa="0.98"
+              onClick={() => { hoja.cerrar(); poner(id) }}
+              className={`h-14 rounded-xl2 px-5 text-left text-base font-semibold ${id === entry.status ? 'bg-accent text-on-accent' : 'bg-surface text-ink'}`}
+            >
+              {texto}
+            </button>
+          ))}
+        </div>
       </HojaInferior>
     </>
+  )
+}
+
+export function Segmentos({ etiqueta, opciones, elegida, onElegir, className = '' }) {
+  const i = opciones.findIndex(([id]) => id === elegida)
+  return (
+    <div role="group" aria-label={etiqueta} className={`relative grid rounded-xl2 bg-surface p-1 ${className}`} style={{ gridTemplateColumns: `repeat(${opciones.length}, minmax(0, 1fr))` }}>
+      <span
+        aria-hidden
+        className="absolute inset-y-1 left-1 rounded-[18px] bg-accent transition-[transform,opacity] duration-[420ms] ease-out-soft"
+        style={{ width: `calc((100% - 8px) / ${opciones.length})`, transform: `translateX(${Math.max(0, i) * 100}%)`, opacity: i < 0 ? 0 : 1 }}
+      />
+      {opciones.map(([id, texto]) => (
+        <button key={id} onClick={() => onElegir(id)} aria-pressed={id === elegida} className={`relative h-[42px] truncate text-[14px] font-semibold transition-colors min-[380px]:text-[15px] ${id === elegida ? 'text-on-accent' : 'text-ink'}`}>
+          {texto}
+        </button>
+      ))}
+    </div>
   )
 }
 
@@ -124,7 +136,7 @@ export function CamposFecha({ value, onChange }) {
   // larga ("septiembre") salvo que se le diga, y como hijo de una rejilla eso
   // ensancha la columna y saca la fila entera de la pantalla en un móvil
   // estrecho. La rejilla reparte porcentajes; los selects tienen que dejarse.
-  const estilo = 'h-11 w-full min-w-0 appearance-none rounded-xl2 border border-line bg-bg px-2.5 text-sm text-ink outline-none'
+  const estilo = 'h-11 w-full min-w-0 appearance-none rounded-xl2 bg-surface px-3 text-base text-ink outline-none'
   // Las opciones, un frame después de que aparezca la hoja: entre los tres
   // desplegables y las dos fechas son más de doscientas, y crearlas a la vez
   // que la hoja le come los primeros fotogramas a la animación.
@@ -228,7 +240,7 @@ export function EditorCarpeta({ entry, carpetas, onActualizar }) {
                 value={nueva}
                 onChange={ev => setNueva(ev.target.value)}
                 placeholder="Carpeta nueva"
-                className="h-11 min-w-0 flex-1 rounded-xl2 border border-line bg-bg px-3 text-[15px] outline-none placeholder:text-ink-mute focus:border-accent-line"
+                className="h-11 min-w-0 flex-1 rounded-xl2 bg-surface px-4 text-[15px] outline-none placeholder:text-ink-mute focus:border-accent-line"
               />
               <button
                 type="submit"
@@ -327,7 +339,7 @@ export function EditorFormato({ entry, onActualizar }) {
             y escuchar a la vez. Solo en /kokito mientras los audiolibros
             sean de prueba. */}
         {CON_AUDIOLIBROS && (
-          <div className="mt-3 rounded-xl2 border border-line px-4 py-3">
+          <div className="mt-3 rounded-xl2 bg-surface-2 px-4 py-3">
             <Interruptor
               puesto={!!entry.listening}
               onCambiar={v => onActualizar({ listening: v })}
@@ -374,7 +386,7 @@ function CampoPaginas({ etiqueta, value, onChange, onBlur, placeholder }) {
         onBlur={onBlur}
         inputMode="numeric"
         placeholder={placeholder}
-        className="h-11 w-full rounded-xl2 border border-line bg-bg px-3 text-[15px] outline-none transition-colors focus:border-accent-line"
+        className="h-11 w-full rounded-xl2 bg-surface px-4 text-[15px] outline-none transition-colors focus:border-accent-line"
       />
     </label>
   )
@@ -422,8 +434,8 @@ export function EditorPrecio({ entry, onActualizar }) {
               onKeyDown={ev => { if (ev.key === 'Enter') guardar() }}
               inputMode="decimal"
               placeholder="0,00"
-              autoFocus
-              className="h-12 w-full rounded-xl2 border border-line bg-bg pl-3.5 pr-9 text-[15px] outline-none transition-colors focus:border-accent-line"
+              data-foco
+              className="h-12 w-full rounded-xl2 bg-surface pl-4 pr-9 text-base outline-none transition-colors focus:border-accent-line"
             />
             <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-mute">€</span>
           </div>
@@ -477,7 +489,7 @@ function BotonPaso({ onClick, deshabilitado, etiqueta, children }) {
       onClick={onClick}
       disabled={deshabilitado}
       aria-label={etiqueta}
-      className="flex h-12 w-12 items-center justify-center rounded-full border border-line text-xl text-ink transition-colors active:bg-surface-2 disabled:opacity-40"
+      className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-2 text-xl text-ink transition-colors active:bg-surface-2 disabled:opacity-40"
     >
       {children}
     </button>
@@ -493,6 +505,10 @@ const LINEAS_PLEGADA = 6
 // fondo que tapa el texto nuevo se desliza hacia abajo, destapándolo, junto
 // con lo que hay debajo (ver ui/telon.js). Se ve igual que si creciera, pero
 // es todo `transform`, a la frecuencia de la pantalla. Al plegar, al revés.
+// Justificada, las palabras largas se parten para no dejar huecos, y para
+// partirlas bien hay que decir en qué idioma está. Aquí las hay en dos.
+export const idiomaDe = texto => (/\b(the|and|with|his|her)\b/i.test(texto || '') ? 'en' : 'es')
+
 export function Sinopsis({ texto }) {
   const [abierta, setAbierta] = useState(false)
   const [altura, setAltura] = useState(null)
@@ -562,7 +578,7 @@ export function Sinopsis({ texto }) {
         className="relative overflow-hidden"
         style={{ height: entera || !desborda ? undefined : alturaPlegada }}
       >
-        <p ref={setNodo} className="whitespace-pre-line text-[15px] leading-[1.7] text-ink-dim">
+        <p ref={setNodo} lang={idiomaDe(texto)} className="whitespace-pre-line hyphens-auto text-justify text-[15px] leading-[1.7] text-ink-dim">
           {texto}
         </p>
         {desborda && (

@@ -1,18 +1,13 @@
-import { motion } from 'motion/react'
 import Avatar from '../../ui/Avatar'
+import { IconClub } from '../../ui/icons'
 
-// Las piezas del chat. Lo que las hace no parecerse a Discord:
-//
-// Discord pinta cada mensaje como una FILA de un registro —avatar, nombre,
-// hora, texto, todo alineado a la izquierda— porque está pensado para leer
-// cientos de mensajes de gente que no conoces. Aquí sois cinco. Lo que se
-// necesita no es un registro, es una conversación: burbujas, lo tuyo a un lado
-// y lo de los demás al otro, agrupadas por persona y por rato. Se lee de un
-// vistazo quién dice qué sin repetir el nombre catorce veces.
+// Las piezas del chat: burbujas, lo tuyo a un lado y lo de los demás al otro,
+// agrupadas por persona y por rato. No es un registro como el de Discord: aquí
+// sois pocos, y se lee de un vistazo quién dice qué sin repetir el nombre.
 
 // Dos mensajes seguidos de la misma persona y en el mismo rato son un bloque:
-// el nombre y la cara salen una vez, arriba del todo, y el resto son burbujas
-// a secas. Cinco minutos es lo que separa "sigue hablando" de "ha vuelto".
+// el nombre, la cara y la hora salen una vez. Cinco minutos es lo que separa
+// "sigue hablando" de "ha vuelto".
 const MISMO_RATO_MS = 5 * 60 * 1000
 
 export function agruparMensajes(mensajes) {
@@ -22,8 +17,6 @@ export function agruparMensajes(mensajes) {
   for (const m of mensajes) {
     const fecha = new Date(m.created_at)
     const diaDeEste = fecha.toDateString()
-    // Cambio de día: su propia marca, que si no una conversación de meses se
-    // lee como si todo hubiera pasado esta tarde.
     if (diaDeEste !== dia) {
       dia = diaDeEste
       bloques.push({ tipo: 'dia', id: `dia-${diaDeEste}`, fecha })
@@ -40,7 +33,7 @@ export function agruparMensajes(mensajes) {
     } else {
       bloques.push({
         tipo: 'bloque',
-        id: `b-${m.id}`,
+        id: `b-${m.clave || m.id}`,
         autorId: m.player_id,
         autor: {
           id: m.player_id, name: m.player_name, color: m.player_color,
@@ -55,15 +48,7 @@ export function agruparMensajes(mensajes) {
 }
 
 export function SeparadorDeDia({ fecha }) {
-  return (
-    <div className="my-4 flex items-center gap-3">
-      <span className="h-px flex-1 bg-line" />
-      <span className="shrink-0 text-[11px] uppercase tracking-[0.14em] text-ink-mute">
-        {etiquetaDeDia(fecha)}
-      </span>
-      <span className="h-px flex-1 bg-line" />
-    </div>
-  )
+  return <p className="pb-1 pt-7 text-center text-[13px] font-semibold text-ink-dim first:pt-3">{etiquetaDeDia(fecha)}</p>
 }
 
 function etiquetaDeDia(fecha) {
@@ -72,97 +57,86 @@ function etiquetaDeDia(fecha) {
   if (fecha.toDateString() === hoy.toDateString()) return 'Hoy'
   if (fecha.toDateString() === ayer.toDateString()) return 'Ayer'
   const esteAno = fecha.getFullYear() === hoy.getFullYear()
-  return fecha.toLocaleDateString('es', {
+  const texto = fecha.toLocaleDateString('es', {
     weekday: 'long', day: 'numeric', month: 'long',
     ...(esteAno ? {} : { year: 'numeric' }),
   })
+  return texto[0].toUpperCase() + texto.slice(1)
 }
 
 export function hora(iso) {
   return new Date(iso).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })
 }
 
-// Un bloque de mensajes de la misma persona.
-//
-// `conNombre` distingue las conversaciones de varios de un uno a uno, y decide
-// las dos cosas que ahí sobran: el nombre y la cara. En un uno a uno solo
-// podéis ser dos — repetir quién habla en cada bloque, y su foto al lado de
-// cada tanda, es ruido puro y encima descuadra el hilo, porque deja una
-// columna vacía a la izquierda de todo lo tuyo.
-export function BloqueDeMensajes({ bloque, mio, conNombre, nuevo = false }) {
+// Un bloque de mensajes de la misma persona. `conNombre`: en el club, donde hay
+// que saber de quién es cada cosa. En un uno a uno, el nombre y la cara sobran.
+export function BloqueDeMensajes({ bloque, mio, conNombre, onReintentar }) {
   const { autor, mensajes } = bloque
+  const fallido = mensajes.find(m => m.fallido)
   return (
-    <div className={`mt-2.5 flex gap-2 ${mio ? 'flex-row-reverse' : ''}`}>
-      {/* La cara solo donde hace falta saber de quién es: en el canal del club
-          y en lo ajeno. En lo tuyo ya sabes quién eres. */}
-      {conNombre && !mio && <Avatar jugador={autor} size={28} className="mt-auto" />}
+    <div className={`mt-3.5 flex gap-2 ${mio ? 'flex-row-reverse' : ''}`}>
+      {conNombre && !mio && <Avatar jugador={autor} size={30} className="mb-[21px] mt-auto" />}
 
-      <div className={`flex min-w-0 flex-col gap-0.5 ${mio ? 'items-end' : 'items-start'}`}>
-        {conNombre && !mio && (
-          <span className="px-1 text-[11px] font-semibold" style={{ color: autor.color || 'var(--color-ink-dim)' }}>
-            {autor.name}
-          </span>
-        )}
+      <div className={`flex min-w-0 max-w-[min(82%,34rem)] flex-col gap-1 ${mio ? 'items-end' : 'items-start'}`}>
+        {conNombre && !mio && <span className="ml-3.5 text-[13px] font-semibold text-ink-dim">{autor.name}</span>}
 
         {mensajes.map((m, i) => (
-          <Burbuja
-            key={m.id}
-            mensaje={m}
-            mio={mio}
-            primera={i === 0}
-            ultima={i === mensajes.length - 1}
-            nuevo={nuevo && i === mensajes.length - 1}
-          />
+          <Burbuja key={m.clave || m.id} mensaje={m} mio={mio} ultima={i === mensajes.length - 1} />
         ))}
+
+        {fallido ? (
+          <button onClick={() => onReintentar(fallido)} className="px-1.5 py-0.5 text-[12px] font-semibold text-danger">
+            No ha salido. Toca para reintentarlo
+          </button>
+        ) : (
+          <span className="px-1.5 text-[12px] leading-[17px] tabular-nums text-ink-mute">{hora(bloque.ultimaFecha)}</span>
+        )}
       </div>
     </div>
   )
 }
 
-// La burbuja. El redondeo cuenta de quién es: la esquina que mira a su dueño
-// se queda pequeña en el medio del bloque, y así un bloque de cuatro mensajes
-// se lee como una sola pieza en vez de como cuatro pastillas sueltas.
-function Burbuja({ mensaje, mio, primera, ultima, nuevo }) {
-  const esquinas = mio
-    ? `rounded-2xl ${primera ? '' : 'rounded-tr-md'} ${ultima ? '' : 'rounded-br-md'}`
-    : `rounded-2xl ${primera ? '' : 'rounded-tl-md'} ${ultima ? '' : 'rounded-bl-md'}`
+const SOLO_EMOJIS = /^(?:\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier}|\u200D\p{Extended_Pictographic}\uFE0F?)*\s*){1,3}$/u
+const ENLACE = /(https?:\/\/[^\s]+[^\s.,;:!?)\]}"'])/
 
+function Burbuja({ mensaje, mio, ultima }) {
+  const { content } = mensaje
+  if (SOLO_EMOJIS.test(content)) return <p className="px-1 text-[44px] leading-[1.15]">{content}</p>
+  // La esquina que mira a su dueño, recogida en la última del bloque.
   return (
-    <motion.div
-      // Solo el que acaba de llegar se anima. Sin esto, abrir una conversación
-      // con doscientos mensajes los anima todos a la vez y entra a tirones.
-      initial={nuevo ? { opacity: 0, transform: 'translateY(8px) scale(0.96)' } : false}
-      animate={{ opacity: 1, transform: 'translateY(0px) scale(1)' }}
-      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-      // Tope doble: un porcentaje para el móvil y un ancho fijo para cuando hay
-      // panel de sobra. Solo con el porcentaje, en una pantalla de ordenador un
-      // mensaje largo cruzaba media pantalla y se leía fatal; solo con el fijo,
-      // en el móvil no dejaba ver de quién era cada burbuja.
-      className={`max-w-[min(80%,32rem)] px-3.5 py-2 ${esquinas} ${
-        mio
-          ? 'bg-accent text-on-accent'
-          : 'border border-line bg-surface text-ink'
-      }`}
-    >
-      <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">{mensaje.content}</p>
-      {/* La hora solo en el último del bloque: en cada burbuja es ruido, y sin
-          ella no se sabe de cuándo es nada. */}
-      {ultima && (
-        <p className={`mt-0.5 text-right text-[10px] tabular-nums ${mio ? 'text-on-accent/60' : 'text-ink-mute'}`}>
-          {hora(mensaje.created_at)}
-        </p>
-      )}
-    </motion.div>
+    <p data-fin={ultima ? (mio ? 'mia' : 'suya') : undefined} className={`burbuja ${mio ? 'bg-accent text-on-accent' : 'bg-surface text-ink'}`}>
+      {content.split(ENLACE).map((t, i) => (i % 2
+        ? <a key={i} href={t} target="_blank" rel="noreferrer" className="underline underline-offset-2">{t}</a>
+        : t))}
+    </p>
   )
 }
 
-// El punto verde de quien está conectado. Con borde del color del fondo para
-// que se recorte contra la cara que hay debajo.
-export function PuntoConectado({ className = '' }) {
+// El punto verde de quien está en línea, recortado contra la cara.
+export function PuntoConectado({ className = 'h-3.5 w-3.5' }) {
+  return <span className={`absolute bottom-0 right-0 rounded-full bg-read ring-[3px] ring-bg ${className}`} aria-label="En línea" />
+}
+
+// Las caras del club, montadas unas sobre otras. Con nadie más, su icono.
+export function CarasDelClub({ gente, size = 40, sobreColor = false }) {
+  if (!gente.length) {
+    return (
+      <span className={`flex shrink-0 items-center justify-center rounded-full ${sobreColor ? 'bg-white/20 text-white' : 'bg-accent-soft text-accent'}`} style={{ width: size, height: size }}>
+        <IconClub className="h-1/2 w-1/2" />
+      </span>
+    )
+  }
   return (
-    <span
-      className={`absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-bg bg-read ${className}`}
-      aria-label="Conectado"
-    />
+    <span className="flex shrink-0">
+      {gente.map((p, i) => (
+        <span key={p.id} style={{ marginLeft: i ? size * -0.34 : 0 }}><Avatar jugador={p} size={size} className={sobreColor ? '!border-transparent' : '!border-2 !border-bg'} /></span>
+      ))}
+    </span>
   )
+}
+
+export function Cuenta({ n, className = 'bg-accent text-on-accent' }) {
+  return n > 0
+    ? <span aria-label={`${n} sin leer`} className={`flex h-[26px] min-w-[26px] shrink-0 items-center justify-center rounded-full px-2 text-sm font-bold tabular-nums ${className}`}>{n > 99 ? '99+' : n}</span>
+    : <span aria-label="Sin leer" className={`h-3 w-3 shrink-0 rounded-full ${className}`} />
 }

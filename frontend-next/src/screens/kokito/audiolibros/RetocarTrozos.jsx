@@ -195,7 +195,7 @@ export default function RetocarTrozos({ ab, cap, abierta, onCerrar, onHecho }) {
           <button
             onClick={cerrar}
             aria-label="Cerrar"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink transition-transform duration-150 active:scale-90"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface text-ink transition-transform duration-150 active:scale-90"
           >
             <IconChevron className="h-5 w-5" />
           </button>
@@ -251,7 +251,7 @@ export default function RetocarTrozos({ ab, cap, abierta, onCerrar, onHecho }) {
           }}
         />
       )}
-      <div className="mx-auto w-full max-w-[34rem] px-6 pb-10 pt-4">
+      <div className="mx-auto w-full max-w-[34rem] px-6 pb-[calc(var(--kb,0px)+40px)] pt-4">
         <p className="mb-5 rounded-xl2 bg-accent-soft/60 px-3.5 py-2.5 text-[13px] leading-relaxed text-ink-dim">
           Toca la parte que suena mal: se oye solo ese trozo y abajo puedes rehacerlo. Puedes marcar varios y rehacerlos de una vez; tocar otra vez desmarca.
           <span className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px]">
@@ -462,7 +462,7 @@ function Tarjeta({ rehechos, posicion, enRonda, onAnterior, onSiguiente, onOirTo
               <div className="flex gap-2">
                 <button
                   onClick={onEscucharTrozo}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-xl2 border border-line px-3 text-xs font-semibold text-ink-dim transition-transform duration-150 active:scale-95"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl2 bg-surface-2 px-3 text-xs font-semibold text-ink-dim transition-transform duration-150 active:scale-95"
                 >
                   <IconPlay className="h-3.5 w-3.5" /> Oír
                 </button>
@@ -490,7 +490,7 @@ function Tarjeta({ rehechos, posicion, enRonda, onAnterior, onSiguiente, onOirTo
                   onChange={e => setNuevo(e.target.value)}
                   rows={3}
                   aria-label="Texto del trozo"
-                  className="w-full resize-none rounded-xl2 border border-line bg-bg px-3 py-2 text-[13px] leading-snug text-ink outline-none focus:border-accent-line"
+                  className="w-full resize-none rounded-xl2 bg-bg px-3 py-2 text-[13px] leading-snug text-ink outline-none focus:border-accent-line"
                 />
                 <p className="mt-1 px-1 text-[11px] text-ink-mute">Escribe una palabra de otra forma si no la dice bien (por ejemplo, separándola en sílabas).</p>
                 <button

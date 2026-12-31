@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { api } from '../../platform/api'
 import HojaInferior, { useHoja } from '../luniteca/HojaInferior'
-import { IconObjetivo, IconPencil } from '../../ui/icons'
+import { IconPencil } from '../../ui/icons'
 import { diaDeSesion } from './clubShelf'
 import Desplegable from '../../ui/Desplegable'
 
@@ -24,28 +24,17 @@ import Desplegable from '../../ui/Desplegable'
 // guardar una sesión con página escribe las dos, porque cerrar una quedada es
 // justo el momento en que se decide (ver `_apuntar_objetivo` en el backend).
 //
-// El mismo componente en los dos sitios, pero con dos formas muy distintas:
-//
-// - En la ficha es una banda con su título ("Para la próxima · lun 21 sept") y
-//   el número grande. Ahí hay sitio y es donde se administra.
-// - En la tarjeta de la estantería es SOLO una diana y el número, metido en la
-//   misma línea que las demás señas del libro. La primera versión era la banda
-//   entera también aquí y, en el móvil de verdad, se comía la tarjeta.
-//
-// Y en la tarjeta, sin objetivo puesto no se enseña nada — ni al admin: una
-// tarjeta de estantería es para reconocer el libro de un vistazo, no un sitio
-// donde rellenar huecos. El admin lo pone desde la ficha o desde la sesión.
+// El mismo componente en los dos sitios: en la cabecera del club, una línea
+// sobre el color del libro; en la ficha, una banda con su título. Sin objetivo
+// solo lo ve el admin, para ponerlo.
 
 export default function ObjetivoDeLectura({ club, libro, esAdmin, onCambiado, variante = 'ficha' }) {
   const hoja = useHoja()
   const pagina = club.next_page
   const cuando = diaDeSesion(club.next_session?.date)
-  const enTarjeta = variante === 'tarjeta'
   const total = libro?.num_pages || null
 
-  // Sin objetivo no hay nada que enseñar: en la tarjeta nunca, y en la ficha
-  // solo si hay quien pueda ponerlo.
-  if (!pagina && (enTarjeta || !esAdmin)) return null
+  if (!pagina && !esAdmin) return null
 
   const editable = esAdmin
 
@@ -74,30 +63,24 @@ export default function ObjetivoDeLectura({ club, libro, esAdmin, onCambiado, va
 
   return (
     <>
-      {enTarjeta ? (
-        // La diana y el número, y nada más. Los márgenes negativos con relleno
-        // agrandan la zona que responde al dedo sin mover nada de sitio: el
-        // texto mide 11px y sin esto no se acierta.
-        <span
-          {...gestos}
-          className={`-my-1 inline-flex items-center gap-1 rounded-full px-1 py-1 font-medium text-accent ${editable ? 'cursor-pointer' : ''}`}
-        >
-          <IconObjetivo className="h-3 w-3 shrink-0" />
-          hasta la pág. {pagina}
+      {variante === 'cabecera' ? (
+        <span {...gestos} data-pulsa={editable ? '0.97' : undefined} className={`-my-2 inline-flex min-h-11 items-center gap-2 py-2 text-[17px] font-semibold ${editable ? 'cursor-pointer' : ''}`}>
+          {pagina ? `Hasta la página ${pagina}` : 'Marcar hasta qué página'}
+          {editable && <IconPencil className="h-4 w-4 shrink-0" />}
         </span>
       ) : (
         <span
           {...gestos}
-          className={`flex items-center gap-2 rounded-xl2 border border-accent-line bg-accent-soft px-3.5 py-3 ${editable ? 'cursor-pointer' : ''}`}
+          className={`flex items-center gap-2 rounded-xl2 bg-surface px-4 py-3.5 text-left ${editable ? 'cursor-pointer' : ''}`}
         >
           <span className="min-w-0 flex-1">
-            <span className="block text-[10px] uppercase tracking-[0.14em] text-accent/75">
+            <span className="block text-[15px] text-ink-dim">
               Para la próxima{cuando ? ` · ${cuando}` : ''}
             </span>
             {/* El número no salta al cambiar: el que llega entra por abajo
                 mientras el que estaba sale por arriba, los dos en la misma
                 celda de la rejilla, así que la caja no cambia de alto. */}
-            <span className="mt-0.5 grid text-[15px] font-semibold text-accent">
+            <span className="mt-0.5 grid text-[17px] font-semibold text-ink">
               <AnimatePresence mode="popLayout" initial={false}>
                 <motion.span
                   key={pagina || 'sin'}
@@ -108,15 +91,15 @@ export default function ObjetivoDeLectura({ club, libro, esAdmin, onCambiado, va
                   transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
                 >
                   {pagina
-                    ? <>Hasta la página {pagina}{total ? <span className="font-normal text-accent/65"> de {total}</span> : null}</>
+                    ? <>Hasta la página {pagina}{total ? <span className="font-normal text-ink-dim"> de {total}</span> : null}</>
                     : (
-                      <span className="font-normal text-accent/70">Sin marcar todavía</span>
+                      <span className="font-normal text-ink-dim">Sin marcar todavía</span>
                     )}
                 </motion.span>
               </AnimatePresence>
             </span>
           </span>
-          {editable && <IconPencil className="h-4 w-4 shrink-0 text-accent/70" />}
+          {editable && <IconPencil className="h-4 w-4 shrink-0 text-accent" />}
         </span>
       )}
 
@@ -165,17 +148,6 @@ export function CampoPagina({ valor, onCambiar, total, autoFoco = false, variant
   // campo más entre otros seis: allí una caja de 56px con el número a 24px
   // rompía el ritmo de los demás y, con "de 496 páginas" al lado, se salía.
   const grande = variante === 'grande'
-  const [campo, setCampo] = useState(null)
-
-  // El teclado sube solo cuando esto es lo único que se viene a escribir. Un
-  // frame después de que la hoja llegue, no en el mismo: pedir el foco mientras
-  // la hoja todavía sube deja al teclado y al panel peleándose por el alto.
-  useEffect(() => {
-    if (!campo || !autoFoco) return
-    const id = setTimeout(() => { campo.focus(); campo.select() }, 260)
-    return () => clearTimeout(id)
-  }, [campo, autoFoco])
-
   // Solo el número, escrito a mano. Hubo un intento de atajos (+25, +50,
   // +100) sobre lo que ya había, pensando que esto se actualizaría sumando lo
   // que toque leer; en la práctica el número se sabe y se escribe, y los
@@ -183,14 +155,14 @@ export function CampoPagina({ valor, onCambiar, total, autoFoco = false, variant
   return (
     <div className="flex items-center gap-3">
       <input
-        ref={setCampo}
+        data-foco={autoFoco || undefined}
         value={valor}
         onChange={ev => onCambiar(ev.target.value.replace(/\D/g, '').slice(0, 5))}
         inputMode="numeric"
         enterKeyHint="done"
         placeholder="—"
         aria-label="Página"
-        className={`shrink-0 rounded-xl2 border border-line bg-bg text-center tabular-nums text-ink outline-none transition-colors placeholder:font-normal placeholder:text-ink-mute focus:border-accent-line ${
+        className={`shrink-0 rounded-xl2 bg-surface text-center tabular-nums text-ink outline-none transition-colors placeholder:font-normal placeholder:text-ink-mute focus:border-accent-line ${
           grande
             ? 'h-14 w-32 px-4 font-display text-2xl font-bold'
             : 'h-12 w-24 px-3 text-[15px] font-semibold'
@@ -257,7 +229,7 @@ function FormularioObjetivo({ pagina, total, onGuardar, onCancelar }) {
           type="button"
           onClick={() => setTexto('')}
           disabled={texto === ''}
-          className="h-12 flex-1 rounded-xl2 border border-line text-[15px] text-ink-dim transition-opacity disabled:opacity-40"
+          className="h-12 flex-1 rounded-xl2 bg-surface-2 text-[15px] text-ink-dim transition-opacity disabled:opacity-40"
         >
           Sin marcar
         </button>

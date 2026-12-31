@@ -46,12 +46,17 @@ function siguiente() {
   }
 }
 
+// Las últimas traídas, a mano: si nadie las sujeta, el navegador las suelta y al
+// enseñarlas las vuelve a pedir (salían en gris al desplegar un año).
+const aMano = []
+
 function descargar(url) {
   return new Promise(resolve => {
     const img = new Image()
     img.decoding = 'async'
     const hecho = () => {
       listas.add(url)
+      if (aMano.push(img) > 160) aMano.shift()
       avisar.get(url)?.forEach(f => f())
       avisar.delete(url)
       resolve()

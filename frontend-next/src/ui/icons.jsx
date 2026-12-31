@@ -187,6 +187,14 @@ export const IconPlegarTodo = ({ expandir = false, ...p }) => (
   </svg>
 )
 
+export const IconPila = (p) => (
+  <svg {...base} {...p}>
+    <rect x="4" y="5" width="16" height="4" rx="1" />
+    <rect x="4" y="10" width="11" height="4" rx="1" />
+    <rect x="4" y="15" width="14" height="4" rx="1" />
+  </svg>
+)
+
 export const IconLomos = (p) => (
   <svg {...base} {...p}>
     <rect x="4" y="7" width="4" height="13" rx="1" />
@@ -342,13 +350,13 @@ export const IconPausa = (p) => (
 export const IconAtras30 = (p) => (
   <svg {...base} {...p}>
     <path d="M4.5 9A8 8 0 1 1 4 13" /><path d="M4.5 4.5V9H9" />
-    <text x="12.5" y="15.5" textAnchor="middle" fontSize="7" fill="currentColor" stroke="none" fontFamily="Inter, sans-serif" fontWeight="600">30</text>
+    <text x="12.5" y="15.5" textAnchor="middle" fontSize="7" fill="currentColor" stroke="none" fontFamily="Figtree, sans-serif" fontWeight="600">30</text>
   </svg>
 )
 export const IconAdelante30 = (p) => (
   <svg {...base} {...p}>
     <path d="M19.5 9A8 8 0 1 0 20 13" /><path d="M19.5 4.5V9H15" />
-    <text x="11.5" y="15.5" textAnchor="middle" fontSize="7" fill="currentColor" stroke="none" fontFamily="Inter, sans-serif" fontWeight="600">30</text>
+    <text x="11.5" y="15.5" textAnchor="middle" fontSize="7" fill="currentColor" stroke="none" fontFamily="Figtree, sans-serif" fontWeight="600">30</text>
   </svg>
 )
 // Audiolibro: un libro abierto con el sonido saliendo de él. La sección del
@@ -384,4 +392,14 @@ export const IconPistaAnterior = (p) => (
 )
 export const IconPistaSiguiente = (p) => (
   <svg {...base} {...p}><path d="M17.5 5.5v13" /><path d="M6 6.2v11.6a.7.7 0 0 0 1.1.6l8.6-5.8a.7.7 0 0 0 0-1.2L7.1 5.6A.7.7 0 0 0 6 6.2z" /></svg>
+)
+export const IconCodigo = (p) => (
+  <svg {...base} {...p}><path d="M3.5 7.5v-2a1.5 1.5 0 0 1 1.5-1.5h2M17 4h2a1.5 1.5 0 0 1 1.5 1.5v2M20.5 16.5v2A1.5 1.5 0 0 1 19 20h-2M7 20H5a1.5 1.5 0 0 1-1.5-1.5v-2M7.5 8v8M10.5 8v8M13.5 8v8M16.5 8v8" /></svg>
+)
+export const IconImportar = (p) => (
+  <svg {...base} {...p}><path d="M4 6.5h10M4 11.5h7M4 16.5h6M17 10v8M13.8 15l3.2 3.2 3.2-3.2" /></svg>
+)
+
+export const IconTrofeo = (p) => (
+  <svg {...base} {...p}><path d="M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0zM7.5 5.5H4.2v1.2a3.3 3.3 0 0 0 3.4 3.3M16.5 5.5h3.3v1.2a3.3 3.3 0 0 1-3.4 3.3M12 14v3.2M8.6 20h6.8M9.8 20c0-1.7.9-2.8 2.2-2.8s2.2 1.1 2.2 2.8" /></svg>
 )

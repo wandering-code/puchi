@@ -63,8 +63,8 @@ export function AvisosEnAjustes() {
   const { player } = useAuth()
   const [elegidos, ponerElegidos] = usarPreferencia('avisos', {})
   const cambiar = (id, v) => ponerElegidos({ ...(elegidos || {}), [id]: v })
-  const lista = (tipos) => tipos.map((t, i) => (
-    <div key={t.id} className={`px-4 py-3 ${i ? 'border-t border-line/70' : ''}`}>
+  const lista = (tipos) => tipos.map(t => (
+    <div key={t.id} className="py-3">
       <Interruptor
         puesto={elegidos?.[t.id] !== false}
         onCambiar={v => cambiar(t.id, v)}
@@ -74,19 +74,12 @@ export function AvisosEnAjustes() {
     </div>
   ))
   return (
-    <div className="mt-6 overflow-hidden rounded-xl2 border border-line bg-surface">
-      <p className="border-b border-line px-4 py-2 text-xs uppercase tracking-wider text-ink-mute">Avisos</p>
-      {/* Sin push en este dispositivo el recuadro no sale, y sin esto
-          quedaría su hueco. */}
-      <div className="px-4 pt-3 empty:hidden">
-        <EnEsteMovil abierta />
-      </div>
+    <div className="pb-3">
+      <EnEsteMovil abierta />
       {lista(TIPOS)}
       {esAdmin(player) && (
         <>
-          <p className="border-y border-line bg-surface-2/40 px-4 py-2 text-xs uppercase tracking-wider text-ink-mute">
-            Como admin
-          </p>
+          <h3 className="mb-1 mt-5 font-display text-xl font-bold tracking-[-0.02em]">Como admin</h3>
           {lista(TIPOS_ADMIN)}
         </>
       )}
@@ -121,10 +114,10 @@ function EnEsteMovil({ abierta }) {
 
   if (!estado || estado === 'sin-soporte') return null
 
-  const caja = 'mb-4 rounded-xl2 border px-3.5 py-3'
+  const caja = 'mb-4 rounded-xl2 px-4 py-3.5'
   if (estado === 'instalar') {
     return (
-      <div className={`${caja} border-line bg-surface-2/60`}>
+      <div className={`${caja} bg-surface`}>
         <p className="text-sm font-semibold">Avisos con la app cerrada</p>
         <p className="mt-1 text-xs leading-relaxed text-ink-dim">
           En el iPhone solo llegan si Kokito está en la pantalla de inicio: en Safari, botón Compartir →
@@ -135,7 +128,7 @@ function EnEsteMovil({ abierta }) {
   }
   if (estado === 'bloqueado') {
     return (
-      <div className={`${caja} border-line bg-surface-2/60`}>
+      <div className={`${caja} bg-surface`}>
         <p className="text-sm font-semibold">Avisos bloqueados en este dispositivo</p>
         <p className="mt-1 text-xs leading-relaxed text-ink-dim">
           Dijiste que no al permiso. Para cambiarlo: Ajustes del móvil → Notificaciones → Kokito.
@@ -145,7 +138,7 @@ function EnEsteMovil({ abierta }) {
   }
   if (estado === 'activo') {
     return (
-      <div className={`${caja} flex items-center gap-3 border-line bg-surface`}>
+      <div className={`${caja} flex items-center gap-3 bg-surface`}>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold">Avisos en este dispositivo</span>
           <span className="block text-xs text-ink-dim">{nota || 'Te llegan aunque la app esté cerrada'}</span>
@@ -168,7 +161,7 @@ function EnEsteMovil({ abierta }) {
     )
   }
   return (
-    <div className={`${caja} border-accent-line bg-accent-soft/50`}>
+    <div className={`${caja} bg-accent-soft`}>
       <p className="text-sm font-semibold">Recibe los avisos aunque Kokito esté cerrado</p>
       <p className="mt-1 text-xs leading-relaxed text-ink-dim">
         {nota || 'Te llegará una notificación al móvil cuando tu audiolibro se pueda escuchar.'}

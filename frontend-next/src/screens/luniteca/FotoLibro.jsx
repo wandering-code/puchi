@@ -16,7 +16,7 @@ export function Actual({ muestra, origen, nota = null, donde = 'en tu estanterí
     <div className="mb-5 flex items-center gap-4 rounded-2xl bg-surface-2/60 p-3.5">
       <div className="flex shrink-0 items-end">{muestra}</div>
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] uppercase tracking-[0.14em] text-ink-mute">Ahora {donde}</p>
+        <p className="font-display text-lg font-bold tracking-[-0.02em] text-ink">Ahora {donde}</p>
         <p className="mt-1 text-[15px] font-semibold leading-snug">{origen}</p>
         {nota && <p className="mt-1 text-xs leading-relaxed text-ink-mute">{nota}</p>}
       </div>
@@ -41,7 +41,7 @@ export function AccionesFoto({ tipo, onCamara, onGaleria, desactivado = false })
         <span className="min-w-0 flex-1">
           <span className="block text-[15px] font-semibold">Hacer una foto</span>
           <span className="block text-[12px] opacity-80">
-            {tipo === 'lomo' ? 'Con marco y nivel, para que el lomo salga recto' : 'Con marco y nivel, para que la portada salga recta'}
+            {tipo === 'lomo' ? 'Con marco y nivel, para que el lomo salga recto' : 'Con marco y nivel, para que salga recta'}
           </span>
         </span>
       </motion.button>
@@ -68,7 +68,7 @@ export function AccionesFoto({ tipo, onCamara, onGaleria, desactivado = false })
 export function Tanda({ titulo, cuantas = null, children }) {
   return (
     <section className="mt-6">
-      <h4 className="mb-3 flex items-baseline gap-2 text-[11px] uppercase tracking-[0.14em] text-ink-mute">
+      <h4 className="mb-3 flex items-baseline gap-2 font-display text-lg font-bold tracking-[-0.02em] text-ink">
         {titulo}
         {cuantas != null && <span className="tabular-nums text-ink-mute/70">{cuantas}</span>}
       </h4>

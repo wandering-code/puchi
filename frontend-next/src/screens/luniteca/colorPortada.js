@@ -141,25 +141,31 @@ const normales = []
 let enMarcha = 0
 const A_LA_VEZ = 4
 
-function siguiente() {
-  while (enMarcha < A_LA_VEZ && (urgentes.length || normales.length)) {
-    const pedido = urgentes.length ? urgentes.shift() : normales.shift()
-    enMarcha++
-    leerColor(pedido.url).then(color => {
-      CACHE_MEMORIA.set(pedido.url, color)
-      guardarEnDisco(pedido.url, color)
-      pedido.listo(color)
-    }).finally(() => { leyendo.delete(pedido.url); enMarcha--; siguiente() })
-  }
+function leer(pedido) {
+  enMarcha++
+  leerColor(pedido.url).then(color => {
+    CACHE_MEMORIA.set(pedido.url, color)
+    guardarEnDisco(pedido.url, color)
+    pedido.listo(color)
+  }).finally(() => { leyendo.delete(pedido.url); enMarcha--; siguiente() })
 }
 
-// `urgente`: es de un lomo que se va a enseñar ya.
-export function colorDePortada(url, { urgente = false } = {}) {
+function siguiente() {
+  while (enMarcha < A_LA_VEZ && (urgentes.length || normales.length)) leer(urgentes.length ? urgentes.shift() : normales.shift())
+}
+
+// `urgente`: es de un lomo que se va a enseñar ya. `ahora`: es del libro que se
+// está abriendo, y no espera ninguna fila.
+export function colorDePortada(url, { urgente = false, ahora = false } = {}) {
   if (!url) return Promise.resolve(null)
   const sabido = colorConocido(url)
   if (sabido !== undefined) return Promise.resolve(sabido)
   const yaPedido = leyendo.get(url)
   if (yaPedido) {
+    if (ahora) {
+      for (const fila of [urgentes, normales]) if (fila.includes(yaPedido)) { fila.splice(fila.indexOf(yaPedido), 1); leer(yaPedido); break }
+      return yaPedido.promesa
+    }
     const i = normales.indexOf(yaPedido)
     if (urgente && i >= 0) urgentes.push(...normales.splice(i, 1))
     return yaPedido.promesa
@@ -167,6 +173,7 @@ export function colorDePortada(url, { urgente = false } = {}) {
   const pedido = { url }
   pedido.promesa = new Promise(listo => { pedido.listo = listo })
   leyendo.set(url, pedido)
+  if (ahora) { leer(pedido); return pedido.promesa }
   if (urgente) urgentes.push(pedido)
   else normales.push(pedido)
   siguiente()
@@ -177,7 +184,10 @@ function leerColor(url) {
   return new Promise(resolve => {
     const terminar = resolve
     const img = new Image()
-    img.crossOrigin = 'anonymous'
+    // Solo si viene de otro sitio: pedir una nuestra así la guarda el navegador
+    // como otra distinta, y la siguiente portada igual tendría que bajarla otra
+    // vez (volvía a la balda en blanco).
+    if (new URL(url, location.href).origin !== location.origin) img.crossOrigin = 'anonymous'
     img.onerror = () => terminar(null)
     img.onload = () => {
       try {
@@ -266,13 +276,7 @@ export function precargarColores(urls) {
 // salto de color. Si la portada es de un sitio que no deja leer sus píxeles
 // (Google Books), se queda neutra: esto es un adorno, no puede romper nada.
 export function usarTinteDePortada(url) {
-  const [paleta, setPaleta] = useState(() => colorConocido(url) || null)
-  useEffect(() => {
-    let vigente = true
-    setPaleta(colorConocido(url) || null)
-    colorDePortada(url).then(p => { if (vigente) setPaleta(p || null) })
-    return () => { vigente = false }
-  }, [url])
+  const paleta = usarPaletaDePortada(url)
   if (!paleta) return undefined
   return {
     backgroundColor: `color-mix(in srgb, ${paleta.color} var(--tinte-libro), var(--color-surface))`,
@@ -283,3 +287,18 @@ export function usarTinteDePortada(url) {
 // La caja de esas tarjetas. El tinte va en una capa aparte (TinteDePortada),
 // que aparece con un fundido de opacidad.
 export const TARJETA_TENIDA = 'relative isolate rounded-xl2 border border-line bg-surface'
+
+// La paleta a secas ({ color, luz, tinta }), o null mientras no se sepa. Al
+// cambiar de portada, la conocida sale en el mismo render: la ficha se abre ya
+// con su color.
+export function usarPaletaDePortada(url, ahora = false) {
+  const [estado, setEstado] = useState(() => ({ url, paleta: colorConocido(url) || null }))
+  const actual = estado.url === url ? estado : { url, paleta: colorConocido(url) || null }
+  if (actual !== estado) setEstado(actual)
+  useEffect(() => {
+    let vigente = true
+    colorDePortada(url, { urgente: true, ahora }).then(p => { if (vigente) setEstado({ url, paleta: p || null }) })
+    return () => { vigente = false }
+  }, [url, ahora])
+  return actual.paleta
+}

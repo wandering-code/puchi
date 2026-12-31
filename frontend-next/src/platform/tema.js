@@ -7,6 +7,8 @@
 // copia en localStorage: no manda, solo sirve para acertar en el primer
 // fotograma y no soltar un fogonazo blanco al abrir con el oscuro puesto.
 
+import { arrancado, trasArranque } from './arranque'
+
 export const TEMAS = ['claro', 'oscuro']
 
 const CLAVE = 'luni_tema'
@@ -17,7 +19,7 @@ const CLAVE = 'luni_tema'
 // Son exactamente los --color-bg de index.css: con otro tono, aunque sea un
 // punto, la barra de estado se ve como una franja aparte sobre la cabecera, y
 // el splash (index.html, imágenes de arranque de iOS) no casaría con la app.
-const BARRA = { claro: '#f5f0e7', oscuro: '#141009' }
+const BARRA = { claro: '#ffffff', oscuro: 'var(--color-bg)' }
 
 export function temaGuardado() {
   try {
@@ -46,10 +48,74 @@ export function ponerBarraDelEvento(barra) {
   pintarBarra()
 }
 
+// La barra de estado sigue a lo que hay arriba del todo: el color del libro
+// abierto o, en la Luniteca, el de la cabecera. Manda la ficha.
+let barraDeFicha = null, barraDePantalla = null
+export function ponerBarraDeFicha(color) { barraDeFicha = color || null; pintarBarra() }
+export function ponerBarraDePantalla(color) { barraDePantalla = color || null; pintarBarra() }
+
+// Una hoja o una pantalla a medio subir oscurece lo de detrás: la barra también.
+let velos = 0
+export function oscurecerBarra() {
+  velos++
+  pintarBarra()
+  return () => { velos--; pintarBarra() }
+}
+
 function pintarBarra() {
+  // Con el splash puesto, la barra es la del splash (index.html).
+  if (!arrancado()) return
   const tema = document.documentElement.dataset.tema === 'oscuro' ? 'oscuro' : 'claro'
-  const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.setAttribute('content', barraDelEvento?.[tema] || BARRA[tema])
+  const color = conVelo(barraDeFicha || barraDePantalla || barraDelEvento?.[tema] || BARRA[tema])
+  if (color === pintada) return
+  pintada = color
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color)
+  ponerTestigo(color)
+}
+trasArranque(pintarBarra)
+
+// Desde iOS 26 el iPhone no mira theme-color: toma el color de fondo del
+// elemento fijo que haya arriba del todo, en el centro (WebKit,
+// LocalFrameView::fixedContainerEdges). Sin uno puesto a propósito encontraba
+// el <body>, que es fijo, y la franja se quedaba siempre blanca.
+//
+// Tiene que ser: hijo de <body>, de más de 10px de alto, de al menos el 90 % del
+// ancho y con opacidad de 0,1 o más (la opacidad no cambia el color que toma,
+// así que casi no se ve). La máscara transparente quita lo poco que se veía, que
+// en la tablet era una franja sobre la ficha: WebKit no la tiene en cuenta ni
+// para elegir el elemento ni para su color. Y uno NUEVO en cada cambio: solo vuelve a mirar cuando
+// aparece o desaparece un elemento fijo, no cuando cambia de color.
+const NADA = 'linear-gradient(transparent, transparent)'
+let pintada = null, testigo = null
+function ponerTestigo(color) {
+  if (!('standalone' in navigator)) return   // solo iPhone y iPad
+  const nuevo = document.createElement('div')
+  nuevo.setAttribute('aria-hidden', 'true')
+  nuevo.dataset.testigoBarra = ''
+  Object.assign(nuevo.style, { position: 'fixed', top: 0, left: 0, right: 0, height: '12px', zIndex: 2147483647, pointerEvents: 'none', opacity: 0.11, backgroundColor: color, webkitMaskImage: NADA, maskImage: NADA })
+  document.body.append(nuevo)
+  testigo?.remove()
+  testigo = nuevo
+}
+
+// El color ya resuelto (puede venir como var(--…)) y, si hay algo abierto
+// encima, con su velo.
+let lienzo = null
+function conVelo(color) {
+  const sonda = document.createElement('i')
+  sonda.style.cssText = `display:none;color:${color}`
+  document.body.append(sonda)
+  const resuelto = getComputedStyle(sonda).color
+  sonda.remove()
+  lienzo ||= document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+  lienzo.fillStyle = resuelto
+  lienzo.fillRect(0, 0, 1, 1)
+  if (velos > 0) {
+    lienzo.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-velo').trim()
+    lienzo.fillRect(0, 0, 1, 1)
+  }
+  const [r, g, b] = lienzo.getImageData(0, 0, 1, 1).data
+  return `rgb(${r}, ${g}, ${b})`
 }
 
 // El cambio de tema, como encender y apagar la luz desde el propio botón.
@@ -135,13 +201,13 @@ export function conCirculo(origen, gesto, aplicar) {
 // pero se guarda una copia local para ponerlo antes del primer pintado
 // (main.jsx) y que no se vea un instante el de por defecto.
 //
-// Los acentos: todos con más contraste que el terracota de siempre, en claro
+// Los acentos: todos con más contraste que el rojo de por defecto, en claro
 // y en oscuro, tanto como texto sobre la tarjeta como con el texto de un botón
 // encima (calculado con la fórmula WCAG). Ninguno es verde: el verde es el de
 // «leído», y la sección de «Leyendo» lleva el acento. Sus valores CSS viven en
 // index.css (:root[data-acento=...]); estos solo pintan las muestras.
 export const ACENTOS = [
-  { id: 'terracota', nombre: 'Terracota', claro: '#b5603c', oscuro: '#d97a4f' },
+  { id: 'terracota', nombre: 'Rojo', claro: '#b3202d', oscuro: '#f0525f' },
   { id: 'ocre',      nombre: 'Ocre',      claro: '#8a6118', oscuro: '#d9a54f' },
   { id: 'rosa',      nombre: 'Rosa',      claro: '#a8455a', oscuro: '#e58a9b' },
   { id: 'ciruela',   nombre: 'Ciruela',   claro: '#80496d', oscuro: '#c98fb6' },
@@ -158,13 +224,13 @@ export const COLORES_SECCION = [
   ...ACENTOS.map(a => ({ id: a.id, nombre: a.nombre, claro: a.claro, oscuro: a.oscuro })),
   { id: 'verde', nombre: 'Verde', claro: '#3f6b52', oscuro: '#6fae88' },
   { id: 'gris',  nombre: 'Gris',  claro: '#9a9184', oscuro: '#8d8375' },
-  { id: 'rojo',  nombre: 'Rojo',  claro: '#a4432b', oscuro: '#e07a5f' },
+  { id: 'rojo',  nombre: 'Teja',  claro: '#a4432b', oscuro: '#e07a5f' },
 ]
 const IDS_SECCION = COLORES_SECCION.map(c => c.id)
 
 export const ASPECTO = {
   acento:   { clave: 'luni_acento',   valores: ACENTOS.map(a => a.id), porDefecto: 'terracota' },
-  textura:  { clave: 'luni_textura',  valores: ['si', 'no'], porDefecto: 'si' },
+  diseno:   { clave: 'luni_diseno',   valores: ['portadas', 'cantos'], porDefecto: 'portadas' },
   portadas: { clave: 'luni_portadas', valores: ['pequenas', 'normales', 'grandes'], porDefecto: 'normales' },
   // El color de cada sección (data-color-reading, etc.). Por defecto, los de
   // siempre: Leyendo con el acento, Leídos en verde, Por leer en gris y
@@ -184,6 +250,7 @@ export function aspectoGuardado(que) {
 export function aplicarAspecto(que, valor) {
   const v = valido(que, valor)
   document.documentElement.dataset[que] = v
+  if (que === 'diseno') pintarBarra()
   try { localStorage.setItem(ASPECTO[que].clave, v) } catch { /* Safari en privado */ }
   return v
 }

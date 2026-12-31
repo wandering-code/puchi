@@ -165,7 +165,7 @@ function Editor({ fila, onParche, generos, carpetas }) {
   }
 
   return (
-    <div className="mt-3 rounded-xl2 border border-line bg-surface p-3.5">
+    <div className="mt-3 rounded-xl2 bg-surface p-3.5">
       <Campo etiqueta="Título">
         <input value={fila.title} onChange={e => onParche({ title: e.target.value })} className={ENTRADA} />
       </Campo>
@@ -343,7 +343,7 @@ function Resultados({ resultados, filas, onReiniciar, etiquetaReinicio }) {
 
       <button
         onClick={onReiniciar}
-        className="mt-5 h-12 w-full rounded-xl2 border border-line text-[15px] font-semibold text-ink-dim"
+        className="mt-5 h-12 w-full rounded-xl2 bg-surface-2 text-[15px] font-semibold text-ink-dim"
       >
         {etiquetaReinicio}
       </button>
@@ -353,7 +353,7 @@ function Resultados({ resultados, filas, onReiniciar, etiquetaReinicio }) {
 
 // ─── Piezas ─────────────────────────────────────────────────────────────────
 
-export const ENTRADA = 'h-11 w-full rounded-xl2 border border-line bg-surface px-3 text-sm text-ink outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line'
+export const ENTRADA = 'h-11 w-full rounded-xl2 bg-surface px-3 text-sm text-ink outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line'
 
 export function Campo({ etiqueta, className = '', children }) {
   return (

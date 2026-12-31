@@ -175,7 +175,7 @@ function Escuchar({ r, datos, pedido, leer }) {
       <Desplegable abierto={!!(noCoincide && capLectura)}>
         {lectura && capLectura && (
         <div className="overflow-hidden">
-            <div className="mt-2 flex items-center gap-3 rounded-xl2 border border-line bg-surface px-3 py-2.5 text-left">
+            <div className="mt-2 flex items-center gap-3 rounded-xl2 bg-surface px-3 py-2.5 text-left">
               <IconLibroAbierto className="h-4 w-4 shrink-0 text-ink-mute" />
               <span className="min-w-0 flex-1 text-xs leading-snug text-ink-dim">
                 {audioPorDelante
@@ -419,7 +419,7 @@ function BotonAnular({ enviando, onAnular }) {
 // enseñarle: dice una página de su libro o escribe el capítulo como lo
 // recuerde ("12", "el de la boda"). Si ya lo está leyendo, se le propone
 // seguir por donde va.
-const ENTRADA = 'h-12 w-full rounded-xl2 border border-line bg-surface px-3.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line'
+const ENTRADA = 'h-12 w-full rounded-xl2 bg-surface px-3.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line'
 
 function HojaDesde({ peticion, abierta, onCerrar, onGuardar }) {
   const [modo, setModo] = useState('principio')
@@ -483,7 +483,7 @@ function HojaDesde({ peticion, abierta, onCerrar, onGuardar }) {
       </p>
       {/* Para hacerse a la idea de cómo va a sonar antes de pedirlo. */}
       {!yaPedido && <MuestraDeVoz className="mb-3" />}
-      <div className="overflow-hidden rounded-xl2 border border-line bg-surface">
+      <div className="overflow-hidden rounded-xl2 bg-surface">
         {opciones.map((o, i) => {
           const activa = modo === o.id
           return (

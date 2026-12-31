@@ -4,27 +4,26 @@ import { AnimatePresence, motion, useAnimate } from 'motion/react'
 import { api } from '../../platform/api'
 import { useAuth } from '../../platform/auth'
 import {
-  FORMATO_LABEL, etiquetaFormato, paginaDesdeLado, paginaEnLado, readingDatesLabel, statusPatch,
-  totalEreader, totalFisico, totalPages,
+  etiquetaFormato, paginaDesdeLado, paginaEnLado, readingDatesLabel, statusPatch,
+  totalEreader, totalFisico, cifrasDe, totalPages,
 } from './shelf'
-import { Chip, Cover, EditableRating, MANTENER_MS, ProgressBar, StarRating, StatusChip } from './piezas'
-import { EditorCarpeta, EditorEstado, EditorFechas, EditorFormato, EditorLecturas, EditorPrecio, Sinopsis } from './editores'
-import { IconArrowLeft, IconCheck, IconPencil } from '../../ui/icons'
+import { Chip, Cover, EditableRating, StarRating, StatusChip, Titular } from './piezas'
+import { usarCantos } from '../../platform/diseno'
+import { EditorCarpeta, EditorEstado, EditorFechas, EditorFormato, EditorLecturas, EditorPrecio, Segmentos, Sinopsis } from './editores'
+import { IconCheck, IconPencil } from '../../ui/icons'
 import Avatar from '../../ui/Avatar'
 import BookEditForm from './BookEditForm'
-import PantallaInferior from './PantallaInferior'
-import { useHoja } from './HojaInferior'
+import BotonTop from '../top5/BotonTop'
+import PantallaFicha from './PantallaFicha'
+import HojaInferior, { useHoja } from './HojaInferior'
 import { HojaSugerencia, Relacionados, useRelacionados } from './Relacionados'
 import { useDeshacerAlta } from './deshacerAlta'
 import { CON_AUDIOLIBROS } from '../../platform/variante'
 import BloqueAudiolibro from '../kokito/escuchar/BloqueAudiolibro'
-import Pastilla from '../../ui/Pastilla'
 
-// Distribución tomada de la Luniteca nueva de la Puchi actual: portada grande
-// centrada, título y autor debajo, la ficha técnica en una línea y los datos
-// que se pueden cambiar como pastillas que abren su propio editor — en vez de
-// una lista de bloques con encabezados, que era lo de antes y se parecía más a
-// la Luniteca vieja. Lo que se toca es el dato en sí.
+// La portada arriba, sobre su propio color, y debajo el papel: primero lo que
+// cambia cada día (estado, página, nota) y luego lo demás. Lo que se toca es el
+// dato en sí, no un formulario.
 // `soloLectura` es para la estantería de otra persona: los mismos datos, sin
 // poder tocar nada. Las notas privadas no llegan siquiera (el backend las quita
 // de las entradas ajenas), así que aquí no hay nada que esconder: se cambian
@@ -34,6 +33,7 @@ export default function BookDetail({
   vuelo = null, soloLectura = false, deQuien = null, onGuardarEnMiEstanteria,
   onLibroAnadido, onAbrirLibro,
 }) {
+  const cantos = usarCantos()
   const libro = entry.book
   const paginas = totalPages(entry)
 
@@ -57,7 +57,7 @@ export default function BookDetail({
   // aparte, que sustituye al contenido de la ficha: son datos compartidos con
   // todo el club, no como el estado o las notas, que se tocan en el sitio.
   const [editando, setEditando] = useState(false)
-  // La ficha no se desmonta al cerrarse (ver PantallaInferior/Luniteca.jsx),
+  // La ficha no se desmonta al cerrarse (ver PantallaFicha/Luniteca.jsx),
   // así que sin esto cerrar en mitad de una edición — con el gesto de
   // arrastre, el velo o "atrás", que cierran directo sin pasar por el botón
   // de arriba — dejaba `editando` en true, y la siguiente ficha que se abría
@@ -73,7 +73,8 @@ export default function BookDetail({
   // Libros de la saga y del mismo autor (ver Relacionados.jsx). Solo cuando
   // la ficha ya está abierta del todo y el libro ha aterrizado: hasta
   // entonces, nada que compita con la animación de abrir.
-  const relacionadosListos = abierta && !editando && (!vuelo || vuelo.aterrizado)
+  const [posada, setPosada] = useState(false)
+  const relacionadosListos = abierta && !editando && posada
   const relacionados = useRelacionados(libro.id, relacionadosListos)
   const hojaSugerencia = useHoja(null)
 
@@ -92,45 +93,26 @@ export default function BookDetail({
   }, [libro.id, abierta])
 
   return (
-    <PantallaInferior
+    <PantallaFicha
       abierta={abierta}
       onCerrar={onCerrar}
+      vuelo={vuelo}
       refCuerpo={cuerpo}
-      // Abierta desde la estantería, la ficha no sube: el libro vuela hasta
-      // ella y la ficha se descubre cuando aterriza (ver VueloDelLibro).
-      aparicion={vuelo ? 'fundido' : 'subir'}
-      visible={!vuelo || vuelo.sentido !== 'vuelta'}
-      cabecera={
-        /* El botón de volver flota sobre la portada en vez de ocupar una barra
-           propia: así la portada empieza arriba del todo y la ficha se lee como
-           una página, no como una pantalla con cabecera. */
-        <div className="pointer-events-none sticky top-0 z-10 flex justify-between px-3">
-          {/* Editando, la flecha sale de la edición y no de la ficha: si cerrara
-              del todo se perderían los cambios sin avisar. */}
-          <motion.button
-            onClick={() => (editando ? setEditando(false) : onCerrar())}
-            aria-label={editando ? 'Descartar cambios' : 'Volver a la estantería'}
-            data-pulsa="0.92"
-            className="pointer-events-auto mt-1 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface/90 text-ink shadow-sm backdrop-blur"
-          >
-            <IconArrowLeft className="h-5 w-5" />
-          </motion.button>
-          {/* El lápiz solo si hay con qué guardar: desde la actividad se abre
-              tu propio registro para tocar estado, fechas o nota, pero los
-              datos del LIBRO (que son de todo el club) se editan desde la
-              estantería, que es donde está esa maquinaria. */}
-          {!editando && !soloLectura && onGuardarLibro && (
-            <motion.button
-              onClick={() => setEditando(true)}
-              aria-label="Editar los datos del libro"
-              data-pulsa="0.92"
-              className="pointer-events-auto mt-1 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface/90 text-ink shadow-sm backdrop-blur"
-            >
-              <IconPencil className="h-[18px] w-[18px]" />
-            </motion.button>
-          )}
-        </div>
-      }
+      alPosarse={setPosada}
+      clave={libro.id}
+      portadaUrl={libro.cover_url}
+      cabeza={cantos && <Titular libro={libro} paginas={paginas} cifras={cifrasDe(entry)} />}
+      portada={<Cover url={libro.cover_url} title={libro.title} priority relieve realce={false} ajustar className="sombra-portada" />}
+      // Editando, la ✕ sale de la edición y no de la ficha: si cerrara del todo
+      // se perderían los cambios sin avisar.
+      onX={() => (editando ? setEditando(false) : onCerrar())}
+      etiquetaCerrar={editando ? 'Descartar cambios' : 'Cerrar'}
+      // El lápiz solo si hay con qué guardar: desde la actividad se abre tu
+      // propio registro, pero los datos del LIBRO (que son de todo el club) se
+      // editan desde la estantería, que es donde está esa maquinaria.
+      accion={!editando && !soloLectura && onGuardarLibro && (
+        <button onClick={() => setEditando(true)} aria-label="Editar los datos del libro" data-pulsa="0.9" className="ficha-redondo"><IconPencil className="h-5 w-5" /></button>
+      )}
     >
       {editando ? (
         <BookEditForm
@@ -144,60 +126,35 @@ export default function BookDetail({
           onGuardar={async (borrador) => { await onGuardarLibro(borrador); setEditando(false) }}
         />
       ) : (
-      <div ref={contenido} className="mx-auto w-full max-w-md px-6 pb-kb">
-        <div className="flex flex-col items-center text-center">
-          {/* La marca es para la animación de abrir desde la estantería: ahí
-              es donde tiene que aterrizar el libro que sale volando. */}
-          {/* Con el libro en vuelo, su hueco espera vacío: la portada de la
-              ficha aparece justo cuando el libro aterriza encima, y así no se
-              ven las dos a la vez. */}
-          {/* Sin fundido a propósito: el libro aterriza justo encima y con el
-              mismo tamaño, así que el relevo es invisible si se hace de golpe.
-              Con una transición quedaba un parpadeo con el hueco vacío, entre
-              que el libro se retira y la portada acaba de aparecer. */}
-          <div
-            className="w-[168px] shrink-0"
-            data-portada-ficha
-            style={{ opacity: vuelo && !vuelo.aterrizado ? 0 : 1 }}
-          >
-            <Cover
-              url={libro.cover_url}
-              title={libro.title}
-              priority
-              relieve
-              realce={false}
-              ajustar
-              className="sombra-portada"
-            />
-          </div>
-
-          <h2 className="mt-5 font-display text-[1.6rem] font-bold leading-tight tracking-[-0.02em]">
-            {libro.title}
-          </h2>
-          {libro.author && <p className="mt-1.5 text-[15px] text-ink-dim">{libro.author}</p>}
-
-          {/* De quién es lo que se está mirando. Sin esto, la ficha de otra
-              persona es idéntica a la tuya salvo por lo que no deja tocar, y
-              no se sabe de quién son esas fechas ni esa nota. */}
+        <div ref={contenido}>
+          {!cantos && <Titular libro={libro} paginas={paginas} />}
+          {/* De quién es lo que se está mirando: si no, no se sabe de quién son
+              esas fechas ni esa nota. */}
           {soloLectura && deQuien && (
-            <p className="mt-2 flex items-center justify-center gap-1.5 text-xs text-ink-mute">
-              <Avatar jugador={deQuien} size={20} />
+            <p className="al-centro mt-3 flex items-center justify-center gap-2 text-[15px] text-ink-dim">
+              <Avatar jugador={deQuien} size={26} />
               En la estantería de {deQuien.name}
             </p>
           )}
 
-          {/* La ficha técnica del libro, que no se edita desde aquí: es del
-              libro compartido, no de tu copia. */}
-          {(libro.genre || libro.year || paginas) && (
-            <p className="mt-3 text-xs text-ink-mute">
-              {[libro.genre, libro.year, paginas && `${paginas} pág.`].filter(Boolean).join(' · ')}
-            </p>
+          {!soloLectura && <div className="mt-5"><EditorEstado entry={entry} onActualizar={actualizar} /></div>}
+
+          {llevaProgreso && (
+            <div className="mt-6">
+              {soloLectura ? <VisorProgreso entry={entry} /> : <EditorProgreso entry={entry} onActualizar={actualizar} />}
+            </div>
           )}
 
-          {/* Y esto sí es tuyo: cada pastilla enseña su valor y se toca para
-              cambiarlo. En la estantería de otro, las mismas pastillas sin
-              tocar nada. */}
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+          {/* En la estantería de otra persona, un libro sin puntuar no dice nada. */}
+          {puedePuntuar && !(soloLectura && !(entry.rating > 0)) && (
+            <div className="al-centro mt-3 flex justify-center">
+              {soloLectura
+                ? <span className="py-2"><StarRating rating={entry.rating} size={36} /></span>
+                : <EditableRating centrada rating={entry.rating} onChange={v => onActualizar({ rating: v })} />}
+            </div>
+          )}
+
+          <div className="al-centro mt-4 flex flex-wrap justify-center gap-2">
             {soloLectura ? (
               <>
                 <StatusChip status={entry.status} />
@@ -208,65 +165,33 @@ export default function BookDetail({
               </>
             ) : (
               <>
-                <EditorEstado entry={entry} onActualizar={actualizar} />
                 <EditorFechas entry={entry} onActualizar={onActualizar} />
                 <EditorCarpeta entry={entry} carpetas={carpetas} onActualizar={onActualizar} />
                 <EditorFormato entry={entry} onActualizar={onActualizar} />
                 <EditorPrecio entry={entry} onActualizar={onActualizar} />
                 {llevaLecturas && <EditorLecturas entry={entry} onActualizar={onActualizar} />}
+                {puedePuntuar && <BotonTop entry={entry} />}
               </>
             )}
           </div>
 
-          {/* Sin número debajo: la nota ya se lee en las propias estrellas. En
-              la estantería de otra persona, un libro sin puntuar no dice nada:
-              antes salía un "Sin puntuar" que solo ocupaba sitio. */}
-          {puedePuntuar && !(soloLectura && !(entry.rating > 0)) && (
-            <div className="mt-5">
-              {soloLectura
-                ? <StarRating rating={entry.rating} size={22} />
-                : <EditableRating rating={entry.rating} onChange={r => onActualizar({ rating: r })} size={26} />}
-            </div>
-          )}
-
-          {llevaProgreso && (
-            <div className="mt-6 w-full">
-              {soloLectura
-                ? <VisorProgreso entry={entry} />
-                : <EditorProgreso entry={entry} onActualizar={actualizar} />}
-            </div>
-          )}
-
           {/* El audiolibro, si lo hay: solo en tu propia ficha (escucharlo
-              depende de tenerlo en tu estantería) y de momento solo en /kokito. */}
+              depende de tenerlo en tu estantería). */}
           {CON_AUDIOLIBROS && !soloLectura && <BloqueAudiolibro bookId={libro.id} abierta={abierta} version={lecturaGuardada} pagina={entry.current_page} />}
 
-          {/* Lo que se puede hacer con el libro de otro: quedárselo. */}
-          {/* La key ata el botón al libro: la ficha ya no se desmonta al
-              cerrarla, así que sin ella seguía diciendo "añadido" al abrir el
-              siguiente libro, que no lo estaba. */}
-          {soloLectura && onGuardarEnMiEstanteria && (
-            <BotonGuardarlo key={libro.id} onGuardar={onGuardarEnMiEstanteria} />
-          )}
-        </div>
+          {/* La key ata el botón al libro: la ficha no se desmonta al cerrarla,
+              y sin ella seguía diciendo «añadido» en el siguiente. */}
+          {soloLectura && onGuardarEnMiEstanteria && <BotonGuardarlo key={libro.id} onGuardar={onGuardarEnMiEstanteria} />}
 
-        <div className="mt-9">
-          <Apartado titulo="Sinopsis">
-            <Sinopsis texto={libro.synopsis} />
-          </Apartado>
+          <div className="mt-6"><Sinopsis texto={libro.synopsis} /></div>
 
-          <Relacionados parte="saga" libro={libro} lista={relacionadosListos} relacionados={relacionados} onElegir={hojaSugerencia.abrir} />
+          {!soloLectura && <EditorNotas key={libro.id} notes={entry.notes} onGuardar={notes => onActualizar({ notes })} />}
 
-          {!soloLectura && (
-            <Apartado titulo="Tus notas">
-              <EditorNotas notes={entry.notes} onGuardar={notes => onActualizar({ notes })} />
-            </Apartado>
-          )}
-
-          <OtrasLecturas libroId={libro.id} exceptoId={deQuien?.id} />
-
-          <Relacionados parte="autor" libro={libro} lista={relacionadosListos} relacionados={relacionados} onElegir={hojaSugerencia.abrir} />
-        </div>
+          <div className="mt-8">
+            <Relacionados parte="saga" libro={libro} lista={relacionadosListos} relacionados={relacionados} onElegir={hojaSugerencia.abrir} />
+            <OtrasLecturas libroId={libro.id} exceptoId={deQuien?.id} />
+            <Relacionados parte="autor" libro={libro} lista={relacionadosListos} relacionados={relacionados} onElegir={hojaSugerencia.abrir} />
+          </div>
         </div>
       )}
 
@@ -278,7 +203,7 @@ export default function BookDetail({
         }}
         onAbrirLibro={onAbrirLibro}
       />
-    </PantallaInferior>
+    </PantallaFicha>
   )
 }
 
@@ -318,7 +243,7 @@ export function BotonGuardarlo({ onGuardar }) {
           setEstado(e?.status === 409 ? 'ya' : 'error')
         }
       }}
-      className={`mt-7 flex h-12 w-full items-center justify-center gap-2 rounded-xl2 text-[15px] font-semibold transition-[transform,background-color,color] active:scale-[0.99] ${
+      className={`mt-7 flex h-14 w-full items-center justify-center gap-2 rounded-xl2 text-[17px] font-bold transition-[transform,background-color,color] active:scale-[0.99] ${
         puesto
           ? 'border border-line bg-surface text-ink-dim'
           : estado === 'error'
@@ -352,62 +277,60 @@ function OtrasLecturas({ libroId, exceptoId }) {
 
   if (!otras?.length) return null
 
-  return (
-    <Apartado titulo={otras.length === 1 ? 'Alguien más lo ha leído' : 'Otros que lo han leído'}>
-      <ul className="flex flex-col divide-y divide-[color:var(--color-line)]">
-        {otras.map(l => (
-          <li key={l.id}>
-            <button
-              onClick={() => navegar(`/quien/${l.player.id}?libro=${libroId}`)}
-              className="flex w-full items-center gap-3 py-2.5 text-left"
-            >
-              <Avatar jugador={l.player} size={32} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm">{l.player.name}</span>
-                <span className="block text-xs text-ink-mute">
-                  {readingDatesLabel(l) || ESTADOS_TEXTO[l.status] || ''}
-                </span>
+  // Tenerlo no es haberlo leído: cada cosa en su grupo.
+  const leido = otras.filter(l => LEIDO.includes(l.status))
+  const tienen = otras.filter(l => !LEIDO.includes(l.status))
+  const lista = personas => (
+    <ul className="flex flex-col divide-y divide-[color:var(--color-line)]">
+      {personas.map(l => (
+        <li key={l.id}>
+          <button
+            onClick={() => navegar(`/quien/${l.player.id}?libro=${libroId}`)}
+            className="flex w-full items-center gap-3 py-2.5 text-left"
+          >
+            <Avatar jugador={l.player} size={32} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm">{l.player.name}</span>
+              <span className="block text-xs text-ink-mute">
+                {(l.status === 'read' && readingDatesLabel(l)) || ESTADOS_TEXTO[l.status] || ''}
               </span>
-              {l.rating > 0 && <StarRating rating={l.rating} />}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </Apartado>
+            </span>
+            {l.rating > 0 && <StarRating rating={l.rating} />}
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+
+  return (
+    <>
+      {leido.length > 0 && (
+        <Apartado titulo={leido.length === 1 ? 'Alguien más lo ha leído' : 'Otros que lo han leído'}>{lista(leido)}</Apartado>
+      )}
+      {tienen.length > 0 && (
+        <Apartado titulo={tienen.length === 1 ? 'Alguien más lo tiene' : 'Otros que lo tienen'}>{lista(tienen)}</Apartado>
+      )}
+    </>
   )
 }
 
+const LEIDO = ['read', 'rereading']
 const ESTADOS_TEXTO = {
-  reading:   'Leyéndolo ahora',
-  rereading: 'Releyéndolo',
-  to_read:   'Lo tiene pendiente',
-  dropped:   'Lo dejó a medias',
-  read:      'Leído',
+  reading:      'Leyéndolo ahora',
+  rereading:    'Releyéndolo',
+  want_to_read: 'Por leer',
+  dropped:      'Lo dejó a medias',
+  read:         'Leído',
 }
 
 function Apartado({ titulo, children }) {
   return (
     <section className="mb-8">
-      <h3 className="mb-2.5 text-[11px] uppercase tracking-[0.14em] text-ink-mute">{titulo}</h3>
+      <h3 className="mb-2 font-display text-xl font-bold tracking-[-0.02em]">{titulo}</h3>
       {children}
     </section>
   )
 }
-
-// Mismo gesto que la puntuación: mantener pulsado, arrastrar, soltar guarda.
-//
-// El arrastre va por DESPLAZAMIENTO (3px por página) y no por la posición
-// absoluta del dedo sobre la barra: así la precisión no depende de lo ancha
-// que quepa la barra en el móvil, se puede seguir afinando más allá de su
-// borde, y si un gesto no basta, soltar y volver a mantener sigue ajustando
-// desde donde se quedó en vez de reiniciar.
-const PX_POR_PAGINA = 3
-const ZOOM_PROGRESO = 1.3
-
-// Por qué página va, con la misma cara en tu estantería y en la de otra
-// persona: la caja, "Pág. X de Y", el porcentaje y la barra. Lo único que
-// cambia es que la de otro no se puede arrastrar.
-const CAJA_PROGRESO = 'mx-auto w-full max-w-[300px] rounded-xl2 border border-line px-3 py-2.5'
 
 // Qué lado enseñar: físico por defecto, y solo se puede elegir cuando el
 // formato es "ambos" Y se conocen las dos paginaciones — con una sola
@@ -432,38 +355,19 @@ function useLadoProgreso(entry) {
   return { lado: ladoEfectivo, setLado, hayDos, total: ladoEfectivo === 'ereader' ? ereader : fisico }
 }
 
-// El interruptor Físico/eReader, solo cuando de verdad hay dos paginaciones
-// entre las que elegir. Mismo dibujo que el de las tres vistas de la
-// estantería (una pastilla que desliza detrás de la opción activa).
 function InterruptorLado({ lado, onCambiar }) {
-  return (
-    <div className="mx-auto mb-2.5 inline-flex rounded-full border border-line p-0.5 text-xs">
-      {[['fisico', 'Físico'], ['ereader', 'eReader']].map(([id, etiqueta]) => (
-        <button
-          key={id}
-          onClick={() => onCambiar(id)}
-          aria-pressed={lado === id}
-          className="relative px-3 py-1 font-semibold"
-        >
-          {lado === id && (
-            <Pastilla grupo="progreso-lado" className="absolute inset-0 rounded-full bg-accent" />
-          )}
-          <span className={`relative ${lado === id ? 'text-on-accent' : 'text-ink-dim'}`}>{etiqueta}</span>
-        </button>
-      ))}
-    </div>
-  )
+  return <Segmentos etiqueta="Páginas de" opciones={[['fisico', 'Físico'], ['ereader', 'eReader']]} elegida={lado} onElegir={onCambiar} className="mb-4" />
 }
 
-function TripasProgreso({ pagina, total, resaltado = false }) {
+function Cifras({ pagina, total, onTocar = null }) {
+  const Caja = onTocar ? 'button' : 'div'
   return (
-    <>
-      <div className={`mb-1.5 flex justify-between text-xs ${resaltado ? 'font-bold text-accent' : 'text-ink-dim'}`}>
-        <span>Pág. {pagina} de {total}</span>
-        <span>{Math.round((pagina / total) * 100)}%</span>
-      </div>
-      <ProgressBar pct={Math.round((pagina / total) * 100)} />
-    </>
+    <Caja onClick={onTocar || undefined} aria-label={onTocar ? 'Escribir la página' : undefined} className="flex w-full items-baseline justify-between text-left tabular-nums">
+      <strong className="font-display text-[2.125rem] font-bold leading-none tracking-[-0.02em]">
+        {pagina}<small className="font-sans text-base font-medium tracking-normal text-ink-dim"> de {total}</small>
+      </strong>
+      <span className="text-base font-medium text-ink-dim">{Math.round((pagina / total) * 100)} %</span>
+    </Caja>
   )
 }
 
@@ -474,93 +378,128 @@ function VisorProgreso({ entry }) {
   return (
     <div>
       {hayDos && <InterruptorLado lado={lado} onCambiar={setLado} />}
-      <div className={CAJA_PROGRESO}>
-        <TripasProgreso pagina={pagina} total={total} />
-      </div>
+      <Cifras pagina={pagina} total={total} />
+      <div className="regla" style={{ '--p': pagina / total }} aria-hidden><i /></div>
     </div>
   )
 }
 
+// Por qué página va. La regla se arrastra (cuenta lo que se mueve el dedo, no
+// dónde se posa, así que un toque no cambia nada) y tocar la cifra abre los
+// botones para apuntar la página exacta.
 function EditorProgreso({ entry, onActualizar }) {
   const { lado, setLado, hayDos, total } = useLadoProgreso(entry)
-  const [editando, setEditando] = useState(false)
   const [previa, setPrevia] = useState(null)
-  const barra = useRef(null)
-  const temporizador = useRef(null)
-  const arrastrando = useRef(false)
-  const xInicial = useRef(0)
-  const paginaInicial = useRef(0)
-
+  const gesto = useRef(null)
+  const hoja = useHoja()
   const paginaBase = paginaEnLado(entry, lado) ?? 0
-  const pagina = editando ? previa : paginaBase
+  const pagina = previa ?? paginaBase
 
-  function terminar(guardar) {
-    clearTimeout(temporizador.current)
-    if (!arrastrando.current) return
-    arrastrando.current = false
-    setEditando(false)
-    if (guardar && previa != null && previa !== paginaBase) {
-      if (previa >= total && entry.status !== 'read') {
-        // Llegar al final arrastrando es, en la práctica, decir "lo he
-        // terminado": se aplican las mismas reglas que al cambiar el estado a
-        // mano (fecha de fin, suma una lectura). `statusPatch` ya calcula el
-        // current_page final a partir del total de siempre (el físico, o el
-        // único que haya), así que da igual desde qué lado se haya llegado.
-        onActualizar(statusPatch('read', entry))
-      } else if (previa < total && entry.status === 'read') {
-        // Y al revés, bajar del final en uno ya leído lo devuelve a "leyendo"
-        // — nunca a "releyendo", que eso es una decisión que se toma a mano.
-        onActualizar({ ...statusPatch('reading', entry), current_page: paginaDesdeLado(entry, lado, previa) })
-      } else {
-        onActualizar({ current_page: paginaDesdeLado(entry, lado, previa) })
-      }
+  function guardar(nueva) {
+    if (nueva === paginaBase) return
+    if (nueva >= total && entry.status !== 'read') {
+      // Llegar al final es decir «lo he terminado»: las mismas reglas que al
+      // cambiar el estado a mano (fecha de fin, suma una lectura).
+      onActualizar(statusPatch('read', entry))
+    } else if (nueva < total && entry.status === 'read') {
+      // Y al revés, bajar del final en uno ya leído lo devuelve a «leyendo»;
+      // nunca a «releyendo», que es una decisión que se toma a mano.
+      onActualizar({ ...statusPatch('reading', entry), current_page: paginaDesdeLado(entry, lado, nueva) })
+    } else {
+      onActualizar({ current_page: paginaDesdeLado(entry, lado, nueva) })
     }
-    setPrevia(null)
   }
 
   if (!total) {
-    return (
-      <p className="text-center text-xs text-ink-mute">
-        Sin número de páginas no se puede llevar la cuenta de por dónde vas.
-      </p>
-    )
+    return <p className="text-[15px] text-ink-dim">Sin número de páginas no se puede llevar la cuenta de por dónde vas.</p>
+  }
+
+  const soltar = guarda => {
+    const g = gesto.current
+    gesto.current = null
+    if (!g) return
+    if (guarda && g.pagina != null) guardar(g.pagina)
+    setPrevia(null)
+  }
+  const teclear = ev => {
+    const paso = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[ev.key]
+    if (paso) { ev.preventDefault(); guardar(Math.max(0, Math.min(total, paginaBase + paso))) }
   }
 
   return (
     <div>
       {hayDos && <InterruptorLado lado={lado} onCambiar={setLado} />}
-      <motion.div
-        ref={barra}
-        onPointerDown={(ev) => {
-          temporizador.current = setTimeout(() => {
-            arrastrando.current = true
-            setEditando(true)
-            xInicial.current = ev.clientX
-            paginaInicial.current = paginaBase
-            setPrevia(paginaBase)
-            try { barra.current.setPointerCapture(ev.pointerId) } catch { /* el navegador puede negarlo */ }
-          }, MANTENER_MS)
+      <Cifras pagina={pagina} total={total} onTocar={() => hoja.abrir()} />
+      <div
+        data-propio
+        role="slider"
+        tabIndex={0}
+        aria-label="Página"
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={pagina}
+        className="regla"
+        data-coge={previa != null || undefined}
+        style={{ '--p': pagina / total }}
+        onKeyDown={teclear}
+        onPointerDown={ev => {
+          ev.currentTarget.setPointerCapture?.(ev.pointerId)
+          gesto.current = { x: ev.clientX, desde: paginaBase, ancho: ev.currentTarget.clientWidth, pagina: null }
+          setPrevia(paginaBase)
         }}
-        onPointerMove={(ev) => {
-          if (!arrastrando.current) return
-          const paginas = (ev.clientX - xInicial.current) / PX_POR_PAGINA
-          setPrevia(Math.round(Math.max(0, Math.min(total, paginaInicial.current + paginas))))
+        onPointerMove={ev => {
+          const g = gesto.current
+          if (!g) return
+          if (g.pagina == null && Math.abs(ev.clientX - g.x) < 4) return
+          g.pagina = Math.max(0, Math.min(total, Math.round(g.desde + ((ev.clientX - g.x) / g.ancho) * total)))
+          setPrevia(g.pagina)
         }}
-        onPointerUp={() => terminar(true)}
-        onPointerCancel={() => terminar(false)}
-        onContextMenu={(ev) => { if (editando) ev.preventDefault() }}
-        animate={{ transform: `scale(${editando ? ZOOM_PROGRESO : 1})` }}
-        transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-        title="Mantén pulsado para ajustar el progreso"
-        // Mismo motivo que en la puntuación: la página se ajusta de lado y el
-        // desplazamiento vertical sigue siendo del scroll. Esta barra ocupa 300px
-        // de ancho y una buena franja de alto, así que era la más fácil de tocar
-        // sin querer.
-        className={`${CAJA_PROGRESO} touch-pan-y select-none`}
+        onPointerUp={() => soltar(true)}
+        onPointerCancel={() => soltar(false)}
       >
-        <TripasProgreso pagina={pagina} total={total} resaltado={editando} />
-      </motion.div>
+        <i /><b />
+      </div>
+      <HojaPagina hoja={hoja} pagina={paginaBase} total={total} onGuardar={guardar} />
     </div>
+  )
+}
+
+// La página exacta: los saltos de costumbre y, para lo demás, escribirla.
+function HojaPagina({ hoja, pagina, total, onGuardar }) {
+  const [valor, setValor] = useState(pagina)
+  const [abiertaAntes, setAbiertaAntes] = useState(false)
+  if (hoja.abierta !== abiertaAntes) { setAbiertaAntes(hoja.abierta); if (hoja.abierta) setValor(pagina) }
+  const poner = n => setValor(Math.max(0, Math.min(total, n)))
+  const redondo = 'h-[58px] w-[58px] shrink-0 rounded-full bg-surface text-3xl leading-none'
+  return (
+    <HojaInferior abierta={hoja.abierta} titulo="¿Por dónde vas?" onCerrar={hoja.cerrar}>
+      <div className="flex items-center justify-between gap-3 py-2">
+        <button className={redondo} data-pulsa="0.88" onClick={() => poner(valor - 1)} aria-label="Una menos">−</button>
+        <input
+          value={valor}
+          onChange={ev => poner(Number(ev.target.value.replace(/\D/g, '').slice(0, 5)) || 0)}
+          inputMode="numeric"
+          enterKeyHint="done"
+          onKeyDown={ev => { if (ev.key === 'Enter') ev.currentTarget.blur() }}
+          aria-label="Página"
+          className="w-full min-w-0 bg-transparent text-center font-display text-[4.25rem] font-bold leading-none tracking-[-0.04em] tabular-nums outline-none"
+        />
+        <button className={redondo} data-pulsa="0.88" onClick={() => poner(valor + 1)} aria-label="Una más">+</button>
+      </div>
+      <p className="text-center text-[15px] text-ink-dim">de {total} páginas</p>
+      <div className="mt-5 grid grid-cols-4 gap-2">
+        {[5, 10, 25, 50].map(n => (
+          <button key={n} data-pulsa="0.94" onClick={() => poner(valor + n)} className="h-12 rounded-xl2 bg-surface text-base font-semibold">+{n}</button>
+        ))}
+      </div>
+      <button
+        data-pulsa="0.97"
+        onClick={() => { hoja.cerrar(); onGuardar(valor) }}
+        className="mb-1 mt-4 h-14 w-full rounded-xl2 bg-accent text-[17px] font-bold text-on-accent"
+      >
+        Guardar
+      </button>
+    </HojaInferior>
   )
 }
 
@@ -590,15 +529,18 @@ function EditorNotas({ notes, onGuardar }) {
   }
 
   return (
-    <div>
-      <textarea
-        value={texto}
-        onChange={e => setTexto(e.target.value)}
-        onBlur={alSalir}
-        rows={4}
-        placeholder="Lo que te haya parecido, citas, por dónde ibas…"
-        className="w-full resize-none rounded-xl2 border border-line bg-surface p-3 text-[15px] leading-relaxed outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line"
-      />
+    <div className="mt-6">
+      <label className="block rounded-xl2 bg-surface px-[17px] py-3.5 text-ink-dim transition-shadow focus-within:shadow-[inset_0_0_0_2px_var(--color-accent)]">
+        <span className="mb-1.5 block text-sm">Tus notas, que solo ves tú</span>
+        <textarea
+          value={texto}
+          onChange={e => setTexto(e.target.value)}
+          onBlur={alSalir}
+          rows={4}
+          placeholder="Lo que quieras recordar"
+          className="block w-full resize-none bg-transparent text-base leading-relaxed text-ink outline-none placeholder:text-ink-mute"
+        />
+      </label>
       <AnimatePresence>
         {guardado && (
           <motion.p

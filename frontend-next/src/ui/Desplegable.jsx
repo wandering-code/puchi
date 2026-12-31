@@ -77,9 +77,6 @@ export default function Desplegable({ abierto = true, children, className = '', 
       abriendo: abierto,
       t: abierto ? LLEGADA : SALIDA,
       encoge: extraAlPlegar == null ? null : el.offsetHeight + extraAlPlegar,
-      // El atributo también: la tarjeta de una sección cambia de forma al
-      // quedarse plegada (ver .titulo-banda en index.css), y el telón tiene
-      // que medir ese final para llevar ahí lo de debajo.
       plegar: si => { el.style.display = si ? 'none' : ''; el.toggleAttribute('data-plegado', si) },
     })
     // El contenido, con el fundido a destiempo: abriendo aparece cuando lo de

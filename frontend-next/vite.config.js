@@ -206,8 +206,8 @@ export default defineConfig(({ mode }) => {
         display: 'standalone',
         orientation: 'portrait',
         // El --color-bg del tema claro (index.css), como el splash.
-        background_color: '#f5f0e7',
-        theme_color: '#f5f0e7',
+        background_color: '#ffffff',
+        theme_color: '#ffffff',
         lang: 'es',
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },

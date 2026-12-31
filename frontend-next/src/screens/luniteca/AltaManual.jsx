@@ -1,9 +1,9 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { api } from '../../platform/api'
 import { FORMATO_LABEL, STATUS_LABEL, subirLomo, subirPortada } from './shelf'
 import { Cover } from './piezas'
-import { CamposFecha } from './editores'
+import { CamposFecha, Segmentos } from './editores'
 import { RellenarDatos, TamanoLibro } from './BookEditForm'
 import { Chip, usarSugerencias } from './ListaPrevia'
 import { TARJETA_TENIDA } from './colorPortada'
@@ -15,7 +15,6 @@ import { AccionesFoto } from './FotoLibro'
 import { useDeshacerAlta } from './deshacerAlta'
 import { IconChevron } from '../../ui/icons'
 import Desplegable from '../../ui/Desplegable'
-import { LLEGADA } from '../../ui/curvas'
 import TinteDePortada from './TinteDePortada'
 import Marco from '../../ui/Marco'
 
@@ -52,9 +51,9 @@ const A_RELLENAR = ['author', 'genre', 'synopsis', 'year', 'num_pages', 'isbn', 
 
 const num = (v) => (v === '' || v == null ? null : Number(v))
 
-export default function AltaManual({ onAnadido, onHecho, alClub, estanteria }) {
+export default function AltaManual({ onAnadido, onHecho, alClub, estanteria, inicial = null }) {
   const avisarAlta = useDeshacerAlta()
-  const [datos, setDatos] = useState(VACIO)
+  const [datos, setDatos] = useState(() => ({ ...VACIO, ...inicial }))
   // Las fotos no se suben hasta que el libro existe (la galería de portadas y
   // lomos cuelga de /books/{id}), así que hasta entonces se quedan aquí: el
   // recorte ya hecho y una URL local para verlo.
@@ -311,7 +310,7 @@ export default function AltaManual({ onAnadido, onHecho, alClub, estanteria }) {
           onAlternar={() => alternar('estanteria')}
         >
         <Campo etiqueta="Cómo entra">
-          <PastillasEstado estado={datos.status} onElegir={id => setDatos(d => ({ ...d, status: id }))} />
+          <Segmentos etiqueta="Cómo entra" opciones={ESTADOS.map(id => [id, STATUS_LABEL[id]])} elegida={datos.status} onElegir={id => setDatos(d => ({ ...d, status: id }))} />
         </Campo>
 
         {/* Las fechas que tienen sentido para el estado elegido, y solo esas:
@@ -433,7 +432,7 @@ export default function AltaManual({ onAnadido, onHecho, alClub, estanteria }) {
         type="submit"
         disabled={guardando}
         data-pulsa="0.98"
-        className="mt-5 h-12 w-full rounded-xl2 bg-accent text-[15px] font-semibold text-on-accent disabled:opacity-60"
+        className="mt-5 h-14 w-full rounded-xl2 bg-accent text-[17px] font-bold text-on-accent disabled:opacity-60"
       >
         {guardando
           ? (alClub ? 'Proponiendo…' : 'Añadiendo…')
@@ -521,7 +520,7 @@ function HojaFoto({ hoja, tipo, libro, titulo, ayuda, hayFoto, onArchivo, onQuit
         <button
           type="button"
           onClick={() => { hoja.cerrar(); onQuitar() }}
-          className="mt-3 h-11 w-full rounded-xl2 border border-line text-sm text-ink-dim"
+          className="mt-3 h-11 w-full rounded-xl2 bg-surface-2 text-sm text-ink-dim"
         >
           Quitar la foto
         </button>
@@ -557,11 +556,11 @@ function Bloque({ titulo, resumen, abierto, onAlternar, children }) {
   const marco = useRef(null)
   return (
     <section className="relative isolate mt-3">
-      <Marco ref={marco} radio={28} resaltado={abierto} />
+      <Marco ref={marco} radio={28} />
       <button type="button" onClick={onAlternar} aria-expanded={abierto} className="flex w-full items-center gap-3 px-4 py-3.5 text-left">
         <span className="min-w-0 flex-1">
-          <span className="block font-display text-[16px] font-bold leading-tight tracking-[-0.01em]">{titulo}</span>
-          {resumen && <span className="mt-0.5 block truncate text-[12.5px] text-ink-dim">{resumen}</span>}
+          <span className="block font-display text-lg font-bold leading-tight tracking-[-0.01em]">{titulo}</span>
+          {resumen && <span className="mt-0.5 block truncate text-sm text-ink-dim">{resumen}</span>}
         </span>
         <IconChevron className={`h-4 w-4 shrink-0 text-ink-mute transition-transform duration-200 ${abierto ? 'rotate-180' : ''}`} />
       </button>
@@ -572,69 +571,7 @@ function Bloque({ titulo, resumen, abierto, onAlternar, children }) {
   )
 }
 
-// El estado con el que entra. La pastilla de fondo se desliza hasta el
-// elegido, como antes, a la frecuencia de la pantalla: se planta de golpe en
-// su sitio y tamaño nuevos, y lo que se anima es un transform desde donde
-// estaba (FLIP), que lo hace la GPU. Ni Motion con layoutId (JavaScript, a 60
-// en Safari) ni transiciones de ancho (hilo principal, también a 60).
 const ESTADOS = ['want_to_read', 'reading', 'read', 'dropped']
-
-function PastillasEstado({ estado, onElegir }) {
-  const caja = useRef(null)
-  const pastilla = useRef(null)
-  const botones = useRef({})
-  const [sitio, setSitio] = useState(null)
-  const anterior = useRef(null)
-
-  useLayoutEffect(() => {
-    const medir = () => {
-      const b = botones.current[estado]
-      if (b) setSitio({ x: b.offsetLeft, y: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight })
-    }
-    medir()
-    const ro = new ResizeObserver(medir)
-    if (caja.current) ro.observe(caja.current)
-    return () => ro.disconnect()
-  }, [estado])
-
-  // De dónde viene: el sitio de antes, escalado al tamaño nuevo.
-  useLayoutEffect(() => {
-    const p = pastilla.current
-    const de = anterior.current
-    anterior.current = sitio
-    if (!p || !de || !sitio || (de.x === sitio.x && de.y === sitio.y && de.w === sitio.w)) return
-    const desde = `translate(${de.x - sitio.x}px, ${de.y - sitio.y}px) scale(${de.w / sitio.w}, ${de.h / sitio.h})`
-    p.animate([{ transform: desde }, { transform: 'none' }], {
-      duration: LLEGADA.duration * 1000, easing: `cubic-bezier(${LLEGADA.ease.join(', ')})`,
-    })
-  }, [sitio])
-
-  return (
-    <div ref={caja} className="relative flex flex-wrap gap-2">
-      {sitio && (
-        <span
-          ref={pastilla}
-          aria-hidden
-          className="absolute origin-top-left rounded-full bg-accent-soft"
-          style={{ left: sitio.x, top: sitio.y, width: sitio.w, height: sitio.h }}
-        />
-      )}
-      {ESTADOS.map(id => (
-        <button
-          key={id}
-          ref={n => { botones.current[id] = n }}
-          type="button"
-          onClick={() => onElegir(id)}
-          className={`relative rounded-full border px-3.5 py-2 text-sm ${
-            estado === id ? 'border-accent-line text-accent' : 'border-line text-ink-dim'
-          }`}
-        >
-          {STATUS_LABEL[id]}
-        </button>
-      ))}
-    </div>
-  )
-}
 
 // Lo que va puesto en un bloque, en una línea: "Dune, Frank Herbert", o lo
 // que se puede poner si todavía no hay nada.
@@ -645,12 +582,12 @@ function resumen(partes, vacio, antes = '') {
   return antes + (antes ? texto : texto.charAt(0).toUpperCase() + texto.slice(1))
 }
 
-const ENTRADA = 'h-12 w-full rounded-xl2 border border-line bg-bg/60 px-3.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line'
+const ENTRADA = 'h-[52px] w-full rounded-xl2 bg-surface-2/70 px-4 text-base text-ink outline-none transition-shadow placeholder:text-ink-mute focus:shadow-[inset_0_0_0_2px_var(--color-accent)]'
 
 function Campo({ etiqueta, className = '', children }) {
   return (
     <label className={`mt-4 block ${className}`}>
-      <span className="mb-1.5 block px-1 text-[13px] text-ink-dim">{etiqueta}</span>
+      <span className="mb-1.5 block px-1 text-sm text-ink-dim">{etiqueta}</span>
       {children}
     </label>
   )

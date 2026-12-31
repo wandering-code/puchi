@@ -1,3 +1,4 @@
+import { idiomaDe } from './editores'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { api } from '../../platform/api'
@@ -151,7 +152,7 @@ export function Relacionados({ libro, lista, parte, relacionados, onElegir }) {
       {(reservaAutor || (parte === 'autor' && delAutor.length > 0)) && (
         <Desplegable key={`autor-${libro.id}`}>
           <section className="mb-8">
-            <h3 className="mb-3 text-[11px] uppercase tracking-[0.14em] text-ink-mute">
+            <h3 className="mb-3 font-display text-lg font-bold tracking-[-0.02em] text-ink">
               Más de {libro.author}
             </h3>
             {reservaAutor ? (
@@ -189,7 +190,7 @@ function ReservaTira({ conLinea = false }) {
     <div className="-mx-6 flex gap-3 overflow-hidden px-6 pb-1" aria-hidden>
       {Array.from({ length: 5 }).map((_, i) => (
         <div key={i} className={`${ANCHO_PORTADA} shrink-0`}>
-          <div className="aspect-[2/3] animate-pulse rounded-md bg-surface-2" />
+          <div className="aspect-[.65] animate-pulse rounded-tapa bg-surface-2" />
           {conLinea ? <div className="my-2 h-3" /> : <div className="h-2.5" />}
           {conLinea && <div className="h-[15px] py-[3px]"><div className="h-full w-12 animate-pulse rounded bg-surface-2" /></div>}
           <div className="mt-0.5 h-[33px] space-y-[4.5px] pt-[2px]">
@@ -228,7 +229,7 @@ function Desplegable({ children }) {
 // personas de Actividad.
 function Tira({ children, refTira }) {
   return (
-    <div ref={refTira} className="tira-sin-barra -mx-6 flex snap-x snap-proximity gap-3 overflow-x-auto scroll-px-6 px-6 pb-1">
+    <div ref={refTira} className="tira-sin-barra -mx-6 -mt-1.5 flex snap-x snap-proximity gap-3 overflow-x-auto scroll-px-6 px-6 pb-1 pt-1.5">
       {children}
     </div>
   )
@@ -261,7 +262,7 @@ function Saga({ grupo, onElegir }) {
 
   return (
     <section className="mb-8">
-      <h3 className="mb-3 flex items-baseline justify-between gap-3 text-[11px] uppercase tracking-[0.14em] text-ink-mute">
+      <h3 className="mb-3 flex items-baseline justify-between gap-3 font-display text-lg font-bold tracking-[-0.02em] text-ink">
         <span className="min-w-0 truncate">{grupo.label}</span>
         {actual && (
           <span className="shrink-0 normal-case tracking-normal">
@@ -361,7 +362,7 @@ function Sugerencia({ s, onElegir, etiqueta, linea, refNodo }) {
           className={`relative rounded-md ${actual ? 'ring-2 ring-accent ring-offset-2 ring-offset-[color:var(--color-bg)]' : ''}`}
         >
           <div style={{ opacity: tuyo ? 0.55 : 1 }} className="transition-opacity">
-            <Cover url={s.cover_url} title={s.title} />
+            <Cover url={s.cover_url} title={s.title} enHueco />
           </div>
           {conMarca && (
             <span
@@ -422,7 +423,7 @@ export function HojaSugerencia({ hoja, onAnadido, onAbrirLibro }) {
         <div className="pb-2">
           <div className="flex gap-4">
             <div className="w-[96px] shrink-0">
-              <Cover url={v.cover_url} title={v.title} />
+              <Cover url={v.cover_url} title={v.title} ajustar />
             </div>
             <div className="min-w-0 flex-1 pt-1">
               {v.author && <p className="text-[15px] text-ink-dim">{v.author}</p>}
@@ -432,7 +433,7 @@ export function HojaSugerencia({ hoja, onAnadido, onAbrirLibro }) {
                 </p>
               )}
               {v.in_shelf && (
-                <p className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs text-ink-dim">
+                <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-xs text-ink-dim">
                   <span className="h-2 w-2 rounded-full" style={{ background: STATUS_COLOR[v.shelf_status] || 'var(--color-read)' }} />
                   En tu estantería{STATUS_LABEL[v.shelf_status] ? ` · ${STATUS_LABEL[v.shelf_status]}` : ''}
                 </p>
@@ -440,7 +441,7 @@ export function HojaSugerencia({ hoja, onAnadido, onAbrirLibro }) {
             </div>
           </div>
           {v.synopsis ? (
-            <p className="mt-5 whitespace-pre-line text-[15px] leading-[1.7] text-ink-dim">{textoPlano(v.synopsis)}</p>
+            <p lang={idiomaDe(v.synopsis)} className="mt-5 whitespace-pre-line hyphens-auto text-justify text-[15px] leading-[1.7] text-ink-dim">{textoPlano(v.synopsis)}</p>
           ) : (
             <p className="mt-5 text-sm text-ink-mute">Sin sinopsis.</p>
           )}
@@ -473,7 +474,7 @@ function PieSugerencia({ s, onAnadido, onAbrirLibro, onCerrar }) {
     return onAbrirLibro && s.book_id ? (
       <button
         onClick={() => { onCerrar(); onAbrirLibro(s.book_id) }}
-        className="flex h-12 w-full items-center justify-center rounded-xl2 border border-line bg-surface text-[15px] font-semibold text-ink transition-transform active:scale-[0.99]"
+        className="flex h-12 w-full items-center justify-center rounded-xl2 bg-surface text-[15px] font-semibold text-ink transition-transform active:scale-[0.99]"
       >
         Ver su ficha
       </button>

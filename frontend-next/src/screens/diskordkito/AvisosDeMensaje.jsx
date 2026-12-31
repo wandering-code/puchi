@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAvisos } from '../../platform/avisos'
-import { CANAL_DEL_CLUB, useChat } from '../../platform/chat'
+import { useChat } from '../../platform/chat'
 import Avatar from '../../ui/Avatar'
 
 // El puente entre "ha llegado un mensaje" y "sale un aviso".

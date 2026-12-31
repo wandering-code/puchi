@@ -1,6 +1,6 @@
 import { esAdmin } from '../platform/auth'
 import { CON_AUDIOLIBROS } from '../platform/variante'
-import { IconActividad, IconAudiolibro, IconAuriculares, IconBooks, IconChat, IconClub, IconEscudo, IconHome, IconSettings } from '../ui/icons'
+import { IconActividad, IconAudiolibro, IconAuriculares, IconBooks, IconChat, IconClub, IconEscudo, IconHome, IconInfo, IconSettings } from '../ui/icons'
 
 // Las secciones de la app, en un solo sitio.
 //
@@ -19,7 +19,7 @@ export const SECCIONES = [
     to: '/',
     label: 'Inicio',
     Icon: IconHome,
-    resumen: 'La guía de la app y por dónde empezar.',
+    resumen: 'Lo que estás leyendo, tu año y lo último de los demás.',
   },
   {
     to: '/luniteca',
@@ -39,6 +39,7 @@ export const SECCIONES = [
   {
     to: '/club',
     label: 'Club de lectura',
+    corto: 'Club',
     Icon: IconClub,
     soloClub: true,
     resumen: 'La estantería del club, con lo que toca leer ahora.',
@@ -53,6 +54,7 @@ export const SECCIONES = [
   {
     to: '/diskordkito',
     label: 'Diskordkito',
+    corto: 'Chat',
     Icon: IconChat,
     soloClub: true,
     resumen: 'Hablar con el club, y con cada uno por separado.',
@@ -64,9 +66,9 @@ export const SECCIONES = [
   },
   {
     to: '/actividad',
-    label: 'Actividad',
+    label: 'Comunidad',
     Icon: IconActividad,
-    resumen: 'Lo que van leyendo, terminando y puntuando los demás.',
+    resumen: 'Qué lee cada uno, sus estanterías y lo último que ha pasado.',
     puntos: [
       'Desde aquí entras en la estantería de cualquiera: se ve y se maneja igual que la tuya, pero sin poder tocar nada suyo.',
       'Un libro que le veas a alguien te lo puedes guardar en la tuya sin salir de donde estás.',
@@ -90,11 +92,17 @@ export const SECCIONES = [
     Icon: IconSettings,
     resumen: 'Cómo se ve la app y con qué pantalla arranca.',
     puntos: [
-      'Claro y oscuro. También está a un toque en el pie del menú lateral.',
-      'Cómo se separan las secciones de la estantería.',
+      'Claro y oscuro. También está a un toque en tu cara, arriba a la derecha.',
+      'El orden de las secciones de la estantería, su color y cuáles se ven.',
       'Con qué pantalla quieres que arranque Puchi.',
       'La decoración de temporada (Halloween, Navidad…), que viene puesta y se puede quitar.',
     ],
+  },
+  {
+    to: '/guia',
+    label: 'Guía',
+    Icon: IconInfo,
+    resumen: 'Qué se puede hacer en cada parte de Puchi.',
   },
   {
     to: '/audiolibros',
@@ -138,4 +146,25 @@ export function seccionesDe(player) {
 // y entonces su preferencia ya no vale y se vuelve a Inicio.
 export function puedeVer(player, ruta) {
   return seccionesDe(player).some(s => s.to === ruta)
+}
+
+// Las cuatro de la barra de abajo: el club y su chat para quien está en él, y
+// lo de los demás y los ajustes para quien no. El resto, en la hoja de perfil.
+const EN_LA_BARRA = { club: ['/', '/luniteca', '/club', '/diskordkito'], solo: ['/', '/luniteca', '/actividad', '/ajustes'] }
+export const rutasDe = player => EN_LA_BARRA[player?.club_member ? 'club' : 'solo']
+
+export function deLaBarra(player) {
+  return rutasDe(player).map(to => SECCIONES.find(s => s.to === to))
+}
+
+export function fueraDeLaBarra(player) {
+  return seccionesDe(player).filter(s => !rutasDe(player).includes(s.to))
+}
+
+// De qué lado entra una pantalla: las de la barra están una al lado de otra, en
+// su orden, y las demás, más allá de la última.
+export function lugarDe(player, ruta) {
+  // En el ordenador están todas en la columna, una debajo de otra.
+  const i = (innerWidth >= 900 ? seccionesDe(player).map(s => s.to) : rutasDe(player)).indexOf(ruta)
+  return i >= 0 ? i : ruta.endsWith('/numeros') ? 12 : ruta.startsWith('/quien/') ? 11 : 10
 }

@@ -55,7 +55,18 @@ export const RELIEVE_LIBRO = relieveLibro()
 // alargada que 2/3, perdía título y pie por el recorte). Con `ajustar` la
 // caja adopta la proporción REAL de la portada en cuanto se conoce (antes de
 // eso, mientras carga, se usa 2/3 como reserva) y no se recorta nada.
-export function Cover({ url, title, className = '', priority = false, relieve = false, realce = true, ajustar = false }) {
+// `enHueco`: la de los listados. Todas ocupan lo mismo y se ven enteras: la
+// imagen se ajusta a la forma común (casi todas se le parecen, y no se nota).
+// Las muy distintas, como las cuadradas, se verían deformadas: van con su forma
+// dentro del mismo marco, sobre ellas mismas desenfocadas. Lleva data-tapa, que
+// es lo que vuela a la ficha; al ir y volver solo se escala, no se recorta.
+// `nota`: la puntuación, en su esquina. No vuela: se queda en el marco y se va y
+// vuelve con un fundido (vuelo.js).
+const HUECO_TAPA = 0.65   // la misma que .hueco-tapa, en index.css
+const PARECIDA = 0.13
+
+export function Cover({ url, title, className = '', priority = false, urgente = false, relieve = false, realce = true, ajustar = false, enHueco = false, nota = 0 }) {
+  ajustar ||= enHueco
   const [roto, setRoto] = useState(false)
   const [cargada, setCargada] = useState(() => yaVista(url))
   // Con `ajustar`, la proporción real se toma de la caché si ya se conoce, en
@@ -69,11 +80,15 @@ export function Cover({ url, title, className = '', priority = false, relieve = 
   // marcada como cargada.
   if (urlPrevia !== url) { setUrlPrevia(url); setRoto(false); setCargada(yaVista(url)); setRatioNatural(ajustar ? proporcionConocida(url) : null) }
   const hayImagen = !!url && !roto
+  const rara = enHueco && hayImagen && !!ratioNatural && Math.abs(ratioNatural / HUECO_TAPA - 1) > PARECIDA
+  const forma = enHueco && !rara ? HUECO_TAPA : ratioNatural || 2 / 3
+  const anchura = rara ? `${Math.min(1, ratioNatural / HUECO_TAPA) * 100}%` : undefined
 
-  return (
+  const caja = (
     <div
-      className={`relative overflow-hidden rounded-md bg-surface-2 ${realce ? 'relieve-portada' : ''} ${ajustar ? '' : 'aspect-[2/3]'} ${className}`}
-      style={ajustar ? { aspectRatio: ratioNatural || 2 / 3 } : undefined}
+      data-tapa={enHueco || undefined}
+      className={`relative overflow-hidden rounded-tapa bg-surface-2 ${realce ? 'relieve-portada' : ''} ${ajustar ? '' : 'aspect-[2/3]'} ${className}`}
+      style={ajustar ? { aspectRatio: forma, width: anchura } : undefined}
     >
       {/* Sin portada se pinta el título dentro del hueco. En la cuadrícula el
           título ya no va debajo (la portada identifica el libro de sobra), así
@@ -82,7 +97,7 @@ export function Cover({ url, title, className = '', priority = false, relieve = 
         <div className="flex h-full w-full flex-col items-center justify-center gap-1 px-1.5 text-center">
           <LomoSinPortada />
           {title && (
-            <span className="line-clamp-4 text-[9px] leading-tight text-ink-mute">{title}</span>
+            <span className="line-clamp-4 text-[11px] font-semibold leading-tight text-ink-dim">{title}</span>
           )}
         </div>
       )}
@@ -96,7 +111,10 @@ export function Cover({ url, title, className = '', priority = false, relieve = 
             src={url}
             alt=""
             loading={priority ? 'eager' : 'lazy'}
-            decoding="async"
+            // Si ya se ha visto en esta sesión está en memoria: que salga en el
+            // mismo fotograma, o al cambiar de vista vuelan huecos en blanco.
+            decoding={cargada ? 'sync' : 'async'}
+            fetchPriority={urgente ? 'high' : undefined}
             onError={() => setRoto(true)}
             onLoad={e => {
               portadasVistas.add(url)
@@ -106,7 +124,7 @@ export function Cover({ url, title, className = '', priority = false, relieve = 
               setRatioNatural(ratio)
               recordarProporcion(url, ratio)
             }}
-            className={`absolute inset-0 h-full w-full transition-opacity duration-[250ms] ${cargada ? 'opacity-100' : 'opacity-0'} ${ajustar ? 'object-contain' : 'object-cover'}`}
+            className={`absolute inset-0 h-full w-full transition-opacity duration-[250ms] ${cargada ? 'opacity-100' : 'opacity-0'} ${enHueco ? 'object-fill' : ajustar ? 'object-contain' : 'object-cover'}`}
           />
         </>
       )}
@@ -123,10 +141,18 @@ export function Cover({ url, title, className = '', priority = false, relieve = 
           recorta la portada contra el fondo, y en oscuro es lo único que
           separa una portada oscura de un fondo casi negro. */}
       <span
-        className="pointer-events-none absolute inset-0 rounded-md"
+        className="pointer-events-none absolute inset-0 rounded-tapa"
         style={{ boxShadow: 'inset 0 0 0 1px var(--filo-portada)' }}
       />
     </div>
+  )
+  if (!enHueco) return caja
+  return (
+    <span className="hueco-tapa">
+      {rara && <img src={url} alt="" aria-hidden className="hueco-fondo" />}
+      {caja}
+      {nota > 0 && <span className="nota-tapa">{nota.toLocaleString('es')}</span>}
+    </span>
   )
 }
 
@@ -240,15 +266,17 @@ function FilaEstrellas({ valor, size }) {
 //   cada medio punto cae en una zona que se acierta.
 // - Solo se guarda al soltar, así que se puede recorrer arriba y abajo hasta
 //   dar con la nota sin mandar una petición por cada paso.
-export const MANTENER_MS = 320
-const ZOOM_PUNTUACION = 1.6
+const MANTENER_MS = 180
+const ZOOM_PUNTUACION = 1.14
 
-export function EditableRating({ rating, onChange, size = 26 }) {
+export function EditableRating({ rating, onChange, size = 40, centrada = false }) {
   const [editando, setEditando] = useState(false)
   const [previo, setPrevio] = useState(null)
   const fila = useRef(null)
   const temporizador = useRef(null)
   const arrastrando = useRef(false)
+  const desde = useRef(null)
+  const coger = useRef(null)
 
   function valorEn(clientX) {
     const caja = fila.current?.getBoundingClientRect()
@@ -258,11 +286,12 @@ export function EditableRating({ rating, onChange, size = 26 }) {
     // quitar la puntuación, y 0 es justo lo que ya trata el resto de la app
     // como "sin puntuar" (StarRating no pinta nada, los `rating > 0` de la
     // ficha y la actividad la esconden). No hace falta guardar null aparte.
-    return Math.max(0, Math.min(5, Math.round(proporcion * 5 * 2) / 2))
+    return Math.max(0, Math.min(5, Math.ceil(proporcion * 10 - 0.35) / 2))
   }
 
   function terminar(guardar) {
     clearTimeout(temporizador.current)
+    desde.current = null
     if (!arrastrando.current) return
     arrastrando.current = false
     setEditando(false)
@@ -273,23 +302,34 @@ export function EditableRating({ rating, onChange, size = 26 }) {
   const mostrado = editando ? previo : (rating || 0)
 
   return (
+    // Centrada va sin el número: las estrellas ya lo dicen.
+    <span className="flex items-center gap-4">
     <motion.div
       ref={fila}
+      data-propio
       onPointerDown={(ev) => {
-        temporizador.current = setTimeout(() => {
+        const x = ev.clientX, id = ev.pointerId, nodo = ev.currentTarget
+        desde.current = x
+        coger.current = clientX => {
           arrastrando.current = true
           setEditando(true)
-          setPrevio(rating || 0)
-          try { ev.target.setPointerCapture(ev.pointerId) } catch { /* el navegador puede negarlo; el gesto sigue valiendo */ }
-        }, MANTENER_MS)
+          setPrevio(valorEn(clientX))
+          try { nodo.setPointerCapture(id) } catch { /* el navegador puede negarlo; el gesto sigue valiendo */ }
+        }
+        clearTimeout(temporizador.current)
+        temporizador.current = setTimeout(() => { if (desde.current != null) coger.current(x) }, MANTENER_MS)
       }}
-      onPointerMove={(ev) => { if (arrastrando.current) setPrevio(valorEn(ev.clientX)) }}
+      // Mantener pulsado o, directamente, arrastrar de lado.
+      onPointerMove={(ev) => {
+        if (arrastrando.current) setPrevio(valorEn(ev.clientX))
+        else if (desde.current != null && Math.abs(ev.clientX - desde.current) > 6) { clearTimeout(temporizador.current); coger.current(ev.clientX) }
+      }}
       onPointerUp={() => terminar(true)}
       onPointerCancel={() => terminar(false)}
       onContextMenu={(ev) => { if (editando) ev.preventDefault() }}
       animate={{ transform: `scale(${editando ? ZOOM_PUNTUACION : 1})` }}
       transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-      title="Mantén pulsado para puntuar"
+      title="Mantén pulsado o arrastra para puntuar"
       // touch-action fijo, no solo mientras se edita: si el scroll de la
       // página gana la carrera antes de que se cumpla la espera, el gesto se
       // pierde a medias.
@@ -297,7 +337,7 @@ export function EditableRating({ rating, onChange, size = 26 }) {
       // sube o baja tiene que poder desplazar la ficha. Con touch-none, tocar
       // justo encima de las estrellas dejaba la ficha clavada, y no había forma
       // de adivinar por qué.
-      className="inline-flex touch-pan-y select-none items-center"
+      className={`${centrada ? 'origin-bottom' : '-ml-0.5 origin-left'} inline-flex touch-pan-y select-none items-center py-2`}
       role="slider"
       aria-label="Puntuación"
       aria-valuemin={0}
@@ -306,23 +346,11 @@ export function EditableRating({ rating, onChange, size = 26 }) {
     >
       <FilaEstrellas valor={mostrado} size={size} />
     </motion.div>
-  )
-}
-
-// Tu puntuación, en la esquina de la portada. Un número se lee de un vistazo
-// en una cuadrícula donde cada portada mide 76px; cinco estrellas a ese tamaño
-// hay que pararse a contarlas. Con coma decimal, que es como se escribe en
-// español (4,5 y no 4.5).
-export function NotaBadge({ rating }) {
-  if (!rating) return null
-  return (
-    // Sin z-index: con z-10 competía de tú a tú con la barra de herramientas
-    // pegada arriba y, al ir después en el documento, ganaba — las notas se
-    // veían pasar POR ENCIMA de la barra al hacer scroll. Va después de la
-    // portada en el marcado, que es todo lo que necesita para pintarse encima
-    // de ella.
-    <span className="absolute right-1 top-1 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold leading-none text-on-accent shadow-sm">
-      {rating.toLocaleString('es')}
+    {!centrada && (
+    <strong className="whitespace-nowrap font-display text-[1.375rem] font-bold leading-none tabular-nums transition-transform duration-300 ease-out-soft" style={{ transform: editando ? 'translateX(26px)' : 'none' }}>
+      {mostrado ? mostrado.toLocaleString('es') : 'Sin nota'}
+    </strong>
+    )}
     </span>
   )
 }
@@ -349,6 +377,24 @@ export function ProgressBar({ entry, pct: pctProp, className = '' }) {
   )
 }
 
+// Qué libro es, en su ficha: el título, quién lo escribe y la ficha técnica, que
+// es del libro compartido y no de la copia de cada uno. Con `cifras` («Cantos»),
+// lo que da un número va en grande junto a la portada y no se repite debajo.
+export function Titular({ libro, paginas, cifras = null }) {
+  const sale = que => cifras?.some(c => c.que === que)
+  const datos = [libro.genre, paginas && !sale('paginas') && `${paginas} páginas`, !sale('ano') && libro.year].filter(Boolean)
+  return (
+    <div className="titular" data-largo={libro.title.length > 30 || undefined}>
+      <h2>{libro.title}</h2>
+      <div>
+        {cifras?.length > 0 && <dl className="cifras">{cifras.map(c => <div key={c.que}><dt>{c.dice}</dt><dd>{c.n}</dd></div>)}</dl>}
+        {libro.author && <p>{libro.author}</p>}
+        {datos.length > 0 && <small>{datos.join(' · ')}</small>}
+      </div>
+    </div>
+  )
+}
+
 // ─── Etiquetas ─────────────────────────────────────────────────────────────
 export function StatusDot({ status, className = '' }) {
   return (
@@ -362,7 +408,7 @@ export function StatusDot({ status, className = '' }) {
 
 export function StatusChip({ status }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-xs text-ink-dim">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-xs text-ink-dim">
       <StatusDot status={status} />
       {STATUS_LABEL[status] || status}
     </span>
@@ -371,7 +417,7 @@ export function StatusChip({ status }) {
 
 export function Chip({ children }) {
   return (
-    <span className="inline-flex items-center rounded-full border border-line bg-surface px-2.5 py-1 text-xs text-ink-dim">
+    <span className="inline-flex items-center rounded-full bg-surface px-2.5 py-1 text-xs text-ink-dim">
       {children}
     </span>
   )
@@ -396,7 +442,7 @@ export function PagesLabel({ entry, modo = 'paginas' }) {
 // la barra y la etiqueta; en los lomos, ver Lomos.jsx.
 
 // La pastilla con el porcentaje o las páginas. En tinta y no en el acento:
-// la de la nota (NotaBadge) es naranja y va en la misma esquina, y un «83%»
+// la de la nota (.nota-tapa) es naranja y va en la misma esquina, y un «83%»
 // del mismo color se confundía con una puntuación.
 // Tocarla cambia de una forma a
 // la otra (la misma preferencia que en las tarjetas). Es un <span>, no un

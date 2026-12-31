@@ -4,7 +4,8 @@ import { LLEGADA, SALIDA, enCss } from '../../ui/curvas'
 import { createPortal } from 'react-dom'
 import { motion, usePresence } from 'motion/react'
 import { useArrastreParaCerrar } from '../../ui/arrastre'
-import { FONDO_REBOTE, TINTE } from './panel'
+import { algoEncima } from '../../ui/barra'
+import { oscurecerBarra } from '../../platform/tema'
 
 // Una pantalla completa que sube desde abajo: la ficha de un libro y añadir
 // libro. Es la hermana mayor de HojaInferior — misma llegada y mismo gesto para
@@ -26,7 +27,7 @@ const HUECO = 'max(2rem, env(safe-area-inset-top))'
 
 export default function PantallaInferior({
   abierta = true, onCerrar, cabecera, children, pie = null,
-  aparicion = 'subir', visible = true, refCuerpo = null, desdeAbajo = false,
+  aparicion = 'subir', visible = true, refCuerpo = null,
   // Por defecto 50. El reproductor de audiolibros va a 55: se abre desde la
   // ficha de un libro, que también es una PantallaInferior, y tiene que
   // quedar encima aunque esté montado antes en la página.
@@ -34,7 +35,6 @@ export default function PantallaInferior({
   // Para quien pone arriba una cabecera teñida (añadir libro, #85): la
   // franja del asa va del mismo tinte, y el rebote de iOS al tirar hacia
   // abajo estando arriba no enseña el fondo claro (ver más abajo).
-  cabeceraTenida = false,
 }) {
   // `aparicion`: 'subir' es la de siempre. 'fundido' es para cuando el libro ya
   // ha volado hasta aquí desde la estantería: la pantalla no puede subir
@@ -45,14 +45,14 @@ export default function PantallaInferior({
   // y solo se mueve. Quien la usa la mantiene montada con la última ficha que
   // se abrió, así que al abrir la siguiente no hay que levantar nada.
   const aVista = abierta && visible
+  useEffect(() => (aVista ? oscurecerBarra() : undefined), [aVista])
   // Con 'fundido' la pantalla ya está en su sitio desde el primer fotograma
   // aunque no se vea: así se puede medir dónde cae su portada mientras el libro
   // todavía está volando hacia ella.
-  // El gesto de cerrar va solo en el asa. Si estuviera en todo el panel, Motion
-  // le pondría touch-action al elemento que contiene el scroll y el contenido
-  // no se podría desplazar con el dedo (ver ui/arrastre.js).
-  const arrastre = useArrastreParaCerrar(onCerrar, { umbral: 110 })
+  // Se cierra tirando desde el asa o, con el dedo, desde cualquier punto si el
+  // contenido está arriba del todo (ver ui/arrastre.js).
   const cuerpo = useRef(null)
+  const arrastre = useArrastreParaCerrar(onCerrar, { umbral: 110, cuerpo: () => cuerpo.current })
   // Quien la usa puede querer el nodo del scroll (la conversación del chat lo
   // necesita para irse al último mensaje cuando llega uno nuevo). Se le pasa
   // por aquí en vez de que lo busque en el documento a ciegas.
@@ -101,6 +101,8 @@ export default function PantallaInferior({
     const id = setTimeout(quitar, SALIDA.duration * 1000 + 150)
     return () => clearTimeout(id)
   }, [presente, quitar])
+  // La barra de las secciones se aparta mientras esto esté encima.
+  useEffect(() => { if (abierta && presente) return algoEncima() }, [abierta, presente])
   const arriba = presente && abierta && !(estreno && subiendo)
   // Subiendo, el panel llega con su curva y se ve entero todo el rato: aparece
   // al abrir y se apaga cuando ya ha salido de la pantalla. Con el libro
@@ -129,11 +131,8 @@ export default function PantallaInferior({
   useLayoutEffect(() => {
     // El primer render no es un movimiento: la ficha nace donde le toca.
     if (!estrenada.current) { estrenada.current = true; if (!abierta) return }
-    // Al abrirse llega siempre por el principio… salvo un chat, donde el
-    // principio es el final: lo último dicho es lo que se viene a leer.
-    if (abierta && cuerpo.current) {
-      cuerpo.current.scrollTop = desdeAbajo ? cuerpo.current.scrollHeight : 0
-    }
+    // Al abrirse llega siempre por el principio.
+    if (abierta && cuerpo.current) cuerpo.current.scrollTop = 0
     // Si se cerró arrastrando, la capa de dentro se quedó donde se soltó (ver
     // el panel, abajo): vuelve a su sitio ahora, con la pantalla aún fuera.
     if (abierta) arrastre.y.set(0)
@@ -191,7 +190,9 @@ export default function PantallaInferior({
         style={{
           zIndex: nivel,
           top: HUECO,
-          pointerEvents: abierta && presente ? 'auto' : 'none',
+          // Lo que recibe toques es el panel: en el ordenador no llega a los
+          // lados, y tocar ahí cierra.
+          pointerEvents: 'none',
           willChange: 'transform',
           transform: arriba ? 'translateY(0%)' : 'translateY(100%)',
           opacity: aVista && !(estreno && !subiendo) ? 1 : 0,
@@ -205,37 +206,22 @@ export default function PantallaInferior({
         }}
       >
       <motion.div
-        className="flex h-full flex-col rounded-t-[28px] border-t border-line bg-bg sombra-panel"
+        className="flex h-full flex-col rounded-t-xl3 bg-bg nav:mx-auto nav:max-w-[760px]"
         ref={arrastre.panel}
-        style={{ y: arrastre.y }}
+        style={{ y: arrastre.y, pointerEvents: abierta && presente ? 'auto' : 'none' }}
       >
         {/* El asa ya no necesita apartarse de la zona segura: el panel entero
             empieza por debajo de ella. */}
-        <div {...arrastre.asa} className={`flex shrink-0 cursor-grab justify-center pb-1 pt-2 active:cursor-grabbing ${cabeceraTenida ? `rounded-t-[28px] ${TINTE}` : ''}`}>
-          <span className="h-1 w-10 rounded-full bg-line" />
+        <div {...arrastre.asa} className="flex shrink-0 cursor-grab justify-center pb-1 pt-2 active:cursor-grabbing">
+          <span className="h-[5px] w-10 rounded-full bg-ink/20" />
         </div>
 
-        {/* Con cabecera teñida, lo mismo que en la Luniteca (ver usarPanel):
-            el rebote de iOS al tirar hacia abajo enseña el fondo de la zona
-            que se desplaza, no lo que hay encima, así que ese fondo es del
-            tinte en su mitad de arriba y el contenido lleva el suyo propio
-            (también bajo las esquinas redondeadas de la cabecera). */}
         <div
           ref={ponerCuerpo}
           className="flex-1 overflow-y-auto overscroll-contain"
-          style={cabeceraTenida ? { background: FONDO_REBOTE } : undefined}
         >
-          {cabeceraTenida ? (
-            <div className="min-h-full bg-bg">
-              {cabecera}
-              {children}
-            </div>
-          ) : (
-            <>
-              {cabecera}
-              {children}
-            </>
-          )}
+          {cabecera && <div className="sticky top-0 z-10 bg-bg">{cabecera}</div>}
+          {children}
         </div>
 
         {/* El pie va FUERA del scroll: lo usa la conversación del chat para

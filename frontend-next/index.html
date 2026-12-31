@@ -5,12 +5,17 @@
     <!-- viewport-fit=cover: sin esto env(safe-area-inset-*) vale siempre 0 y
          la barra de gestos del iPhone se come el borde inferior en cuanto la
          app se abre desde el icono de inicio (sin barra de Safari debajo).
-         interactive-widget=resizes-content: al abrirse el teclado el viewport
-         de LAYOUT se encoge hasta donde empieza el teclado, así que no queda
-         ninguna franja que ningún elemento pueda pintar. Las dos vienen de lo
-         aprendido en la Puchi actual (issue #13); no se reabren sin motivo. -->
+         interactive-widget: en Android, resizes-content (la página se encoge
+         hasta el teclado). En iPhone lo cambia el script de abajo a
+         resizes-visual: con resizes-content Safari dejaba una franja blanca
+         sobre el teclado y tardaba en recuperar la página al cerrarlo
+         (comprobado en dispositivo, issue #134). -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="theme-color" content="#f5f0e7" />
+    <!-- Con font-display: optional solo se usan si llegan a tiempo: pedidas ya,
+         llegan. -->
+    <link rel="preload" href="/fonts/gabarito-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content="#ffffff" />
     <!-- iOS 17.4+ ya respeta el manifest, pero las versiones anteriores solo
          miran estas dos metas para abrir sin barra de navegador. -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -30,12 +35,16 @@
          claro antes del oscuro. Los colores son los --color-bg de index.css;
          si cambian allí, aquí también (y en scripts/splash-devices.json). -->
     <script>
+      if ('standalone' in navigator) {
+        var vp = document.querySelector('meta[name="viewport"]')
+        vp.content = vp.content.replace('resizes-content', 'resizes-visual')
+      }
       try {
         var t = localStorage.getItem('luni_tema')
         document.documentElement.dataset.tema = t === 'oscuro' ? 'oscuro' : 'claro'
       } catch (e) { document.documentElement.dataset.tema = 'claro' }
       if (document.documentElement.dataset.tema === 'oscuro')
-        document.querySelector('meta[name="theme-color"]').setAttribute('content', '#141009')
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', '#141214')
       // El logo, en el mismo punto que en la imagen de arranque de iOS. Esa
       // imagen ocupa la pantalla ENTERA, barra de estado incluida, y lleva el
       // logo en su centro; la página empieza DEBAJO de la barra (status-bar
@@ -49,19 +58,20 @@
       }
     </script>
     <style>
-      html, body { margin: 0; background: #f5f0e7; }
-      html[data-tema="oscuro"], html[data-tema="oscuro"] body { background: #141009; }
+      html, body { margin: 0; background: #ffffff; }
+      html[data-tema="oscuro"], html[data-tema="oscuro"] body { background: #141214; }
       /* El splash: el mismo que las imágenes de arranque de iOS
          (public/splash/). Fondo liso y logo de 48px al centro. */
-      .splash { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #f5f0e7; }
-      html[data-tema="oscuro"] .splash { background: #141009; }
+      .splash { position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center; justify-content: center; background: #ffffff; }
+      html[data-tema="oscuro"] .splash { background: #141214; }
       .splash img { width: 48px; height: 48px; object-fit: contain; transform: translateY(var(--splash-dy, 0px)); }
     </style>
   </head>
   <body>
-    <!-- React sustituye este splash en su primer render, ya con la app: con
-         la sesión guardada no se espera al servidor (platform/auth.jsx). -->
-    <div id="root"><div class="splash"><img src="/icons/splash-logo.webp" alt="" fetchpriority="high" /></div></div>
+    <!-- La app se monta debajo del splash, y platform/arranque.js lo quita
+         cuando lo que se va a ver está entero. -->
+    <div id="root"></div>
+    <div id="splash" class="splash"><img src="/icons/splash-logo.webp" alt="" fetchpriority="high" /></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

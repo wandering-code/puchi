@@ -68,7 +68,7 @@ export default function AvisoDeNovedades() {
           <AnimatePresence mode="wait" initial>
             <motion.div
               key={actual.id}
-              className="w-full max-w-sm overflow-hidden rounded-xl3 border border-line bg-surface shadow-xl"
+              className="w-full max-w-sm overflow-hidden rounded-xl3 bg-surface shadow-xl"
               initial={{ opacity: 0, transform: tf({ y: 18, scale: 0.97 }) }}
               animate={{ opacity: 1, transform: tf({ y: 0, scale: 1 }) }}
               exit={{ opacity: 0, transform: tf({ y: -10, scale: 0.98 }) }}

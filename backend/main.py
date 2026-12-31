@@ -176,6 +176,8 @@ os.makedirs(_UPLOAD_DIR, exist_ok=True)
 
 _SPINE_UPLOAD_DIR = os.path.join(os.path.dirname(__file__), 'uploads', 'spines')
 os.makedirs(_SPINE_UPLOAD_DIR, exist_ok=True)
+_BACKCOVER_UPLOAD_DIR = os.path.join(os.path.dirname(__file__), 'uploads', 'backcovers')
+os.makedirs(_BACKCOVER_UPLOAD_DIR, exist_ok=True)
 
 _COVER_CACHE_MAX_BYTES = 8 * 1024 * 1024  # portada razonable ~cientos de KB; 8MB da margen sin abrir la puerta a abusos
 
@@ -2310,6 +2312,27 @@ async def upload_cover(
     return {"url": url}
 
 
+@app.post("/books/{book_id}/backcover")
+async def upload_backcover(
+    book_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current: Player = Depends(get_current_player),
+):
+    """La foto de la contraportada, que se ve en la vitrina del top 5 (#136). No
+    entra en la galería de portadas ni toca el libro: quien la sube guarda la URL
+    en su cuenta (customization.next.contraportadas)."""
+    if not db.query(Book.id).filter(Book.id == book_id).first():
+        raise HTTPException(404, "Libro no encontrado")
+    ext = os.path.splitext(file.filename or '')[1].lower()
+    if ext not in ('.jpg', '.jpeg', '.png', '.webp', '.gif'):
+        ext = '.jpg'
+    filename = f"{uuid.uuid4().hex}{ext}"
+    with open(os.path.join(_BACKCOVER_UPLOAD_DIR, filename), 'wb') as f:
+        shutil.copyfileobj(file.file, f)
+    return {"url": f"/uploads/backcovers/{filename}"}
+
+
 @app.get("/books/{book_id}/covers")
 async def get_book_covers(
     book_id: int,
@@ -3220,6 +3243,33 @@ CLUB_ACTIVITY_EVENT_TYPES = {'proposed', 'voted'}
 def _log_activity(db, player_id: int, book_id: int, event_type: str, rating: float = None, times_read: int = None):
     db.add(Activity(player_id=player_id, book_id=book_id, event_type=event_type, rating=rating, times_read=times_read))
 
+# Hasta cuánto después se entiende que un cambio de estado corrige al anterior.
+_MARGEN_ESTADO_POR_ERROR = timedelta(hours=24)
+
+def _actividad_de_estado(db: Session, entry: PersonalShelf, antes: str):
+    """La actividad de cambiar un libro de estado (sin commit, #135). Marcarlo
+    leyendo o leído por error y corregirlo no deja rastro, y repetir el mismo
+    paso el mismo día no crea otro aviso. Lo de hace más de un día no se toca."""
+    desde = datetime.now(timezone.utc).replace(tzinfo=None) - _MARGEN_ESTADO_POR_ERROR
+    def recientes(*tipos):
+        return db.query(Activity).filter(
+            Activity.player_id == entry.player_id, Activity.book_id == entry.book_id,
+            Activity.event_type.in_(tipos), Activity.created_at >= desde,
+        )
+    if entry.status == 'want_to_read':
+        recientes('started', 'finished').delete(synchronize_session=False)
+    elif entry.status == 'reading':
+        if antes == 'read':
+            recientes('finished').delete(synchronize_session=False)
+        if not recientes('started').first():
+            _log_activity(db, entry.player_id, entry.book_id, 'started')
+    elif entry.status == 'read':
+        ya = recientes('finished').order_by(Activity.created_at.desc(), Activity.id.desc()).first()
+        if ya:
+            ya.rating, ya.times_read = entry.rating, entry.times_read
+        else:
+            _log_activity(db, entry.player_id, entry.book_id, 'finished', rating=entry.rating, times_read=entry.times_read)
+
 @app.post("/shelf/personal")
 async def add_to_personal_shelf(
     body: ShelfAddRequest,
@@ -3469,10 +3519,7 @@ async def update_personal_shelf(
     # Registrar actividad al cambiar estado
     status_changed = bool(body.status and body.status != old_status)
     if status_changed:
-        if body.status == 'reading':
-            _log_activity(db, current.id, entry.book_id, 'started')
-        elif body.status == 'read':
-            _log_activity(db, current.id, entry.book_id, 'finished', rating=entry.rating, times_read=entry.times_read)
+        _actividad_de_estado(db, entry, old_status)
     # Puntuar (o corregir la puntuación) NUNCA crea actividad nueva — solo
     # actualiza en el sitio la de "terminó" más reciente de este libro, si
     # existe. Así un tropiezo puntuando en el móvil (fácil de tocar la
