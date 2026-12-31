@@ -565,7 +565,7 @@
 .ficha-hoja { position: absolute; inset: 0; overflow: hidden; will-change: transform; }
 .ficha-fondo { position: absolute; inset: 0; background: var(--color-bg); }
 .ficha-fondo::before { content: ''; position: absolute; inset: 0 0 45%; background: var(--c); }
-.ficha-cuerpo { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+.ficha-cuerpo { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: none; scrollbar-width: none; }
 .ficha-cuerpo::-webkit-scrollbar { display: none; }
 .ficha-cartel { position: relative; z-index: 1; display: flex; justify-content: center; padding: calc(env(safe-area-inset-top, 0px) + 34px) 0 34px; }
 .ficha-tinte { position: absolute; inset: 0; background: var(--c); }

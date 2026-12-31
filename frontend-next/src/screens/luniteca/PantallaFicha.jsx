@@ -23,6 +23,25 @@ import FondoDePortada from './FondoDePortada'
 // data-propio y se queda fuera.
 const MUELLE = 'cubic-bezier(.22,1,.3,1)'
 
+// Para en seco el desplazamiento de la ficha antes de cerrarla. Con la inercia o
+// el rebote del iPhone aún en marcha, lo que hay dentro seguía moviéndose después
+// de medirlo, y el color del libro no caía en su franja. Lo que se mueva al
+// pararlo se le suma a la hoja: a la vista no cambia nada.
+//
+// El navegador desplaza por su cuenta y lo cuenta un fotograma después: si llega
+// un movimiento atrasado, se deshace antes de que se pinte. Devuelve cómo soltarla.
+function parar({ hoja, cuerpo, cartel }) {
+  const antes = cartel.getBoundingClientRect().top
+  cuerpo.style.overflow = 'hidden'
+  cuerpo.scrollTo({ top: Math.max(0, cuerpo.scrollTop), behavior: 'instant' })
+  const salto = antes - cartel.getBoundingClientRect().top
+  if (innerWidth < 900 && Math.abs(salto) > 0.5) hoja.style.transform = `translateY(${new DOMMatrixReadOnly(getComputedStyle(hoja).transform).m42 + salto}px)`
+  const fijo = cuerpo.scrollTop
+  const clavar = () => { if (Math.abs(cuerpo.scrollTop - fijo) > 0.5) cuerpo.scrollTo({ top: fijo, behavior: 'instant' }) }
+  cuerpo.addEventListener('scroll', clavar)
+  return () => { cuerpo.removeEventListener('scroll', clavar); cuerpo.style.overflow = '' }
+}
+
 export default function PantallaFicha({
   abierta, onCerrar, vuelo = null, portada, portadaUrl, clave, refCuerpo = null,
   cabeza = null, etiquetaCerrar = 'Cerrar', onX = onCerrar, accion = null, alPosarse, children,
@@ -40,6 +59,7 @@ export default function PantallaFicha({
     return { ...n, fondos: [n.fondo, n.tinte, n.cabeza].filter(Boolean), botones: n.hoja ? [...n.hoja.querySelectorAll('[data-boton-ficha]')] : [] }
   })
   const arrastrada = useRef(false)
+  const soltar = useRef(null)
   const alPosarseRef = useRef(alPosarse)
   alPosarseRef.current = alPosarse
 
@@ -55,6 +75,7 @@ export default function PantallaFicha({
       arrastrada.current = false
       hoja.getAnimations().forEach(x => x.cancel())
       hoja.style.transform = ''
+      soltar.current?.()
       cuerpo.scrollTop = 0
       let vigente = true, posada = 0
       const posar = ms => { posada = setTimeout(() => { velo.style.transition = 'none'; velo.style.opacity = 1; setMoviendose(false); alPosarseRef.current?.(true) }, ms) }
@@ -87,7 +108,10 @@ export default function PantallaFicha({
     if (capa.contains(document.activeElement)) document.activeElement.blur()
     ponerBarraDeFicha(null)
     setMoviendose(true)
+    soltar.current?.()
+    soltar.current = parar(nodos.current)
     const fin = () => {
+      soltar.current?.()
       capa.style.visibility = 'hidden'
       hoja.getAnimations().forEach(x => x.cancel())
       hoja.style.transform = ''
