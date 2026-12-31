@@ -1,24 +1,24 @@
 #!/usr/bin/env bash
 # Cambia qué versión de Puchi se sirve en la raíz (puchi.wanderingcode.dev).
 #
-#   ./cambiar-version.sh anterior   -> la de antes de pasar los audiolibros a
-#                                      producción (tag produccion-antes-audiolibros)
+#   ./cambiar-version.sh anterior   -> la de antes del aspecto nuevo (2026-12-31,
+#                                      tag produccion-antes-aspecto-nuevo)
 #   ./cambiar-version.sh nueva      -> la de ahora, la del repo (frontend-next/dist)
 #
 # Solo cambia la web: el backend y la base de datos son los mismos para las
-# dos (lo nuevo solo AÑADE rutas, tablas y columnas, y la versión anterior no
-# las usa). /kokito no se toca nunca: sigue siendo la de prueba.
+# dos (la anterior funciona igual con el servidor nuevo). /kokito no se toca.
 #
-# La anterior vive compilada en /home/wander/apps/puchi-anterior (un git
-# worktree en el tag), así que el cambio es instantáneo: no compila nada.
-# Copia de la base de datos de antes del cambio:
-#   /mnt/backups/puchi/puchi_antes_produccion_20261018.dump
-# (para restaurarla, ver la cabecera de backup.sh).
+# La anterior está ya compilada en /home/wander/apps/puchi-antes-aspecto, así que
+# el cambio es instantáneo: no compila nada. Por si hiciera falta también:
+#   - Servidor de antes: imagen puchi_backend:antes-aspecto-nuevo.
+#   - Datos de antes: /mnt/backups/puchi/puchi_antes_aspecto_nuevo_20261231.dump y
+#     puchi_uploads_antes_aspecto_nuevo_20261231.tar.gz (para restaurarlos, ver la
+#     cabecera de backup.sh).
 set -euo pipefail
 
 CONF=/etc/nginx/sites-enabled/puchi
 NUEVA=/home/wander/apps/puchi/frontend-next/dist
-ANTERIOR=/home/wander/apps/puchi-anterior/frontend-next/dist
+ANTERIOR=/home/wander/apps/puchi-antes-aspecto/dist
 
 case "${1:-}" in
   anterior) DESTINO=$ANTERIOR ;;
