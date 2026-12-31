@@ -1,0 +1,69 @@
+// Teclado del móvil para los bocetos. Un solo movimiento, nunca dos:
+//  1. El campo se enfoca con preventScroll, así Safari no sube la página por su cuenta.
+//  2. Lo que va pegado al teclado (.sube) sube una vez con transform. La altura del teclado se
+//     recuerda, para arrancar en el mismo toque y no cuando Safari avisa.
+//  3. Si el campo queda tapado, se desplaza solo su lista (.rueda), una vez y suave.
+//  4. La barra de abajo se va mientras se escribe.
+// Donde el teclado encoge la página (Android, interactive-widget) la altura sale 0 y nada sube.
+const CAMPOS = 'input, textarea'
+const vv = window.visualViewport
+const tactil = matchMedia('(pointer: coarse)').matches
+let kb = 0
+const recordar = (n) => { try { localStorage.setItem('bocetos_kb', n) } catch { /* privado */ } }
+const recordada = () => { try { return +localStorage.getItem('bocetos_kb') || 0 } catch { return 0 } }
+
+export function aplicar(raiz = document) {
+  const segura = document.getElementById('segura').offsetHeight
+  for (const e of raiz.querySelectorAll('.sube')) e.style.setProperty('--kb', `${kb ? kb - segura : 0}px`)
+  for (const e of raiz.querySelectorAll('.hueco')) e.style.height = `${kb}px`
+}
+function poner(n) { if (n !== kb) { kb = n; aplicar() } }
+function medir() {
+  const tapa = document.getElementById('app').offsetHeight - vv.height - vv.offsetTop
+  return tapa > 100 ? Math.round(tapa) : 0
+}
+const escribiendo = () => !!document.activeElement?.matches(CAMPOS)
+
+export function enfocar(campo) {
+  campo.focus({ preventScroll: true })
+  if (tactil && !kb && recordada()) poner(recordada())
+}
+
+export function vigilarTeclado() {
+  let desde = null, espera = 0, salida = 0
+  const revelar = () => {
+    clearTimeout(espera)
+    espera = setTimeout(() => {
+      const el = document.activeElement
+      const lista = escribiendo() && el.closest('.rueda')
+      if (!lista) return
+      const r = el.getBoundingClientRect(), c = lista.getBoundingClientRect()
+      const abajo = Math.min(c.bottom, vv.offsetTop + vv.height) - 16, arriba = c.top + 72
+      if (r.top < arriba || r.bottom > abajo) lista.scrollBy({ top: r.bottom > abajo ? r.bottom - abajo : r.top - arriba, behavior: 'smooth' })
+    }, 90)
+  }
+  vv?.addEventListener('resize', () => {
+    const n = medir()
+    if (n) recordar(n)
+    if (n || !escribiendo()) poner(n)
+    revelar()
+  })
+  document.addEventListener('focusin', (e) => {
+    if (!e.target.matches?.(CAMPOS)) return
+    clearTimeout(salida)
+    document.body.classList.add('escribe')
+    revelar()
+  })
+  document.addEventListener('focusout', () => {
+    clearTimeout(salida)
+    salida = setTimeout(() => { if (!escribiendo()) { document.body.classList.remove('escribe'); poner(0) } }, 60)
+  })
+  if (!tactil) return
+  document.addEventListener('touchstart', (e) => { const t = e.touches[0]; desde = { x: t.clientX, y: t.clientY } }, { passive: true })
+  document.addEventListener('touchend', (e) => {
+    const campo = e.target.closest?.(CAMPOS), t = e.changedTouches[0]
+    if (!campo || !desde || document.activeElement === campo || Math.hypot(t.clientX - desde.x, t.clientY - desde.y) > 10) return
+    e.preventDefault()
+    enfocar(campo)
+  }, { passive: false })
+}
