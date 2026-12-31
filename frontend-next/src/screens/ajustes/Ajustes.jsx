@@ -21,6 +21,7 @@ import { VISTAS, VISTAS_CANTOS, usarVista } from '../luniteca/estanteria'
 import { usarCantos } from '../../platform/diseno'
 import Vistazo from './Vistazo'
 import Techo from '../Techo'
+import TuPerfil, { FilaTuPerfil } from './TuPerfil'
 
 // Ajustes: cómo se ve la app, cómo se ve la estantería y lo demás.
 //
@@ -30,9 +31,12 @@ import Techo from '../Techo'
 // la fila se ve lo que hay puesto.
 export default function Ajustes() {
   const { player, logout } = useAuth()
+  const perfil = useHoja()
   return (
     <div className="ajustes pb-8">
       <Techo titulo="Ajustes" />
+      <FilaTuPerfil onAbrir={perfil.abrir} className="pb-4 pt-1" />
+      <TuPerfil abierta={!!perfil.abierta} onCerrar={perfil.cerrar} />
 
       {/* La vista previa se queda fija SOLO mientras se recorre lo que cambia
           en ella: es su contenedor el que la acota (sticky dentro de esta

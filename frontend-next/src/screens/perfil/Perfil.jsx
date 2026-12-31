@@ -1,6 +1,6 @@
 import { loMismo, recordado, recordar } from '../../platform/memoria'
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../../platform/api'
 import { useAuth } from '../../platform/auth'
 import { EMPTY_FILTERS, agruparEstanteria, copiarAMiEstanteria, generosDeAutores, opcionesDeFiltro } from '../luniteca/shelf'
@@ -12,7 +12,8 @@ import HojaFiltros from '../luniteca/HojaFiltros'
 import { useHoja } from '../luniteca/HojaInferior'
 import { useCapa } from '../../platform/capas'
 import { usarVuelo } from '../luniteca/usarVuelo'
-import { IconArrowLeft } from '../../ui/icons'
+import { anoDe, esp, leidosDe, resumen } from '../numeros/calculos'
+import { IconArrowLeft, IconChevron } from '../../ui/icons'
 import Top5 from '../top5/Top5'
 import { usarMiTop } from '../top5/datos'
 import Avatar from '../../ui/Avatar'
@@ -176,6 +177,8 @@ export default function Perfil() {
         tuyo={soyYo} onCambiar={ponerTop} onVerLibro={abrirEncima} tapado={!!abierto}
       />
 
+      <SusNumeros shelf={shelf} idQuien={idQuien} soyYo={soyYo} />
+
       {/* Las MISMAS herramientas que en tu estantería. */}
       <Mandos
         vista={vistaPedida} onVista={cambiarVista}
@@ -226,5 +229,22 @@ export default function Perfil() {
       )}
 
     </div>
+  )
+}
+
+// Su último año en una línea; al tocarla, todos sus números.
+function SusNumeros({ shelf, idQuien, soyYo }) {
+  const leidos = useMemo(() => leidosDe(shelf || []), [shelf])
+  if (!leidos.length) return null
+  const ano = Math.max(0, ...leidos.map(e => anoDe(e.finished_at) || 0))
+  const { libros, paginas, media } = resumen(ano ? leidos.filter(e => anoDe(e.finished_at) === ano) : leidos)
+  return (
+    <Link to={soyYo ? '/numeros' : `/quien/${idQuien}/numeros`} data-pulsa="0.98" className="sus-numeros">
+      <span>
+        <b>{soyYo ? 'Tus números' : 'Sus números'}</b>
+        {libros} {libros === 1 ? 'libro' : 'libros'}{ano ? ` en ${ano}` : ''}{paginas > 0 && ` · ${esp(paginas)} páginas`}{media && ` · ${media} de media`}
+      </span>
+      <IconChevron className="h-4 w-4 shrink-0 -rotate-90 text-ink-mute" />
+    </Link>
   )
 }

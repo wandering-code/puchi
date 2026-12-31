@@ -6,6 +6,7 @@ import { useAuth } from '../platform/auth'
 import { useCapa, vueltaYaAnimada } from '../platform/capas'
 import Inicio from './inicio/Inicio'
 import Guia from './guia/Guia'
+import Numeros, { NumerosDe } from './numeros/Numeros'
 import Luniteca from './luniteca/Luniteca'
 import Club from './club/Club'
 import Diskordkito from './diskordkito/Diskordkito'
@@ -181,6 +182,8 @@ const Rutas = memo(function Rutas({ location }) {
       {CON_AUDIOLIBROS && <Route path="/escuchar" element={<Escuchar />} />}
       <Route path="/ajustes"    element={<Ajustes />} />
       <Route path="/guia"       element={<Guia />} />
+      <Route path="/quien/:id/numeros" element={<NumerosDe />} />
+      <Route path="/numeros"    element={<Numeros />} />
       <Route path="*"           element={<Placeholder title="Nada por aquí" nota="Esa ruta no existe (todavía)." />} />
     </Routes>
   )

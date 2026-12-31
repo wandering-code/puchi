@@ -166,5 +166,5 @@ export function fueraDeLaBarra(player) {
 export function lugarDe(player, ruta) {
   // En el ordenador están todas en la columna, una debajo de otra.
   const i = (innerWidth >= 900 ? seccionesDe(player).map(s => s.to) : rutasDe(player)).indexOf(ruta)
-  return i >= 0 ? i : ruta.startsWith('/quien/') ? 11 : 10
+  return i >= 0 ? i : ruta.endsWith('/numeros') ? 12 : ruta.startsWith('/quien/') ? 11 : 10
 }

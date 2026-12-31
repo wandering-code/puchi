@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { IconChevron } from '../../ui/icons'
 import { colorDePortada, usarPaletaDePortada } from '../luniteca/colorPortada'
 import { Cover } from '../luniteca/piezas'
 import { progressPct, totalPages } from '../luniteca/shelf'
@@ -53,14 +54,16 @@ export function QuedadaCantos({ actual, cuando, hasta, faltan }) {
 }
 
 // El año, en una pila: cada libro leído, uno encima de otro, el último arriba.
-export function AnoCantos({ ano, libros, paginas, media, onAbrir }) {
+export function AnoCantos({ ano, libros, paginas, media, datos, onAbrir }) {
   let antes = null
   return (
     <section>
-      <div className="ano-cantos">
+      <Link to="/numeros" aria-label={`Tu ${ano}: ver todos tus números`} className="ano-cantos">
         <b>{libros.length}</b>
         <p><strong>{libros.length === 1 ? 'libro' : 'libros'} en {ano}</strong>{paginas} páginas{media && <><br />{media} de nota media</>}</p>
-      </div>
+        <IconChevron className="mb-1 ml-auto h-6 w-6 shrink-0 -rotate-90" />
+      </Link>
+      {datos}
       <div className="pila-ano" data-muchos={libros.length > 18 || undefined}>
         {libros.map(e => {
           const mes = e.finished_at.slice(5, 7), nuevo = mes !== antes

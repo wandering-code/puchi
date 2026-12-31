@@ -7,7 +7,8 @@ import { cambiarDeTema } from '../platform/tema'
 import Adorno from '../eventos/Adorno'
 import Avatar from '../ui/Avatar'
 import { IconChevron, IconLuna, IconSol } from '../ui/icons'
-import HojaInferior from './luniteca/HojaInferior'
+import HojaInferior, { useHoja } from './luniteca/HojaInferior'
+import TuPerfil from './ajustes/TuPerfil'
 import { fueraDeLaBarra } from './secciones'
 
 // Lo que se abre al tocar tu cara: las secciones que no caben en la barra y el
@@ -15,13 +16,18 @@ import { fueraDeLaBarra } from './secciones'
 export default function HojaPerfil({ abierta, onCerrar, onNavegar }) {
   const { player } = useAuth()
   const { cuantas } = usePendientes()
+  const editar = useHoja()
   return (
+    <>
     <HojaInferior
       abierta={abierta}
       onCerrar={onCerrar}
       titulo={<span className="flex items-center gap-3"><Avatar jugador={player} size={40} /><span className="truncate">{player?.name}</span><Adorno sitio="menu" /></span>}
       etiqueta="Tu perfil y más"
     >
+      <button onClick={editar.abrir} data-pulsa="0.98" className="mb-3 flex h-14 w-full items-center rounded-xl2 bg-surface px-4 text-left text-base font-semibold">
+        <span className="flex-1">Editar tu perfil</span><IconChevron className="h-4 w-4 -rotate-90 text-ink-mute" />
+      </button>
       <nav className="overflow-hidden rounded-xl2 bg-surface">
         {fueraDeLaBarra(player).map(({ to, label, Icon }) => (
           <NavLink
@@ -41,6 +47,8 @@ export default function HojaPerfil({ abierta, onCerrar, onNavegar }) {
       </nav>
       <Tema />
     </HojaInferior>
+    <TuPerfil abierta={!!editar.abierta} onCerrar={editar.cerrar} />
+    </>
   )
 }
 

@@ -193,6 +193,19 @@
 .pila-ano[data-muchos] .tira { height: calc(18px + var(--grosor) * 10px); }
 .pila-ano[data-muchos] .tira > b { font-size: 16px; }
 
+:root[data-diseno="cantos"] {
+  .ano-datos { margin-top: 18px; font-size: 16px; }
+  .ano-datos b { font-family: var(--font-display); font-size: 24px; font-weight: 800; line-height: 1.05; }
+  .num-caja { padding: 0; border-radius: 0; background: none; }
+  .num-ancha { padding-top: 14px; }
+  .numeros .ano-cifras b { font-size: 56px; font-weight: 850; line-height: .9; }
+  .num-anos i, .num-barras > li > div > i, .num-barras > li > div > i > i { border-radius: 0; }
+  .num-barras > li > div > i { height: 14px; }
+  .sus-numeros { border-radius: 3px; }
+  .sus-numeros b { font-family: var(--font-display); font-size: 24px; font-weight: 800; line-height: 1.05; }
+  .num-barras > li > div { font-family: var(--font-display); font-size: 22px; font-weight: 750; line-height: 1.1; }
+}
+
 /* ── Por dónde va cada uno del club (LecturaActual.jsx) ── */
 .carriles { position: relative; display: block; width: calc(100% + 40px); margin: 14px -20px 0; padding-bottom: 22px; text-align: left; }
 .carriles > span { position: relative; isolation: isolate; display: flex; align-items: center; gap: 12px; height: 46px; margin-bottom: 2px; padding: 0 20px; background: rgb(0 0 0 / .28); }

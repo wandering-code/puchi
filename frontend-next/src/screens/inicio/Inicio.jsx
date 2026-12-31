@@ -14,6 +14,7 @@ import { FichaMia, usarMiEstanteria } from '../luniteca/miEstanteria'
 import { Cover } from '../luniteca/piezas'
 import { progressPct, totalPages } from '../luniteca/shelf'
 import Techo from '../Techo'
+import { comparar, curiosidades, esp, laDeHoy, resumen, ritmo } from '../numeros/calculos'
 import { usarCantos } from '../../platform/diseno'
 import { AnoCantos, QuedadaCantos, SeguirCantos } from '../cantos/InicioCantos'
 
@@ -39,7 +40,7 @@ export default function Inicio() {
             <Leyendo entries={leyendo} onAbrir={abrirLibro} />
             {player?.club_member && <Quedada shelf={shelf} />}
           </div>
-          <div><TuAno shelf={shelf} onAbrir={abrirLibro} /></div>
+          <div><TuAno shelf={shelf} leyendo={leyendo[0]} onAbrir={abrirLibro} /></div>
           <LoUltimo yo={player} />
         </div>
       )}
@@ -155,7 +156,7 @@ function Quedada({ shelf }) {
 const MESES = [...'EFMAMJJASOND']
 const NOMBRES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
-function TuAno({ shelf, onAbrir }) {
+function TuAno({ shelf, leyendo, onAbrir }) {
   const cantos = usarCantos()
   const { ano, libros } = useMemo(() => {
     const leidos = shelf.filter(e => e.status === 'read' && e.finished_at)
@@ -165,10 +166,9 @@ function TuAno({ shelf, onAbrir }) {
     const a = de(este).length || !de(este - 1).length ? este : este - 1
     return { ano: a, libros: de(a).sort((x, y) => y.finished_at.localeCompare(x.finished_at)) }
   }, [shelf])
-  const notas = libros.filter(e => e.rating > 0)
-  const paginas = libros.reduce((s, e) => s + (totalPages(e) || 0), 0).toLocaleString('es-ES', { useGrouping: 'always' })
-  const media = notas.length ? (notas.reduce((s, e) => s + e.rating, 0) / notas.length).toFixed(1).replace('.', ',') : null
-  if (cantos) return <AnoCantos {...{ ano, libros, paginas, media, onAbrir }} />
+  const { media, ...r } = resumen(libros), paginas = esp(r.paginas)
+  const datos = useMemo(() => ({ frente: comparar(shelf, ano), va: ritmo(shelf, leyendo), hoy: laDeHoy(curiosidades(shelf, ano)) }), [shelf, ano, leyendo])
+  if (cantos) return <AnoCantos {...{ ano, libros, paginas, media, onAbrir }} datos={<DatosDelAno {...datos} />} />
   const meses = MESES.map((_, i) => libros.filter(e => Number(e.finished_at.slice(5, 7)) === i + 1))
   const masAlto = Math.max(...meses.map(m => m.length))
   // Hasta cuatro caben enteros; a partir de ahí se pisan para no crecer más.
@@ -177,6 +177,8 @@ function TuAno({ shelf, onAbrir }) {
     <>
       <h3 className="titulo-inicio">Tu {ano}</h3>
       <section className="ano-tuyo">
+        {/* Todo el recuadro lleva a «Tus números», menos las portadas. */}
+        <Link to="/numeros" aria-label="Ver todos tus números" className="ano-enlace" />
         <div className="ano-cifras">
           <p><b>{libros.length}</b>{libros.length === 1 ? 'libro' : 'libros'}</p>
           <p><b>{paginas}</b>páginas</p>
@@ -196,8 +198,21 @@ function TuAno({ shelf, onAbrir }) {
             ))}
           </div>
         )}
+        <DatosDelAno {...datos} />
+        <p className="ano-mas">Todos tus números<IconChevron className="h-4 w-4 -rotate-90" /></p>
       </section>
     </>
+  )
+}
+
+function DatosDelAno({ frente, va, hoy }) {
+  if (!frente && !va && !hoy) return null
+  return (
+    <ul className="ano-datos">
+      {frente && <li><b>{frente}</b></li>}
+      {va && <li><b>{va.dice}</b>{va.fin && <span>{va.fin}</span>}</li>}
+      {hoy && <li><span>{hoy}</span></li>}
+    </ul>
   )
 }
 

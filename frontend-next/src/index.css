@@ -977,6 +977,47 @@
 .suceso small { display: block; margin-top: 3px; font-size: 14px; color: var(--color-ink-dim); }
 .suceso-quien:active { transform: scale(.92); }
 .suceso-que:active { transform: scale(.98); }
+.ano-tuyo { position: relative; }
+.ano-enlace { position: absolute; inset: 0; border-radius: inherit; }
+.ano-tuyo > :not(.ano-enlace) { position: relative; pointer-events: none; }
+.ano-tuyo button { pointer-events: auto; }
+.ano-datos { margin-top: 14px; font-size: 15px; line-height: 1.35; color: var(--color-ink-dim); }
+.ano-datos > li { padding: 11px 0; }
+.ano-datos > li + li { border-top: 1px solid var(--color-line); }
+.ano-datos b { display: block; font-weight: 600; color: var(--color-ink); }
+.ano-mas { display: flex; align-items: center; justify-content: space-between; margin-top: 2px; padding: 12px 0 4px; border-top: 1px solid var(--color-line); font-size: 15px; font-weight: 600; color: var(--color-accent); }
+
+/* Tus números (numeros/Numeros.jsx) */
+.num-caja { padding: 22px 20px 18px; border-radius: 28px; background: var(--hoja-suelta); }
+.num-nota { margin-top: 14px; font-size: 14px; line-height: 1.35; color: var(--color-ink-dim); }
+.num-anos { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin-top: 22px; }
+.num-anos > * { display: block; min-width: 0; text-align: center; }
+.num-anos > * > span { position: relative; display: flex; align-items: flex-end; justify-content: center; height: 150px; padding-top: 24px; border-bottom: 1px solid var(--color-line); }
+.num-anos i { width: 100%; max-width: 44px; height: 100%; border-radius: 4px 4px 0 0; background: var(--color-accent); transform-origin: 50% 100%; transition: transform .5s var(--ease-out-soft), opacity .3s; }
+.num-anos b { position: absolute; inset: 24px 0 auto; height: 126px; margin-top: -22px; font-size: 15px; font-weight: 600; line-height: 20px; font-variant-numeric: tabular-nums; transform: translateY(calc((1 - var(--n)) * 125px)); transition: transform .5s var(--ease-out-soft); }
+.num-anos small { display: block; height: 28px; padding-top: 7px; font-size: 13px; line-height: 20px; white-space: nowrap; color: var(--color-ink-dim); }
+.num-anos[data-elegido] > :not([aria-pressed="true"]) i { opacity: .3; }
+.num-anos > [aria-pressed="true"] small { font-weight: 700; color: var(--color-ink); }
+.num-notas { margin-top: 0; gap: 3px; }
+.num-barras { margin-block: -7px; }
+.num-barras > li { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .5s var(--ease-out-soft), opacity .3s; }
+.num-barras > li[aria-hidden] { grid-template-rows: 0fr; opacity: 0; }
+.num-barras > li > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; min-height: 0; overflow: hidden; font-size: 16px; line-height: 1.3; }
+.num-barras span { padding-top: 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.num-barras b { padding-top: 7px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.num-barras > li > div > i { grid-column: 1 / -1; height: 8px; margin: 5px 0 7px; border-radius: 4px; overflow: hidden; background: color-mix(in oklab, var(--color-accent) 13%, transparent); }
+.num-barras > li > div > i > i { display: block; height: 100%; border-radius: 4px; background: var(--color-accent); transition: transform .5s var(--ease-out-soft); }
+.ano-cifras + .num-barras { margin-top: 13px; }
+.sus-numeros { display: flex; align-items: center; gap: 12px; margin: 14px 0 4px; padding: 14px 18px; border-radius: 22px; background: var(--hoja-suelta); }
+.sus-numeros > span { flex: 1; min-width: 0; font-size: 15px; line-height: 1.35; color: var(--color-ink-dim); }
+.sus-numeros b { display: block; font-size: 16px; font-weight: 600; color: var(--color-ink); }
+.num-curiosas { font-size: 16px; line-height: 1.4; padding-block: 8px; }
+.num-curiosas > li { padding: 13px 0; }
+.num-curiosas > li + li { border-top: 1px solid var(--color-line); }
+@media (width >= 900px) {
+  .numeros-columnas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 36px; }
+  .num-ancha { grid-column: 1 / -1; }
+}
 .fila-suelta { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 50px; margin-top: 8px; border-radius: 20px; background: var(--hoja-suelta); font-weight: 600; }
 @media (width >= 900px) {
   .inicio-columnas { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 36px; align-items: start; }

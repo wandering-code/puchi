@@ -206,7 +206,10 @@ export function statusPatch(newStatus, entry) {
   const today = new Date().toISOString().slice(0, 10)
   const total = totalPages(entry)
   const patch = { status: newStatus }
+  const deHoy = f => f?.slice(0, 10) === today
   if (newStatus === 'reading' && !entry.started_at) patch.started_at = today
+  // Terminado hoy y devuelto a leyendo: no estaba terminado.
+  if (newStatus === 'reading' && deHoy(entry.finished_at)) patch.finished_at = ''
   if (newStatus === 'rereading') { patch.started_at = today; patch.finished_at = '' }
   if (newStatus === 'read') {
     if (!entry.started_at)  patch.started_at  = today
@@ -223,6 +226,13 @@ export function statusPatch(newStatus, entry) {
     if (!entry.finished_at) patch.finished_at = today
   } else if (newStatus !== 'reading') {
     patch.current_page = 0
+    // De vuelta a «por leer»: si se empezó o terminó hoy mismo, fue sin querer y
+    // no deja ni fechas ni lectura. Lo de otros días se respeta.
+    if (deHoy(entry.started_at)) patch.started_at = ''
+    if (entry.status === 'read' && deHoy(entry.finished_at)) {
+      patch.finished_at = ''
+      patch.times_read = Math.max(0, (entry.times_read || 0) - 1)
+    }
   }
   return patch
 }
