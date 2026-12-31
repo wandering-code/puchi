@@ -227,7 +227,7 @@ function TarjetaLecturaActual({ entrada, esAdmin, onAbrir, onCambiado }) {
     >
       <TinteDePortada url={libro.cover_url} />
       <div data-tapa className="w-16 shrink-0">
-        <Cover url={libro.cover_url} title={libro.title} priority />
+        <Cover url={libro.cover_url} title={libro.title} priority ajustar />
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-between">
         <div className="min-w-0">

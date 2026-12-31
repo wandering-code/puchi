@@ -53,9 +53,17 @@ export const RELIEVE_LIBRO = relieveLibro()
 // (la ficha grande de un libro), ese recorte no aporta nada y solo esconde
 // parte de la imagen sin motivo (visto: "El perfume", con una portada más
 // alargada que 2/3, perdía título y pie por el recorte). Con `ajustar` la
+// (`enHueco`: lo mismo dentro de un .hueco-tapa, el sitio fijo que ocupa cada
+// portada en los listados: se ve entera, apoyada abajo, y si es muy alta se
+// estrecha para no salirse. Lleva data-tapa: es lo que vuela a la ficha, y al
+// tener las dos la misma forma no se recorta por el camino.)
 // caja adopta la proporción REAL de la portada en cuanto se conoce (antes de
 // eso, mientras carga, se usa 2/3 como reserva) y no se recorta nada.
-export function Cover({ url, title, className = '', priority = false, urgente = false, relieve = false, realce = true, ajustar = false }) {
+// La forma del hueco: la misma que .hueco-tapa y .mesa-libro en index.css.
+const HUECO_TAPA = 0.62
+
+export function Cover({ url, title, className = '', priority = false, urgente = false, relieve = false, realce = true, ajustar = false, enHueco = false }) {
+  ajustar ||= enHueco
   const [roto, setRoto] = useState(false)
   const [cargada, setCargada] = useState(() => yaVista(url))
   // Con `ajustar`, la proporción real se toma de la caché si ya se conoce, en
@@ -72,8 +80,9 @@ export function Cover({ url, title, className = '', priority = false, urgente = 
 
   return (
     <div
+      data-tapa={enHueco || undefined}
       className={`relative overflow-hidden rounded-tapa bg-surface-2 ${realce ? 'relieve-portada' : ''} ${ajustar ? '' : 'aspect-[2/3]'} ${className}`}
-      style={ajustar ? { aspectRatio: ratioNatural || 2 / 3 } : undefined}
+      style={ajustar ? { aspectRatio: ratioNatural || 2 / 3, width: enHueco ? `${Math.min(1, (ratioNatural || 2 / 3) / HUECO_TAPA) * 100}%` : undefined } : undefined}
     >
       {/* Sin portada se pinta el título dentro del hueco. En la cuadrícula el
           título ya no va debajo (la portada identifica el libro de sobra), así

@@ -807,6 +807,8 @@
 /* Con fondo propio y de lado a lado: al plegar y desplegar, unas pasan por
    encima de otras. */
 .seccion { position: relative; margin-inline: -20px; padding-inline: 20px; background: var(--color-bg); }
+.hueco-tapa { display: flex; align-items: flex-end; aspect-ratio: .62; }
+.hueco-tapa > *, .mesa-libro > * { flex: none; }
 .rejilla-libros { display: grid; grid-template-columns: repeat(var(--portadas-por-fila, 3), minmax(0, 1fr)); gap: 18px 14px; }
 :root[data-portadas="pequenas"] { --portadas-por-fila: 4; }
 :root[data-portadas="grandes"] { --portadas-por-fila: 2; }

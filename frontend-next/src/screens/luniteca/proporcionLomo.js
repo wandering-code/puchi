@@ -12,21 +12,19 @@
 // Mismo patrón de caché que colorPortada.js: en memoria para lo que dura la
 // pestaña, y en disco para no releer la imagen en la siguiente visita.
 
-const CACHE_MEMORIA = new Map()
 const CLAVE = 'luni_prop_lomo1'
 
-function cacheDisco() {
-  try { return JSON.parse(localStorage.getItem(CLAVE) || '{}') } catch { return {} }
-}
+// El disco se lee UNA vez: cada portada de la estantería pregunta por la suya
+// al montarse. Y se escribe de una tirada, no a cada imagen que llega.
+let CACHE_MEMORIA
+try { CACHE_MEMORIA = new Map(Object.entries(JSON.parse(localStorage.getItem(CLAVE) || '{}'))) } catch { CACHE_MEMORIA = new Map() }
 
-function guardarEnDisco(url, ratio) {
-  try {
-    const todo = cacheDisco()
-    todo[url] = ratio
-    const claves = Object.keys(todo)
-    if (claves.length > 500) return localStorage.setItem(CLAVE, JSON.stringify({ [url]: ratio }))
-    localStorage.setItem(CLAVE, JSON.stringify(todo))
-  } catch { /* modo privado o almacenamiento lleno: se queda en memoria */ }
+let turno = 0
+function guardarEnDisco() {
+  clearTimeout(turno)
+  turno = setTimeout(() => {
+    try { localStorage.setItem(CLAVE, JSON.stringify(Object.fromEntries([...CACHE_MEMORIA].slice(-3000)))) } catch { /* modo privado o lleno: se queda en memoria */ }
+  }, 500)
 }
 
 // Sirve igual para portadas: la ficha de un libro enseña la portada con su
@@ -36,11 +34,7 @@ function guardarEnDisco(url, ratio) {
 // Sin esperar: la proporción si ya se conoce, o null.
 export function proporcionConocida(url) {
   if (!url) return null
-  if (CACHE_MEMORIA.has(url)) return CACHE_MEMORIA.get(url)
-  const enDisco = cacheDisco()[url]
-  if (enDisco === undefined) return null
-  CACHE_MEMORIA.set(url, enDisco)
-  return enDisco
+  return CACHE_MEMORIA.get(url) ?? null
 }
 
 // Para quien ya tiene la imagen cargada y sabe su forma: que no haya que
@@ -48,24 +42,19 @@ export function proporcionConocida(url) {
 export function recordarProporcion(url, ratio) {
   if (!url || !ratio || CACHE_MEMORIA.get(url) === ratio) return
   CACHE_MEMORIA.set(url, ratio)
-  guardarEnDisco(url, ratio)
+  guardarEnDisco()
 }
 
 export function proporcionFoto(url) {
   if (!url) return Promise.resolve(null)
   if (CACHE_MEMORIA.has(url)) return Promise.resolve(CACHE_MEMORIA.get(url))
-  const enDisco = cacheDisco()[url]
-  if (enDisco !== undefined) {
-    CACHE_MEMORIA.set(url, enDisco)
-    return Promise.resolve(enDisco)
-  }
   return new Promise(resolve => {
     const img = new Image()
     img.onerror = () => resolve(null)   // no se guarda: puede ser un fallo pasajero de red
     img.onload = () => {
       const ratio = img.naturalWidth / img.naturalHeight
       CACHE_MEMORIA.set(url, ratio)
-      guardarEnDisco(url, ratio)
+      guardarEnDisco()
       resolve(ratio)
     }
     img.src = url
