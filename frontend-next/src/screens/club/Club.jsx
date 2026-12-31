@@ -7,19 +7,16 @@ import { esAdmin as esElAdmin, useAuth } from '../../platform/auth'
 import { useLiveUpdates } from '../../platform/live'
 import { useCapa } from '../../platform/capas'
 import { EMPTY_FILTERS, generosDeAutores, opcionesDeFiltro } from '../luniteca/shelf'
-import { Aviso, Leidos, Listados, ListadosCargando, Mandos, Plegado, Seccion, Titulo, usarCambioDeVista } from '../luniteca/estanteria'
-import { Cover } from '../luniteca/piezas'
+import { Aviso, Leidos, Listados, ListadosCargando, Mandos, Plegado, Seccion, usarCambioDeVista } from '../luniteca/estanteria'
 import { precargarColores } from '../luniteca/colorPortada'
 import { usarVuelo } from '../luniteca/usarVuelo'
 import HojaFiltros from '../luniteca/HojaFiltros'
 import AnadirLibro from '../luniteca/AnadirLibro'
 import { useHoja } from '../luniteca/HojaInferior'
-import Avatar, { NombreJugador } from '../../ui/Avatar'
-import { IconMarcador, IconPlus } from '../../ui/icons'
-import { agruparClub, comoEntrada, fechaCorta, textoSesiones } from './clubShelf'
+import { IconPlus } from '../../ui/icons'
+import { agruparClub, comoEntrada } from './clubShelf'
+import LecturaActual from './LecturaActual'
 import ClubBookDetail from './ClubBookDetail'
-import ObjetivoDeLectura from './ObjetivoDeLectura'
-import TinteDePortada from '../luniteca/TinteDePortada'
 import Techo from '../Techo'
 
 // La estantería del club de lectura.
@@ -45,6 +42,9 @@ export default function Club() {
   const [entradas, setEntradas] = useState(() => recordado('club') ?? null)
   const huboEspera = useRef(entradas === null)
   const [error, setError] = useState(null)
+  // Quién está leyendo lo que toca y por dónde va. Se pide con lo demás para que
+  // la cabecera salga de una vez, con todas las caras.
+  const [lecturas, setLecturas] = useState(() => recordado('club:lecturas') ?? null)
   useEffect(() => { if (entradas && !error) recordar('club', entradas, { enDisco: true }) }, [entradas, error])
 
   // La misma forma de mirar que tengas puesta en tu estantería: es tuya, no de
@@ -70,6 +70,15 @@ export default function Club() {
     try {
       const datos = await api('/shelf/club')
       const lista = (Array.isArray(datos) ? datos : []).map(comoEntrada)
+      const toca = lista.find(x => x.status === 'reading')
+      const suyas = toca
+        ? (await api(`/books/${toca.book.id}/lecturas`).catch(() => null))
+          ?.filter(l => l.player?.club_member && ['reading', 'rereading', 'read'].includes(l.status))
+        : []
+      if (suyas) {
+        recordar('club:lecturas', suyas, { enDisco: true })
+        setLecturas(previas => (loMismo(previas, suyas) ? previas : suyas))
+      }
       setEntradas(previas => (loMismo(previas, lista) ? previas : lista))
       // Si la ficha abierta ha cambiado (o la ha borrado el admin desde otro
       // sitio), se resincroniza o se cierra sola.
@@ -87,7 +96,7 @@ export default function Club() {
   // Todo lo que cambia lo que se ve en esta lista: un libro propuesto o
   // activado ('club'), sus datos ('books'), una puntuación nueva —que mueve la
   // media que sale sobre la portada— y una sesión, que mueve su cuenta.
-  useLiveUpdates(['club', 'books', 'votes', 'sessions'], cargar)
+  useLiveUpdates(['club', 'books', 'votes', 'sessions', 'shelf'], cargar)
 
   const buscado = useDeferredValue(query.trim())
   const grupos = useMemo(
@@ -114,10 +123,14 @@ export default function Club() {
   // Luniteca).
   const cargando = entradas === null
   const plano = !!buscado || filtrosActivos
+  // Sobre todo el club: la cabecera no cambia al buscar ni al filtrar.
+  const actual = entradas?.find(e => e.status === 'reading')
 
   return (
     <div className="pb-6">
-      <Techo titulo="Club de lectura" nota={cargando ? '\u00a0' : grupos.vacia ? 'Todavía no hay ningún libro en el club' : resumen(grupos)} />
+      {actual
+        ? <LecturaActual entrada={actual} lecturas={lecturas || []} yo={player} esAdmin={admin} onAbrir={abrirLibro} onCambiado={cargar} techo={<Techo sobreColor titulo="Club de lectura" />} />
+        : <Techo titulo="Club de lectura" />}
 
       <Mandos
         vista={vistaPedida} onVista={cambiarVista}
@@ -142,18 +155,11 @@ export default function Club() {
           <Aviso titulo="Ningún libro coincide" texto="Prueba a quitar algún filtro o a cambiar la búsqueda." />
         )}
 
-        {grupos.actual.length > 0 && (
-          <section>
-            <Titulo estado="reading">Lectura actual</Titulo>
-            <div className="space-y-2">
-              {grupos.actual.map(e => <TarjetaLecturaActual key={e.id} entrada={e} esAdmin={admin} onAbrir={abrirLibro} onCambiado={cargar} />)}
-            </div>
-          </section>
-        )}
+        {plano && grupos.actual.length > 0 && <Seccion titulo="Leyendo" estado="reading" entries={grupos.actual} vista={vista} onAbrir={abrirLibro} generosDeAutor={generosDeAutor} />}
 
         {/* Proponer lo puede hacer cualquiera del club, no solo el admin. */}
-        {!cargando && !buscado && (
-          <button onClick={() => hojaProponer.abrir()} data-pulsa="0.98" className="relative mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-xl2 bg-surface text-base font-semibold text-accent">
+        {!cargando && !plano && (
+          <button onClick={() => hojaProponer.abrir()} data-pulsa="0.98" className="fila-suelta relative !mt-4 !h-14 text-accent">
             <IconPlus className="h-5 w-5" />
             Proponer un libro
           </button>
@@ -198,106 +204,7 @@ export default function Club() {
   )
 }
 
-// ─── La lectura actual ─────────────────────────────────────────────────────
-// El único libro que el club está leyendo ahora mismo va aparte y más grande:
-// es a lo que se entra a mirar. No lleva barra de progreso —el club no tiene
-// una página por la que va, cada uno va por la suya— sino lo que sí es del
-// club: hasta dónde hay que leer para la próxima quedada, desde cuándo, quién
-// lo propuso y cuántas sesiones lleva.
-//
-// Lo de "hasta dónde" va DENTRO de la tarjeta y no solo en la ficha porque es
-// justo lo que se viene a mirar entre quedada y quedada, y bajar a la ficha
-// para leer un número es un toque de más en la única pregunta que se repite.
-function TarjetaLecturaActual({ entrada, esAdmin, onAbrir, onCambiado }) {
-  const club = entrada.club
-  const libro = entrada.book
-  // Se tiñe del color de su propia portada, igual que las tarjetas de
-  // "Leyendo" de tu estantería: el libro que se está leyendo se siente como
-  // ESE libro y no como una ficha más. Llega después (hay que descargar la
-  // portada y mirarla), así que nace neutra y se tiñe con un fundido (ver
-  // TinteDePortada: una capa que aparece con opacidad, en la GPU).
-
-  const desde = fechaCorta(club.activated_at)
-  const sesiones = textoSesiones(club.session_count)
-
-  return (
-    <button
-      data-libro={entrada.id}
-      onClick={ev => onAbrir(entrada, ev.currentTarget)}
-      className={`relative isolate flex w-full items-stretch gap-3 rounded-xl2 bg-surface p-4 text-left transition-transform duration-300 active:scale-[0.985]`}
-    >
-      <TinteDePortada url={libro.cover_url} />
-      <div data-tapa className="w-16 shrink-0">
-        <Cover url={libro.cover_url} title={libro.title} priority ajustar />
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col justify-between">
-        <div className="min-w-0">
-          <p className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-accent">
-            <IconMarcador className="h-3 w-3" />
-            Leyendo ahora
-          </p>
-          <p className="mt-1 truncate font-display text-base font-semibold leading-tight">{libro.title}</p>
-          <p className="mt-0.5 truncate text-xs text-ink-mute">{libro.author || 'Sin autor'}</p>
-        </div>
-        {/* Las señas del libro, todas en la misma línea y del mismo tamaño. El
-            objetivo va el primero y en color: es lo único de aquí que cambia
-            cada dos semanas y lo que se viene a mirar. Si no hay ninguno
-            puesto no se enseña nada — ver ObjetivoDeLectura.
-
-            Los puntos de separación se intercalan solos entre lo que haya, en
-            vez de ir escritos a mano delante de cada seña: escritos a mano,
-            cualquier seña que faltara dejaba su punto suelto (o, como pasó con
-            el objetivo, se olvidaba el suyo). */}
-        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-ink-mute">
-          {senasDelLibro({ club, libro, esAdmin, onCambiado, desde, sesiones })}
-        </div>
-      </div>
-    </button>
-  )
-}
-
-// Lo que se sabe del libro que está leyendo el club, en una fila: hasta qué
-// página hay que leer, desde cuándo lo lleva el club, cuántas sesiones y quién
-// lo propuso. Solo lo que exista, con un punto entre medias.
-function senasDelLibro({ club, libro, esAdmin, onCambiado, desde, sesiones }) {
-  const senas = [
-    <ObjetivoDeLectura
-      key="objetivo"
-      club={club}
-      libro={libro}
-      esAdmin={esAdmin}
-      onCambiado={onCambiado}
-      variante="tarjeta"
-    />,
-    desde && <span key="desde">Desde el {desde}</span>,
-    sesiones && <span key="sesiones">{sesiones}</span>,
-    club.proposed_by && (
-      <span key="quien" className="inline-flex items-center gap-1">
-        <Avatar jugador={club.proposed_by} size={14} />
-        <NombreJugador jugador={club.proposed_by} />
-      </span>
-    ),
-  ].filter(Boolean)
-
-  // El objetivo se quita solo cuando no hay ninguno puesto (devuelve null), y
-  // eso no se puede saber desde aquí: se detecta mirando el dato, que es el
-  // mismo que usa el componente para decidirlo.
-  const visibles = club.next_page ? senas : senas.filter(x => x.key !== 'objetivo')
-
-  return visibles.flatMap((seña, i) => (
-    i === 0 ? [seña] : [<span key={`sep-${i}`} aria-hidden>·</span>, seña]
-  ))
-}
-
 // ─── Estados de la pantalla ────────────────────────────────────────────────
-function resumen(grupos) {
-  const leidos = grupos.leidosPorAno.reduce((n, g) => n + g.items.length, 0)
-  const partes = []
-  if (leidos) partes.push(`${leidos} ${leidos === 1 ? 'libro leído' : 'libros leídos'}`)
-  if (grupos.propuestos.length) partes.push(`${grupos.propuestos.length} propuesto${grupos.propuestos.length === 1 ? '' : 's'}`)
-  return partes.join(' · ') || 'Sin libros que enseñar con estos filtros'
-}
-
 // Quien no es del club no debería ni ver la entrada en el menú, pero la URL se
 // puede escribir a mano: aquí se explica en vez de enseñar el 403 pelado del
 // servidor.

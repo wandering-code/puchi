@@ -869,6 +869,21 @@
 .seccion-ano > .seccion-lote[data-saliendo] { left: 8px; right: 8px; }
 .seccion-cola { position: absolute; top: 100%; left: -20px; right: -20px; height: 100vh; background: var(--color-bg); pointer-events: none; }
 
+/* ── La lectura del club ─────────────────────────────────────────────────── */
+.carrera { position: relative; display: block; width: calc(100% - 36px); height: calc(46px + var(--filas) * 38px); margin: 14px 18px 0; }
+.carrera > i { position: absolute; left: -18px; right: -18px; bottom: 26px; height: 8px; border-radius: 4px; background: rgb(255 255 255 / .22); }
+.carrera > i + i { right: auto; left: 0; width: 100%; border-radius: 0; background: rgb(255 255 255 / .5); transform-origin: 0 50%; }
+.carrera:has(> i + i) > i:first-child::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 18px; border-radius: 4px 0 0 4px; background: rgb(255 255 255 / .5); }
+.carrera > b { position: absolute; bottom: 0; width: 0; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.carrera > b::before { content: ''; position: absolute; left: -1.5px; bottom: 21px; width: 3px; height: 18px; border-radius: 2px; background: #fff; }
+.carrera > b > span { position: absolute; left: 0; bottom: 0; transform: translateX(-50%); }
+.carrera > span { position: absolute; bottom: calc(42px + var(--y) * 38px); width: 34px; height: 34px; margin-left: -17px; border-radius: 50%; box-shadow: 0 2px 6px rgb(0 0 0 / .4); }
+.carrera > span[data-yo] { z-index: 1; box-shadow: 0 0 0 3px #fff, 0 2px 8px rgb(0 0 0 / .5); }
+@media (width >= 900px) {
+  .lectura-club { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 20px; }
+  .lectura-club > .mesa[data-n="1"] { grid-auto-columns: minmax(0, 1fr); }
+}
+
 /* ── Inicio ─────────────────────────────────────────────────────────────── */
 .titulo-inicio { margin: 32px 0 14px; font-family: var(--font-display); font-size: 24px; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
 .seguir { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: 34% minmax(0, 1fr); gap: 20px; align-items: center; width: 100%; padding: 20px; border-radius: 28px; text-align: left; color: #fff; background: linear-gradient(rgb(0 0 0 / .2), rgb(0 0 0 / .5)), var(--c); }

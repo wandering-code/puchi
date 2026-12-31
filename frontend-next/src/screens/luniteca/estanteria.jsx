@@ -53,7 +53,20 @@ export function usarCambioDeVista() {
 // Teñida con los colores de las portadas de lo que se está leyendo, de un
 // libro al siguiente. `children` es lo que va arriba (el Techo).
 export function CabeceraLeyendo({ entries, onAbrir, vacia = 'No tienes ningún libro empezado.', muestra = false, children }) {
-  const urls = entries.map(e => e.book.cover_url)
+  const n = entries.length
+  return (
+    <CabeceraTenida urls={entries.map(e => e.book.cover_url)} muestra={muestra} techo={children}>
+      {n > 0 ? (
+        <div className="mesa" data-n={Math.min(n, 4)}>
+          {entries.map(e => <LibroEnMesa key={e.id} entry={e} onAbrir={onAbrir} />)}
+        </div>
+      ) : <p className="relative px-5 pt-3 text-[15px] text-white/80">{vacia}</p>}
+    </CabeceraTenida>
+  )
+}
+
+// Solo el fondo, con los colores de esas portadas y la barra de estado a juego.
+export function CabeceraTenida({ urls, muestra = false, techo, children }) {
   const { colores, deEntrada } = usarColores(urls)
   const raiz = useRef(null)
   const primero = colores?.[0]
@@ -65,7 +78,6 @@ export function CabeceraLeyendo({ entries, onAbrir, vacia = 'No tienes ningún l
     ojo.observe(raiz.current)
     return () => { ojo.disconnect(); ponerBarraDePantalla(null) }
   }, [primero, muestra, presente])
-  const n = entries.length
   return (
     <>
     {/* Lo que asoma por encima al tirar hacia abajo: del color de la cabecera. */}
@@ -82,12 +94,8 @@ export function CabeceraLeyendo({ entries, onAbrir, vacia = 'No tienes ningún l
           }}
         />
       )}
-      <div className="relative px-5">{children}</div>
-      {n > 0 ? (
-        <div className="mesa" data-n={Math.min(n, 4)}>
-          {entries.map(e => <LibroEnMesa key={e.id} entry={e} onAbrir={onAbrir} />)}
-        </div>
-      ) : <p className="relative px-5 pt-3 text-[15px] text-white/80">{vacia}</p>}
+      <div className="relative px-5">{techo}</div>
+      {children}
     </section>
     </>
   )
@@ -127,8 +135,8 @@ function usarColores(urls) {
 // El color de la ficha, pedido al posar el dedo: así llega antes que ella.
 const prepararColor = entry => { colorDePortada(entry.book.cover_url, { urgente: true }) }
 
-const LibroEnMesa = memo(function LibroEnMesa({ entry, onAbrir }) {
-  const total = totalPages(entry)
+export const LibroEnMesa = memo(function LibroEnMesa({ entry, onAbrir, sinAvance = false }) {
+  const total = sinAvance ? 0 : totalPages(entry)
   const pct = Math.round(progressPct(entry) || 0)
   return (
     <button data-libro={entry.id} onPointerDown={() => prepararColor(entry)} onClick={ev => onAbrir(entry, ev.currentTarget)} aria-label={`${entry.book.title}${total ? `, ${pct} %` : ''}`}>

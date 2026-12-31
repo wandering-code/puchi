@@ -17,7 +17,7 @@
 // (quién lo propuso, las notas, cuántas sesiones lleva, la media) no cabe en
 // la forma de una entrada personal y no hay que perderlo.
 
-import { compareEntries, matchesFilters, buscarEn } from '../luniteca/shelf'
+import { compareEntries, matchesFilters, buscarEn, totalPages } from '../luniteca/shelf'
 
 export const CLUB_STATUS_LABEL = {
   proposed: 'Propuesto',
@@ -150,4 +150,15 @@ export function diaDeSesion(dia) {
     weekday: 'short', day: 'numeric', month: 'short',
     ...(esteAno ? {} : { year: 'numeric' }),
   }).replace(/,/g, '')
+}
+
+// Cuántas páginas le faltan a alguien para llegar a lo acordado, contadas en SU
+// edición: la página del club es de la edición del club, y si la suya tiene más o
+// menos páginas se pasa por regla de tres. Null si no se puede decir.
+export function faltanPara(delClub, suya) {
+  const hasta = delClub.club.next_page
+  if (!hasta || !suya || !['reading', 'rereading'].includes(suya.status)) return null
+  const delLibro = delClub.book.num_pages, suyas = totalPages(suya)
+  const meta = delLibro && suyas ? Math.round(hasta / delLibro * suyas) : hasta
+  return Math.max(0, meta - (suya.current_page || 0))
 }

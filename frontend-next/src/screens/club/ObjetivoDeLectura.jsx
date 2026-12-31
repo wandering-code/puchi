@@ -74,7 +74,12 @@ export default function ObjetivoDeLectura({ club, libro, esAdmin, onCambiado, va
 
   return (
     <>
-      {enTarjeta ? (
+      {variante === 'cabecera' ? (
+        <span {...gestos} data-pulsa={editable ? '0.97' : undefined} className={`-my-2 inline-flex min-h-11 items-center gap-2 py-2 text-[17px] font-semibold ${editable ? 'cursor-pointer' : ''}`}>
+          {pagina ? `Hasta la página ${pagina}` : 'Marcar hasta qué página'}
+          {editable && <IconPencil className="h-4 w-4 shrink-0" />}
+        </span>
+      ) : enTarjeta ? (
         // La diana y el número, y nada más. Los márgenes negativos con relleno
         // agrandan la zona que responde al dedo sin mover nada de sitio: el
         // texto mide 11px y sin esto no se acierta.
@@ -88,7 +93,7 @@ export default function ObjetivoDeLectura({ club, libro, esAdmin, onCambiado, va
       ) : (
         <span
           {...gestos}
-          className={`flex items-center gap-2 rounded-xl2 border border-accent-line bg-accent-soft px-3.5 py-3 ${editable ? 'cursor-pointer' : ''}`}
+          className={`flex items-center gap-2 rounded-xl2 bg-accent-soft px-3.5 py-3 ${editable ? 'cursor-pointer' : ''}`}
         >
           <span className="min-w-0 flex-1">
             <span className="block text-[10px] uppercase tracking-[0.14em] text-accent/75">

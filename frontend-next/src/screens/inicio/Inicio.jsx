@@ -8,7 +8,7 @@ import { loMismo, recordado, recordar } from '../../platform/memoria'
 import { CON_AUDIOLIBROS } from '../../platform/variante'
 import { IconChevron, IconInfo } from '../../ui/icons'
 import { FichaDeSuceso, Suceso, sinInicioRepetido, usarFichaDeSuceso } from '../actividad/sucesos'
-import { comoEntrada, diaDeSesion } from '../club/clubShelf'
+import { comoEntrada, diaDeSesion, faltanPara } from '../club/clubShelf'
 import { colorConocido, colorDePortada } from '../luniteca/colorPortada'
 import { FichaMia, usarMiEstanteria } from '../luniteca/miEstanteria'
 import { Cover } from '../luniteca/piezas'
@@ -126,8 +126,7 @@ function Quedada({ shelf }) {
   const { next_page: hasta, next_session: sesion } = actual.club
   const cuando = sesion?.date ? new Date(`${sesion.date}T12:00`) : null
   const tuyo = shelf.find(e => e.book.id === actual.book.id)
-  const leido = tuyo?.status === 'read'
-  const faltan = hasta && tuyo && !leido ? hasta - (tuyo.current_page || 0) : null
+  const faltan = faltanPara(actual, tuyo)
   return (
     <>
       <h3 className="titulo-inicio">El club</h3>
