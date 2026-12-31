@@ -46,7 +46,7 @@ export function abrirCapa(html, { clase = '', alMontar, alCerrar, vuelo } = {}) 
   capa.addEventListener('click', (e) => { if (e.target === velo || e.target.closest('[data-cerrar]')) cerrar() })
 
   const volando = vuelo && !quieto() && vuelo.ir(hoja)
-  if (volando && movil) { velo.style.transition = 'none'; setTimeout(() => { if (!cerrada) { velo.style.opacity = 1; velo.offsetWidth; velo.style.transition = '' } }, 600) }
+  if (volando && movil) { velo.style.transition = 'none'; setTimeout(() => { if (!cerrada) { velo.style.opacity = 1; velo.offsetWidth; velo.style.transition = '' } }, 900) }
   else requestAnimationFrame(() => { velo.style.opacity = 1 })
   if (!volando) {
     hoja.style.transform = 'translateY(102%)'
@@ -101,6 +101,35 @@ addEventListener('popstate', () => { if (ignorar) { ignorar--; return } pila.at(
 addEventListener('keydown', (e) => { if (e.key === 'Escape') pila.at(-1)?.cerrar() })
 
 /**
+ * Desde la vista de lomos el libro es un libro: sale de la balda por arriba, gira y enseña la portada. Al
+ * cerrar gira hasta quedar de canto y baja a su hueco. En el hueco se ve el mismo lomo que en la balda, así
+ * que el relevo no se nota. Son dos caras unidas por la bisagra; solo se mueve la caja, con transform.
+ */
+function sacar(destino, origen, a, b, dir) {
+  const cartel = destino.closest('.cartel'), c = cartel.getBoundingClientRect()
+  const s = a.height / b.height, x = a.right - b.left, y = a.top + a.height / 2 - b.top - b.height / 2
+  const caja = document.createElement('div'), lomo = origen.cloneNode(true), cara = destino.firstElementChild.cloneNode(true)
+  caja.className = 'libro3d'
+  Object.assign(caja.style, { left: `${b.left - c.left}px`, top: `${b.top - c.top}px`, width: `${b.width}px`, height: `${b.height}px` })
+  Object.assign(cara.style, { position: 'absolute', inset: 0, height: '100%', aspectRatio: 'auto', transition: 'none', transformOrigin: '0 50%' })
+  Object.assign(lomo.style, { position: 'absolute', right: '100%', top: `${(b.height - a.height) / 2}px`, width: `${a.width}px`, height: `${a.height}px`, aspectRatio: 'auto', visibility: 'visible', transition: 'none', transformOrigin: '100% 50%' })
+  caja.append(cara, lomo)
+  cartel.append(caja)
+  destino.style.visibility = 'hidden'
+  // Cada cara gira por su cuenta sobre la misma bisagra, con su propia perspectiva. Con las dos dentro de una
+  // caja preserve-3d, Safari no pintaba el lomo.
+  const girar = (cual, resta, k) => {
+    const pose = (px, py, z, g) => ({ transform: `translate(${px}px, ${py}px) scale(${z}) perspective(1300px) rotateY(${g - resta}deg) scale(${k})` })
+    const dentro = pose(x, y, s, 90), fuera = pose(x, y - 38, s * 1.03, 90), frente = pose(0, 0, 1, 0)
+    return cual.animate(dir
+      ? [{ ...dentro, easing: 'cubic-bezier(.3, 0, .3, 1)' }, { ...fuera, offset: 0.27, easing: 'cubic-bezier(.4, .1, .15, 1)' }, frente]
+      : [{ ...frente, easing: 'cubic-bezier(.45, .05, .25, 1)' }, { ...fuera, offset: 0.7, easing: 'cubic-bezier(.5, 0, .4, 1)' }, dentro], { duration: dir ? 860 : 700, fill: 'both' })
+  }
+  girar(lomo, 90, 1 / s)
+  return girar(cara, 0, 1)
+}
+
+/**
  * La portada tocada vuela hasta su sitio en la ficha, y al cerrar vuelve. `buscar` da la portada de
  * la lista en cada momento, porque puede haberse vuelto a pintar. Mientras vuela, el color y el papel
  * de la ficha se van por su cuenta: al llegar ya no queda nada que quitar de golpe.
@@ -111,21 +140,25 @@ export function vueloDe(buscar) {
     const destino = hoja.querySelector('.gran-portada'), origen = buscar()
     if (!destino || !origen) return false
     destino.getAnimations().forEach((x) => x.cancel())
+    hoja.querySelector('.libro3d')?.remove()
+    destino.style.visibility = ''
     const a = origen.getBoundingClientRect(), b = destino.getBoundingClientRect()
     if (!a.width || !b.width || a.bottom < 0 || a.top > innerHeight || a.right < 0 || a.left > innerWidth || b.bottom < 40) return false
     const mover = (e, kf, o) => e.animate(dir ? kf : [...kf].reverse(), { easing: MUELLE, fill: dir ? 'backwards' : 'forwards', ...o })
     origen.style.visibility = 'hidden'
     destino.style.transformOrigin = '0 0'
-    const an = mover(destino, [{ transform: marco(a, b) }, { transform: 'none' }], { duration: dir ? 560 : 420 })
-    for (const e of hoja.querySelectorAll('.fondo, .tinte')) mover(e, [{ opacity: 0 }, { opacity: 1 }], { duration: dir ? 240 : 260, easing: 'ease-out' })
+    const canto = origen.classList.contains('canto'), espera = canto && dir ? 170 : 0
+    const an = canto ? sacar(destino, origen, a, b, dir) : mover(destino, [{ transform: marco(a, b) }, { transform: 'none' }], { duration: dir ? 560 : 420 })
+    for (const e of hoja.querySelectorAll('.fondo, .tinte')) mover(e, [{ opacity: 0 }, { opacity: 1 }], { duration: dir ? 240 : 260, delay: espera, easing: 'ease-out' })
     // El papel sube y baja entero, sin transparentarse: así no se mezcla su texto con el de la lista.
     const papel = hoja.querySelector('.papel'), hueco = Math.max(0, hoja.getBoundingClientRect().bottom - papel.getBoundingClientRect().top)
-    mover(papel, [{ transform: `translateY(${hueco}px)` }, { transform: 'none' }], { duration: dir ? 540 : 340, easing: dir ? MUELLE : 'cubic-bezier(.45, 0, .7, .5)' })
+    mover(papel, [{ transform: `translateY(${hueco}px)` }, { transform: 'none' }], { duration: dir ? 540 : 340, delay: espera, easing: dir ? MUELLE : 'cubic-bezier(.45, 0, .7, .5)' })
     for (const e of hoja.querySelectorAll('.cerrar, .asa')) mover(e, [{ opacity: 0 }, { opacity: getComputedStyle(e).opacity }], { duration: dir ? 300 : 120, easing: 'linear' })
     an.onfinish = () => {
       origen.style.visibility = ''
       // Las dos portadas están una encima de otra; la de la ficha se funde para que no se note el relevo.
-      if (!dir) destino.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, fill: 'forwards' }).onfinish = fin
+      if (canto) { if (dir) { destino.style.visibility = ''; hoja.querySelector('.libro3d')?.remove() } else fin() }
+      else if (!dir) destino.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, fill: 'forwards' }).onfinish = fin
     }
     return true
   }

@@ -4,6 +4,11 @@
     <meta charset="UTF-8" />
     <!-- Bocetos del aspecto nuevo. Solo existen en `npm run dev` (/disenos/): la compilación no los incluye. -->
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <!-- En iPhone NO: desde que Safari entiende resizes-content encoge la página al salir el teclado, deja una franja
+         lisa encima y tarda en devolverle su alto al cerrarlo. Ahí la página se queda entera, por detrás del teclado. -->
+    <script>
+      if ('standalone' in navigator) { const m = document.querySelector('meta[name=viewport]'); m.content = m.content.replace('resizes-content', 'resizes-visual') }
+    </script>
     <meta name="color-scheme" content="light dark" />
     <meta name="darkreader-lock" />
     <meta name="apple-mobile-web-app-capable" content="yes" />

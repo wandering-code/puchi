@@ -68,6 +68,7 @@ const params = new URLSearchParams(location.search)
 let d = params.get('d') || leer('d', 'a')
 let club = params.has('club') ? params.get('club') === '1' : leer('club', true)
 let tema = leer('tema', 'auto')
+let primero = leer('primero', 'porleer')
 let vistaLibros = leer('vista', 'portadas'), orden = 'añadido', genero = ''
 let ruta = params.get('ver') || 'luniteca'
 const aspecto = () => {
@@ -114,9 +115,10 @@ function resto() {
   for (const b of R) años.has(añoDe(b)) ? años.get(añoDe(b)).push(b) : años.set(añoDe(b), [b])
   const porLeer = vistaLibros === 'portadas' && !genero ? `<div class="fila">${P.map((b) => boton(b, portada(b))).join('')}</div>` : lote(P)
   if (!P.length && !R.length && !D.length) return `<p class="vacio">No tienes libros de ${esc(genero)}.</p>`
-  return `${P.length ? titulo('Por leer', P.length) + porLeer : ''}
-    ${R.length ? `${titulo('Leídos', R.length)}<div class="años">${[...años].map(([k, B]) => `<section class="año" data-año="${k}"><button class="cabeza-año" data-abre-año="${k}" aria-expanded="${abiertos.has(k)}"><b>${k}</b><small>${B.length} ${B.length === 1 ? 'libro' : 'libros'}</small><span class="monton">${B.slice(0, 4).map((b) => portada(b)).join('')}</span><svg class="ico" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg></button>${abiertos.has(k) ? lote(cribar(B)) : ''}</section>`).join('')}</div>` : ''}
-    ${D.length ? titulo('Dropeados', D.length) + lote(D) : ''}`
+  const bloques = [P.length ? titulo('Por leer', P.length) + porLeer : '',
+    `${R.length ? `${titulo('Leídos', R.length)}<div class="años">${[...años].map(([k, B]) => `<section class="año" data-año="${k}"><button class="cabeza-año" data-abre-año="${k}" aria-expanded="${abiertos.has(k)}"><b>${k}</b><small>${B.length} ${B.length === 1 ? 'libro' : 'libros'}</small><span class="monton">${B.slice(0, 4).map((b) => portada(b)).join('')}</span><svg class="ico" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg></button>${abiertos.has(k) ? lote(cribar(B)) : ''}</section>`).join('')}</div>` : ''}`]
+  if (primero === 'leidos') bloques.reverse()
+  return `${bloques.join('')}${D.length ? titulo('Dropeados', D.length) + lote(D) : ''}`
 }
 
 // Al cambiar de vista cada libro va de su sitio de antes al de ahora. Solo los que se ven.
@@ -149,14 +151,14 @@ const marcarFiltro = () => $('.boton-filtro')?.classList.toggle('puesto', !!gene
 function abrirFiltros() {
   const G = [...new Set(LIBROS.filter((b) => b.s && b.g).map((b) => b.g))].sort((a, b) => a.localeCompare(b, 'es'))
   const chips = (k, L, v) => `<div class="chips">${L.map(([x, t]) => `<button data-${k}="${esc(x)}" aria-pressed="${x === v}">${esc(t)}</button>`).join('')}</div>`
-  abrirCapa(`<div class="perfil"><h1>Filtrar y ordenar</h1><h2>Ordenar por</h2>${chips('orden', Object.entries(ORDENES).map(([k, [t]]) => [k, t]), orden)}<h2>Género</h2>${chips('genero', [['', 'Todos'], ...G.map((g) => [g, g])], genero)}<p class="aviso-boceto">En la app siguen estando también carpeta, autor, páginas y nota.</p><button class="principal" data-cerrar>Ver los libros</button></div>`, {
+  abrirCapa(`<div class="perfil"><h1>Filtrar y ordenar</h1><h2>Ver primero</h2>${chips('primero', [['porleer', 'Por leer'], ['leidos', 'Leídos']], primero)}<h2>Ordenar por</h2>${chips('orden', Object.entries(ORDENES).map(([k, [t]]) => [k, t]), orden)}<h2>Género</h2>${chips('genero', [['', 'Todos'], ...G.map((g) => [g, g])], genero)}<p class="aviso-boceto">En la app siguen estando también carpeta, autor, páginas y nota.</p><button class="principal" data-cerrar>Ver los libros</button></div>`, {
     clase: 'baja',
     alMontar(h) {
       h.addEventListener('click', (e) => {
         const b = e.target.closest('.chips button')
         if (!b) return
         $$('button', b.parentElement).forEach((x) => x.setAttribute('aria-pressed', x === b))
-        cambiarVista(() => { if ('orden' in b.dataset) orden = b.dataset.orden; else genero = b.dataset.genero; pintarResto() })
+        cambiarVista(() => { if ('primero' in b.dataset) { primero = b.dataset.primero; guardar('primero', primero) } else if ('orden' in b.dataset) orden = b.dataset.orden; else genero = b.dataset.genero; pintarResto() })
       })
     },
   })
@@ -222,7 +224,7 @@ const LUNITECA = {
     const tono = L.map((b, i) => `${b.c} ${L.length > 1 ? Math.round((i / (L.length - 1)) * 100) : 0}%`)
     return `<section class="leyendo" style="--tono:${L.length > 1 ? `linear-gradient(100deg in oklab, ${tono.join(', ')})` : L[0]?.c ?? 'var(--ac)'}">${techo('Luniteca')}
       ${L.length ? `<div class="mesa n${Math.min(L.length, 4)}">${L.map((b) => boton(b, `<span class="pie-libro">${portada(b)}</span><span class="dice"><b>${esc(b.t)}</b><small>${esc(b.a)}</small><span class="avance"><i style="transform:scaleX(${b.cp / b.n})"></i></span><em>${pct(b)} %<small> · pág. ${b.cp}</small></em></span>`)).join('')}</div>` : '<p class="nada-abierto">No tienes ningún libro empezado.</p>'}</section>
-    <div class="cuerpo"><div class="mandos-libros">${buscador()}${mandos()}</div><div id="resto">${resto()}</div></div>`
+    <div class="cuerpo"><div class="mandos-libros">${buscador()}${mandos()}</div><div id="resto">${resto()}</div><div class="hueco"></div></div>`
   },
   b() {
     const alto = (b) => 76 + (b.id * 37) % 25
@@ -262,6 +264,14 @@ function carril() {
   pintar()
 }
 
+// Desplaza ya y anima la diferencia con transform. Un scroll suave se corta en cuanto cambia la lista, y
+// compite con lo que hace el navegador al sacar el teclado.
+function llevar(y) {
+  const antes = vista.scrollTop
+  vista.scrollTop = y
+  const dy = vista.scrollTop - antes
+  if (dy && !matchMedia('(prefers-reduced-motion: reduce)').matches) for (const e of vista.children) e.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 420, easing: muelle })
+}
 function filtrar() {
   const resto_ = $('#resto'), campo = $('#filtro')
   if (!campo) return
@@ -269,10 +279,25 @@ function filtrar() {
   campo.addEventListener('input', () => {
     const q = sinTildes(campo.value.trim())
     if (!q) { if (d === 'a') pintarResto(); else resto_.innerHTML = inicial; return }
-    const L = LIBROS.filter((b) => b.s && sinTildes(`${b.t} ${b.a}`).includes(q)).slice(0, 30)
+    // Primero lo que empieza por lo escrito (de cualquier palabra); luego lo que lo lleva dentro.
+    const texto = (b) => ` ${sinTildes(`${b.t} ${b.a}`)}`, empieza = (b) => texto(b).includes(` ${q}`)
+    const L = LIBROS.filter((b) => b.s && texto(b).includes(q)).sort((a, b) => empieza(b) - empieza(a)).slice(0, 30)
     resto_.innerHTML = L.length ? `<div class="resultados">${L.map((b) => boton(b, `${portada(b)}<span><b>${esc(b.t)}</b><small>${esc(b.a)}</small></span>`, 'renglon')).join('')}</div>` : `<p class="vacio">No tienes ningún libro que se llame así.</p>`
   })
   campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') campo.blur() })
+  // Al buscar, el buscador sube arriba del todo: con el teclado puesto queda sitio para los resultados.
+  let volver = null
+  campo.addEventListener('focus', () => {
+    if (d !== 'a' || innerWidth >= 900) return
+    vista.classList.add('buscando')
+    volver ??= vista.scrollTop
+    llevar(vista.scrollTop + $('.mandos-libros').getBoundingClientRect().top - parseFloat(getComputedStyle($('.techo')).paddingTop))
+  })
+  campo.addEventListener('blur', () => {
+    if (volver === null || campo.value.trim()) return
+    llevar(volver); volver = null
+    setTimeout(() => { if (volver === null) vista.classList.remove('buscando') }, 500)
+  })
 }
 const sinTildes = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 

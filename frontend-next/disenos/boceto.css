@@ -491,3 +491,6 @@ h2 small { font: 500 15px var(--cu); letter-spacing: 0; color: var(--sv); }
 .canto.generado { display: flex; align-items: center; justify-content: center; padding: 12px 0; background-size: 100% 100%; color: #fff; overflow: hidden; }
 .canto.generado b { writing-mode: vertical-rl; max-height: 100%; font: 650 13.500px/1.05 var(--tit); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; text-shadow: 0 1px 2px #000a; }
 .canto.generado.claro { color: #1b1517; } .canto.generado.claro b { text-shadow: none; }
+.buscando #resto { min-height: 100vh; }
+.libro3d { position: absolute; z-index: 3; }
+.libro3d > * { backface-visibility: hidden; -webkit-backface-visibility: hidden; margin: 0; will-change: transform; }

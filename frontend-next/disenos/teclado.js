@@ -5,7 +5,8 @@
 //  3. Si el campo queda tapado, se desplaza solo su lista (.rueda), una vez y suave.
 //     Solo lo usa el chat. En los formularios, el botón va debajo del campo y no se mueve nada.
 //  4. La barra de abajo se va mientras se escribe.
-// Donde el teclado encoge la página (Android, interactive-widget) la altura sale 0 y nada sube.
+// En Android el teclado encoge la página (interactive-widget): la altura sale 0 y nada sube. En iPhone
+// se le pide que no la encoja (index.html): la página sigue entera por detrás del teclado.
 const CAMPOS = 'input, textarea'
 const vv = window.visualViewport
 const tactil = matchMedia('(pointer: coarse)').matches
