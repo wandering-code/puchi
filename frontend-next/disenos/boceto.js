@@ -107,10 +107,24 @@ const PINTA = {
 const lote = (B) => `<div class="lote ${vistaLibros}">${B.map(PINTA[vistaLibros]).join('')}</div>`
 const mandos = () => `<div class="vistas" role="group" aria-label="Cómo se ven" style="--i:${VISTAS.findIndex(([v]) => v === vistaLibros)}"><i></i>${VISTAS.map(([v, t]) => `<button data-vista="${v}" aria-pressed="${v === vistaLibros}" aria-label="${t}">${ico(v)}</button>`).join('')}</div>`
 const ORDENES = { añadido: ['Añadido', () => 0], titulo: ['Título', (a, b) => a.t.localeCompare(b.t, 'es')], autor: ['Autor', (a, b) => (a.a || '').localeCompare(b.a || '', 'es')], nota: ['Nota', (a, b) => b.r - a.r], paginas: ['Páginas', (a, b) => b.n - a.n] }
-const cribar = (B) => { const L = genero ? B.filter((b) => b.g === genero) : B; return orden === 'añadido' ? L : [...L].sort(ORDENES[orden][1]) }
+// Lo escrito en el buscador. Si alguna palabra de tus libros empieza así, solo esos; si no, los que lo llevan dentro.
+let texto = '', casan = null
+const palabras = (b) => ` ${sinTildes(`${b.t} ${b.a}`)}`
+function casar() {
+  const q = sinTildes(texto.trim()), mios = LIBROS.filter((b) => b.s)
+  if (!q) { casan = null; return }
+  const empiezan = mios.filter((b) => palabras(b).includes(` ${q}`))
+  casan = new Set(empiezan.length ? empiezan : mios.filter((b) => palabras(b).includes(q)))
+}
+const cribar = (B) => { const L = B.filter((b) => (!genero || b.g === genero) && (!casan || casan.has(b))); return orden === 'añadido' ? L : [...L].sort(ORDENES[orden][1]) }
 const añoDe = (b) => b.f?.slice(0, 4) || 'Sin fecha'
 
 function resto() {
+  casar()
+  if (casan) {
+    const grupos = [['Leyendo', de('reading')], ...[['Por leer', de('want_to_read')], ['Leídos', leidos()]][primero === 'leidos' ? 'reverse' : 'slice'](), ['Dropeados', de('dropped')]].map(([t, B]) => [t, cribar(B)]).filter(([, B]) => B.length)
+    return grupos.map(([t, B]) => titulo(t, B.length) + lote(B)).join('') || `<p class="vacio">No tienes ningún libro${genero ? ` de ${esc(genero)}` : ''} que se llame así.</p>`
+  }
   const años = new Map(), P = cribar(de('want_to_read')), D = cribar(de('dropped')), R = leidos().filter((b) => !genero || b.g === genero)
   for (const b of R) años.has(añoDe(b)) ? años.get(añoDe(b)).push(b) : años.set(añoDe(b), [b])
   const porLeer = vistaLibros === 'portadas' && !genero ? `<div class="fila">${P.map((b) => boton(b, portada(b))).join('')}</div>` : lote(P)
@@ -122,7 +136,7 @@ function resto() {
 }
 
 // Al cambiar de vista cada libro va de su sitio de antes al de ahora. Solo los que se ven.
-function cambiarVista(hacer) {
+function cambiarVista(hacer, ms = 480) {
   const cajas = () => new Map($$('#resto [data-libro], #lote-club [data-libro]').map((e) => [e.dataset.libro, $('.tapa', e)]).filter(([, t]) => t).map(([k, t]) => [k, [t, t.getBoundingClientRect()]]))
   const seVe = (r) => r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth
   const antes = cajas()
@@ -132,7 +146,7 @@ function cambiarVista(hacer) {
   for (const [k, [t, z]] of cajas()) {
     if (!seVe(z)) continue
     const a = antes.get(k)?.[1], n = i++
-    if (a && seVe(a)) { t.style.transformOrigin = '0 0'; t.animate([{ transform: `translate(${a.left - z.left}px, ${a.top - z.top}px) scale(${a.width / z.width}, ${a.height / z.height})` }, { transform: 'none' }], { duration: 480, easing: muelle }) }
+    if (a && seVe(a)) { t.style.transformOrigin = '0 0'; t.animate([{ transform: `translate(${a.left - z.left}px, ${a.top - z.top}px) scale(${a.width / z.width}, ${a.height / z.height})` }, { transform: 'none' }], { duration: ms, easing: muelle }) }
     else t.animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: Math.min(n, 14) * 14, easing: muelle, fill: 'backwards' })
     for (const x of t.parentElement.children) if (x !== t) x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 140, fill: 'backwards' })
   }
@@ -145,7 +159,26 @@ function ponerVista(v) {
     if ($('#lote-club')) $('#lote-club').innerHTML = lote(P.leidosClub()); else pintarResto()
   })
 }
-function pintarResto() { $('#resto').innerHTML = resto(); marcarFiltro() }
+function pintarResto() { const r = $('#resto'); conservando(r, () => { r.innerHTML = resto() }); marcarFiltro() }
+// Las imágenes que siguen se reutilizan: si se crean de nuevo, parpadean mientras se decodifican.
+function conservando(raiz, pintar) {
+  const había = new Map()
+  for (const i of $$('img.tapa', raiz)) { const k = i.getAttribute('src'); había.has(k) ? había.get(k).push(i) : había.set(k, [i]) }
+  pintar()
+  for (const i of $$('img.tapa', raiz)) { const v = había.get(i.getAttribute('src'))?.shift(); if (v) { v.getAnimations().forEach((x) => x.cancel()); v.className = i.className; v.style.cssText = i.style.cssText; i.replaceWith(v) } }
+}
+// Hasta dónde hay que bajar para que el buscador quede justo arriba, con los listados debajo.
+function alTope() {
+  const m = $('.mandos-libros'), arriba = parseFloat(getComputedStyle(m).top)
+  return Math.ceil(vista.scrollTop + $('#resto').getBoundingClientRect().top - m.offsetHeight - arriba)
+}
+function buscarEnSitio(t) {
+  texto = t
+  const campo = $('#filtro')
+  if (campo.value !== t) campo.value = t
+  campo.closest('.campo').classList.toggle('con-texto', !!t)
+  cambiarVista(() => { pintarResto(); if (vista.classList.contains('buscando')) vista.scrollTop = Math.min(vista.scrollTop, alTope()) }, 300)
+}
 const marcarFiltro = () => $('.boton-filtro')?.classList.toggle('puesto', !!genero || orden !== 'añadido')
 
 function abrirFiltros() {
@@ -214,7 +247,7 @@ function abrirAño(k) {
 
 // ─── Luniteca ─────────────────────────────────────────────────────────────
 const buscador = () => d === 'a'
-  ? `<div class="campo buscar"><button class="ir-buscar" data-buscar>${ico('lupa')}Buscar</button><button type="button" class="boton-filtro${genero || orden !== 'añadido' ? ' puesto' : ''}" data-filtros aria-label="Filtrar y ordenar">${ico('filtro')}</button></div>`
+  ? `<label class="campo buscar${texto ? ' con-texto' : ''}">${ico('lupa')}<input id="filtro" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" placeholder="Buscar" value="${esc(texto)}"><button type="button" class="boton-filtro borrar" data-borrar aria-label="Borrar la búsqueda">${ico('x')}</button><button type="button" class="boton-filtro${genero || orden !== 'añadido' ? ' puesto' : ''}" data-filtros aria-label="Filtrar y ordenar">${ico('filtro')}</button></label>`
   : `<label class="campo buscar">${ico('lupa')}<input id="filtro" type="search" enterkeyhint="search" autocomplete="off" placeholder="Buscar"></label>`
 const yo = () => `<button class="yo" data-perfil aria-label="Tu perfil"><img src="/avatars/cat-surprised.svg" alt=""></button>`
 const techo = (t) => `<header class="techo"><b>${t}</b><span><button class="campana" data-luego aria-label="Avisos, 1 sin ver">${ico('campana')}<i></i></button>${yo()}</span></header>`
@@ -269,6 +302,22 @@ function carril() {
 function filtrar() {
   const resto_ = $('#resto'), campo = $('#filtro')
   if (!campo) return
+  if (d === 'a') {
+    // El campo se pone arriba de un salto ANTES de enfocarlo y ya no se mueve; lo que se anima son los listados.
+    // Si se desplazara (aunque sea con transform) al salir el teclado, Safari lo daría por tapado y movería la página.
+    campo.addEventListener('antes-de-enfocar', () => {
+      if (innerWidth >= 900) return
+      vista.classList.add('buscando')
+      const y = alTope()
+      if (y <= vista.scrollTop + 1) return
+      vista.scrollTop = y
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) resto_.animate([{ opacity: 0, transform: 'translateY(46px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: muelle })
+    })
+    campo.addEventListener('input', () => buscarEnSitio(campo.value))
+    campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') campo.blur() })
+    resto_.addEventListener('touchmove', () => { if (document.activeElement === campo) campo.blur() }, { passive: true })
+    return
+  }
   const inicial = resto_.innerHTML
   campo.addEventListener('input', () => {
     const q = sinTildes(campo.value.trim())
@@ -284,31 +333,11 @@ function hallar(texto) {
   return LIBROS.filter((b) => b.s && de_(b).includes(q)).sort((a, b) => empieza(b) - empieza(a)).slice(0, 30)
 }
 const renglones = (L) => `<div class="resultados">${L.map((b) => boton(b, `${portada(b)}<span><b>${esc(b.t)}</b><small>${esc(b.a)}</small></span>`, 'renglon')).join('')}</div>`
-// Buscar es una capa con el campo YA arriba, que no se mueve ni se desvanece: solo aparece el papel de detrás.
-// Si el campo se desplaza (aunque sea con transform) mientras sale el teclado, Safari lo cree tapado y mueve la página.
-function abrirBuscar() {
-  abrirCapa(`<div class="papel"></div><div class="linea-buscar"><label class="campo buscar">${ico('lupa')}<input type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" placeholder="Título o autor" aria-label="Buscar en tu Luniteca"></label><button class="redondo" data-cerrar aria-label="Cerrar">${ico('x')}</button></div><div class="rueda"><div id="encontrados"></div><div class="hueco"></div></div>`, {
-    clase: 'busca', quieta: true,
-    alMontar(h) {
-      const campo = $('input', h), lista = $('#encontrados', h), rueda = $('.rueda', h)
-      const pintar = () => {
-        const L = campo.value.trim() ? hallar(campo.value) : null
-        lista.innerHTML = !L ? `<h2>Añadidos hace poco</h2>${renglones(LIBROS.filter((b) => b.s).slice(0, 8))}` : L.length ? renglones(L) : '<p class="vacio">No tienes ningún libro que se llame así.</p>'
-        rueda.scrollTop = 0
-      }
-      pintar()
-      campo.addEventListener('input', pintar)
-      campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') campo.blur() })
-      rueda.addEventListener('touchmove', () => campo.blur(), { passive: true })
-      lista.addEventListener('click', () => campo.blur())
-      enfocar(campo)
-    },
-  })
-}
 const sinTildes = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
 // ─── Ficha ────────────────────────────────────────────────────────────────
 function abrirFicha(b, origen) {
+  document.activeElement?.blur()
   // Dónde está ahora su portada: la misma que se tocó o, si la lista ha cambiado, la nueva.
   const enLista = () => origen?.isConnected ? origen : [...$$(`#vista [data-libro="${b.id}"]`)].map((e) => $('.tapa', e) ?? e)[0]
   const huella = () => [b.s, b.cp, b.r].join()
@@ -592,15 +621,15 @@ function señalar() {
 }
 function pintarVista(quieta) {
   const s = vista.scrollTop, x = $('[data-carril]')?.scrollLeft, filtro = $('#filtro')?.value
-  if (quieta && filtro) return
-  // Las imágenes que siguen se reutilizan: si se crean de nuevo, parpadean mientras se decodifican.
-  const había = new Map()
-  if (quieta) for (const i of $$('img.tapa', vista)) { const k = i.getAttribute('src'); había.has(k) ? había.get(k).push(i) : había.set(k, [i]) }
+  if (quieta && filtro && d !== 'a') return
+  if (!quieta) { texto = ''; vista.classList.remove('buscando') }
   const nombre = secciones().find(([r]) => r === ruta)?.[1]
   vista.dataset.ruta = ruta
-  vista.innerHTML = ruta === 'luniteca' ? LUNITECA[d]() : ruta === 'chat' ? diskordkito() : P[ruta] ? P[ruta]()
-    : `<header class="techo"><b>${nombre}</b>${yo()}</header><div class="cuerpo"><p class="vacio">${nombre} se dibuja cuando hayas elegido diseño. En el boceto funcionan Luniteca, el botón + y ${club ? 'Chat' : 'las fichas'}.</p></div>`
-  if (quieta) for (const i of $$('img.tapa', vista)) { const v = había.get(i.getAttribute('src'))?.shift(); if (v) { v.className = i.className; v.style.cssText = i.style.cssText; i.replaceWith(v) } }
+  const pintar = () => {
+    vista.innerHTML = ruta === 'luniteca' ? LUNITECA[d]() : ruta === 'chat' ? diskordkito() : P[ruta] ? P[ruta]()
+      : `<header class="techo"><b>${nombre}</b>${yo()}</header><div class="cuerpo"><p class="vacio">${nombre} se dibuja cuando hayas elegido diseño. En el boceto funcionan Luniteca, el botón + y ${club ? 'Chat' : 'las fichas'}.</p></div>`
+  }
+  if (quieta) conservando(vista, pintar); else pintar()
   if (quieta) { vista.scrollTop = s; const c = $('[data-carril]'); if (c && x) c.scrollLeft = x } else {
     vista.scrollTop = 0
     vista.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 340, easing: muelle })
@@ -616,10 +645,10 @@ document.addEventListener('click', (e) => {
   const c = (s) => e.target.closest(s)
   let b
   if ((b = c('[data-elige]'))) { d = b.dataset.elige; guardar('d', d); aspecto(); pintarBarra(); pintarVista() }
-  else if ((b = c('#vista [data-libro], .busca [data-libro]'))) abrirFicha(libro(b.dataset.libro), $('.tapa', b) ?? b)
+  else if ((b = c('#vista [data-libro]'))) abrirFicha(libro(b.dataset.libro), $('.tapa', b) ?? b)
   else if ((b = c('[data-abre-año]'))) abrirAño(b.dataset.abreAño)
   else if ((b = c('[data-vista]'))) ponerVista(b.dataset.vista)
-  else if (c('[data-buscar]')) abrirBuscar()
+  else if (c('[data-borrar]')) { e.preventDefault(); buscarEnSitio('') }
   else if (c('[data-filtros]')) { e.preventDefault(); abrirFiltros() }
   else if ((b = c('[data-apuntar]'))) abrirPagina(libro(b.dataset.apuntar))
   else if (c('#vista [data-luego]')) aviso('Esto llega al pasarlo a la app')

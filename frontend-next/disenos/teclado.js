@@ -29,7 +29,9 @@ function medir() {
 }
 const escribiendo = () => !!document.activeElement?.matches(CAMPOS)
 
+// Lo que haya que colocar se coloca antes, de un salto: un campo no se mueve mientras sale el teclado.
 export function enfocar(campo) {
+  campo.dispatchEvent(new Event('antes-de-enfocar'))
   campo.focus({ preventScroll: true })
   if (tactil && !kb && recordada()) poner(recordada())
   // Con un teclado de verdad conectado no sale ninguno en pantalla: lo que ha subido, baja.
@@ -73,7 +75,7 @@ export function vigilarTeclado() {
   if (!tactil) return
   document.addEventListener('touchstart', (e) => { const t = e.touches[0]; desde = { x: t.clientX, y: t.clientY } }, { passive: true })
   document.addEventListener('touchend', (e) => {
-    const campo = e.target.closest?.(CAMPOS), t = e.changedTouches[0]
+    const campo = e.target.closest?.(CAMPOS) ?? (e.target.closest?.('button') ? null : e.target.closest?.('label.campo')?.querySelector(CAMPOS)), t = e.changedTouches[0]
     if (!campo || !desde || document.activeElement === campo || Math.hypot(t.clientX - desde.x, t.clientY - desde.y) > 10) return
     e.preventDefault()
     enfocar(campo)

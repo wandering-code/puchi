@@ -29,7 +29,7 @@ input:focus-visible, textarea:focus-visible { outline: 0; }
 #segura { position: fixed; visibility: hidden; height: var(--abajo); }
 #app { height: 100%; }
 /* Al escribir en una capa, iOS recoloca la página de detrás y se la vería asomar: solo entonces se oculta. */
-@media (max-width: 899px) { body.escribe:has(.capa:not(.busca)) #app > * { visibility: hidden; } }
+@media (max-width: 899px) { body.escribe:has(.capa) #app > * { visibility: hidden; } }
 #vista { position: relative; height: 100%; overflow: hidden auto; overscroll-behavior: contain; padding-bottom: calc(var(--abajo) + 116px); scrollbar-width: none; }
 .cuerpo { padding: 0 20px; }
 button:active > .tapa, .renglon:active, .charlas button:active, .canal:active, .fila-ancha:active { transform: scale(.97); }
@@ -491,14 +491,13 @@ h2 small { font: 500 15px var(--cu); letter-spacing: 0; color: var(--sv); }
 .canto.generado { display: flex; align-items: center; justify-content: center; padding: 12px 0; background-size: 100% 100%; color: #fff; overflow: hidden; }
 .canto.generado b { writing-mode: vertical-rl; max-height: 100%; font: 650 13.500px/1.05 var(--tit); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; text-shadow: 0 1px 2px #000a; }
 .canto.generado.claro { color: #1b1517; } .canto.generado.claro b { text-shadow: none; }
-.ir-buscar { flex: 1; align-self: stretch; display: flex; align-items: center; gap: 11px; color: inherit; font-size: 16px; text-align: left; }
-.busca .velo, .busca .asa { display: none; }
-body .capa.busca .hoja { inset: 0; border-radius: 0; background: none; will-change: auto; }
-.busca .papel { position: absolute; inset: 0; background: var(--bg); animation: aparecer .2s ease-out; }
-.busca .linea-buscar { position: relative; display: flex; align-items: center; gap: 10px; padding: calc(var(--arriba) + 12px) 20px 10px; }
-.busca .campo { margin: 0; }
-.busca .rueda { position: relative; padding: 0 20px 24px; animation: aparecer .24s ease-out; }
-.busca .rueda h2 { margin-top: 18px; }
-@keyframes aparecer { from { opacity: 0; } }
+.con-texto [data-filtros], .campo:not(.con-texto) > .borrar { display: none; }
+.campo input[type=search] { min-width: 0; } .campo input::-webkit-search-cancel-button { display: none; }
+/* El buscador se queda arriba al bajar por los listados. */
+[data-d=a] .mandos-libros { position: sticky; z-index: 2; top: calc(var(--arriba) + 12px); }
+[data-d=a] .mandos-libros::before { content: ''; position: absolute; z-index: -1; inset: calc(var(--arriba) * -1 - 12px) -20px -10px; background: var(--bg); }
+[data-d=a] .leyendo { position: relative; z-index: 3; }
+[data-d=a] #resto { display: flow-root; }
+.buscando #resto { min-height: 100vh; }
 .libro3d { position: absolute; z-index: 3; }
 .libro3d > * { backface-visibility: hidden; -webkit-backface-visibility: hidden; margin: 0; will-change: transform; }
