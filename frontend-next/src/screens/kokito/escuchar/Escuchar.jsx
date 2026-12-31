@@ -8,6 +8,7 @@ import { Girando } from '../audiolibros/Audiolibros'
 import { capitulos, duracion } from '../audiolibros/formato'
 import { tf } from '../../../ui/transformar'
 import Lista from '../../../ui/Lista'
+import Techo from '../../Techo'
 
 // Escuchar (#74): todos los audiolibros que ya se pueden escuchar, estén o
 // no en tu estantería. Los avisos solo le llegan a quien pidió cada uno
@@ -30,11 +31,8 @@ export default function Escuchar() {
   const otros = (lista || []).filter(a => !a.mine)
 
   return (
-    <div className="mx-auto max-w-2xl py-6">
-      <header className="mb-5">
-        <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Escuchar</h2>
-        <p className="mt-1 text-sm text-ink-dim">Los audiolibros que ya se pueden escuchar.</p>
-      </header>
+    <div className="mx-auto max-w-2xl pb-6">
+      <Techo titulo="Escuchar" nota="Los audiolibros que ya se pueden escuchar." />
 
       {error && <p className="mb-4 rounded-xl2 bg-danger/10 px-4 py-2.5 text-sm text-danger">{error}</p>}
 

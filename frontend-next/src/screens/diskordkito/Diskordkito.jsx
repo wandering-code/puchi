@@ -10,6 +10,7 @@ import { IconChat, IconClub } from '../../ui/icons'
 import { PuntoConectado, hora } from './piezas'
 import Conversacion from './Conversacion'
 import Desplegable from '../../ui/Desplegable'
+import Techo from '../Techo'
 
 // Diskordkito, rehecho.
 //
@@ -177,11 +178,8 @@ export default function Diskordkito() {
 
   // ── Una columna ─────────────────────────────────────────────────────────
   return (
-    <div className="flex h-full min-h-0 flex-col py-6">
-      <header className="mb-4 shrink-0">
-        <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Diskordkito</h2>
-        <p className="mt-1 text-sm text-ink-dim">{textoConectados(conectados)}</p>
-      </header>
+    <div className="flex h-full min-h-0 flex-col">
+      <Techo titulo="Diskordkito" nota={textoConectados(conectados)} />
 
       {lista}
 
@@ -318,11 +316,8 @@ function Cargando({ ancha }) {
     )
   }
   return (
-    <div className="flex h-full min-h-0 flex-col py-6">
-      <header className="mb-4 shrink-0">
-        <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Diskordkito</h2>
-        <p className="mt-1 text-sm text-ink-dim">&nbsp;</p>
-      </header>
+    <div className="flex h-full min-h-0 flex-col">
+      <Techo titulo="Diskordkito" nota={"\u00a0"} />
       {filas}
     </div>
   )
@@ -342,8 +337,8 @@ function FilaCargando() {
 
 function SinAcceso() {
   return (
-    <div className="py-8">
-      <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Diskordkito</h2>
+    <div>
+      <Techo titulo="Diskordkito" />
       <p className="mt-2 max-w-prose text-sm leading-relaxed text-ink-dim">
         Hablar por aquí es cosa del club de lectura. Si crees que deberías estar, pídeselo al admin.
       </p>

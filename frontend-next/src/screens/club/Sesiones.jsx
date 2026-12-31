@@ -45,7 +45,7 @@ export default function Sesiones({ entradaId, sesiones, totalPaginas, esAdmin, o
   return (
     <section className="mb-8">
       <div className="mb-2.5 flex items-center gap-2">
-        <h3 className="text-[11px] uppercase tracking-[0.14em] text-ink-mute">
+        <h3 className="font-display text-lg font-bold tracking-[-0.02em] text-ink">
           Sesiones{sesiones?.length ? ` · ${sesiones.length}` : ''}
         </h3>
         <span className="h-px flex-1 bg-line" />
@@ -308,7 +308,7 @@ function Bloque({ titulo, nota = null, children }) {
   return (
     <section className="mt-5 min-w-0 first:mt-1">
       <div className="mb-1 flex items-center gap-2">
-        <h4 className="shrink-0 text-[11px] uppercase tracking-[0.14em] text-ink-mute">{titulo}</h4>
+        <h4 className="shrink-0 font-display text-lg font-bold tracking-[-0.02em] text-ink">{titulo}</h4>
         <span className="h-px flex-1 bg-line" />
       </div>
       {nota && <p className="mb-2 text-xs leading-relaxed text-ink-mute">{nota}</p>}

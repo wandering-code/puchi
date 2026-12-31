@@ -10,6 +10,7 @@ import Interruptor from '../../ui/Interruptor'
 import { IconCheck, IconX } from '../../ui/icons'
 import Novedades from './Novedades'
 import Temporada from './Temporada'
+import Techo from '../Techo'
 
 // Administración: quién entra en Puchi y quién está en el club de lectura.
 //
@@ -104,11 +105,8 @@ export default function Admin() {
   const visibles = listas[pestana]
 
   return (
-    <div className="py-6">
-      <header className="mb-4">
-        <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Administración</h2>
-        <p className="mt-1 text-sm text-ink-dim">Quién entra en Puchi, quién está en el club, los avisos de novedades y la decoración de temporada.</p>
-      </header>
+    <div className="pb-6">
+      <Techo titulo="Administración" nota="Quién entra en Puchi, quién está en el club, los avisos de novedades y la decoración de temporada." />
 
       {/* Pegada arriba, como la barra de herramientas de la estantería: con
           varias cuentas hay que bajar, y cambiar de pestaña sin volver arriba
@@ -323,8 +321,8 @@ function fecha(iso) {
 
 function SinAcceso() {
   return (
-    <div className="py-8">
-      <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Administración</h2>
+    <div>
+      <Techo titulo="Administración" />
       <p className="mt-2 max-w-prose text-sm leading-relaxed text-ink-dim">
         Esta parte es solo del admin.
       </p>

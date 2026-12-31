@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { motion, usePresence } from 'motion/react'
 import { useArrastreParaCerrar } from '../../ui/arrastre'
 import { FONDO_REBOTE, TINTE } from './panel'
+import { algoEncima } from '../../ui/barra'
 
 // Una pantalla completa que sube desde abajo: la ficha de un libro y añadir
 // libro. Es la hermana mayor de HojaInferior — misma llegada y mismo gesto para
@@ -48,11 +49,10 @@ export default function PantallaInferior({
   // Con 'fundido' la pantalla ya está en su sitio desde el primer fotograma
   // aunque no se vea: así se puede medir dónde cae su portada mientras el libro
   // todavía está volando hacia ella.
-  // El gesto de cerrar va solo en el asa. Si estuviera en todo el panel, Motion
-  // le pondría touch-action al elemento que contiene el scroll y el contenido
-  // no se podría desplazar con el dedo (ver ui/arrastre.js).
-  const arrastre = useArrastreParaCerrar(onCerrar, { umbral: 110 })
+  // Se cierra tirando desde el asa o, con el dedo, desde cualquier punto si el
+  // contenido está arriba del todo (ver ui/arrastre.js).
   const cuerpo = useRef(null)
+  const arrastre = useArrastreParaCerrar(onCerrar, { umbral: 110, cuerpo: () => cuerpo.current })
   // Quien la usa puede querer el nodo del scroll (la conversación del chat lo
   // necesita para irse al último mensaje cuando llega uno nuevo). Se le pasa
   // por aquí en vez de que lo busque en el documento a ciegas.
@@ -101,6 +101,8 @@ export default function PantallaInferior({
     const id = setTimeout(quitar, SALIDA.duration * 1000 + 150)
     return () => clearTimeout(id)
   }, [presente, quitar])
+  // La barra de las secciones se aparta mientras esto esté encima.
+  useEffect(() => { if (abierta && presente) return algoEncima() }, [abierta, presente])
   const arriba = presente && abierta && !(estreno && subiendo)
   // Subiendo, el panel llega con su curva y se ve entero todo el rato: aparece
   // al abrir y se apaga cuando ya ha salido de la pantalla. Con el libro
@@ -205,14 +207,14 @@ export default function PantallaInferior({
         }}
       >
       <motion.div
-        className="flex h-full flex-col rounded-t-[28px] border-t border-line bg-bg sombra-panel"
+        className="flex h-full flex-col rounded-t-xl3 bg-bg"
         ref={arrastre.panel}
         style={{ y: arrastre.y }}
       >
         {/* El asa ya no necesita apartarse de la zona segura: el panel entero
             empieza por debajo de ella. */}
-        <div {...arrastre.asa} className={`flex shrink-0 cursor-grab justify-center pb-1 pt-2 active:cursor-grabbing ${cabeceraTenida ? `rounded-t-[28px] ${TINTE}` : ''}`}>
-          <span className="h-1 w-10 rounded-full bg-line" />
+        <div {...arrastre.asa} className={`flex shrink-0 cursor-grab justify-center pb-1 pt-2 active:cursor-grabbing ${cabeceraTenida ? `rounded-t-xl3 ${TINTE}` : ''}`}>
+          <span className="h-[5px] w-10 rounded-full bg-ink/20" />
         </div>
 
         {/* Con cabecera teñida, lo mismo que en la Luniteca (ver usarPanel):

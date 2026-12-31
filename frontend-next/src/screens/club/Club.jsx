@@ -21,6 +21,7 @@ import { agruparClub, comoEntrada, fechaCorta, textoSesiones } from './clubShelf
 import ClubBookDetail from './ClubBookDetail'
 import ObjetivoDeLectura from './ObjetivoDeLectura'
 import TinteDePortada from '../luniteca/TinteDePortada'
+import Techo from '../Techo'
 
 // La estantería del club de lectura.
 //
@@ -417,8 +418,8 @@ function Aviso({ titulo, texto }) {
 // servidor.
 function SinAcceso() {
   return (
-    <div className="py-8">
-      <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Club de lectura</h2>
+    <div>
+      <Techo titulo="Club de lectura" />
       <p className="mt-2 max-w-prose text-sm leading-relaxed text-ink-dim">
         Esta parte es solo para quien esté en el club de lectura. Si crees que deberías estar,
         pídeselo al admin: es él quien da el acceso.

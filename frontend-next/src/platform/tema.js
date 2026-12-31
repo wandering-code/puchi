@@ -17,7 +17,7 @@ const CLAVE = 'luni_tema'
 // Son exactamente los --color-bg de index.css: con otro tono, aunque sea un
 // punto, la barra de estado se ve como una franja aparte sobre la cabecera, y
 // el splash (index.html, imágenes de arranque de iOS) no casaría con la app.
-const BARRA = { claro: '#f5f0e7', oscuro: '#141009' }
+const BARRA = { claro: '#ffffff', oscuro: '#141214' }
 
 export function temaGuardado() {
   try {
@@ -46,10 +46,16 @@ export function ponerBarraDelEvento(barra) {
   pintarBarra()
 }
 
+// La barra de estado sigue a lo que hay arriba del todo: el color del libro
+// abierto o, en la Luniteca, el de la cabecera. Manda la ficha.
+let barraDeFicha = null, barraDePantalla = null
+export function ponerBarraDeFicha(color) { barraDeFicha = color || null; pintarBarra() }
+export function ponerBarraDePantalla(color) { barraDePantalla = color || null; pintarBarra() }
+
 function pintarBarra() {
   const tema = document.documentElement.dataset.tema === 'oscuro' ? 'oscuro' : 'claro'
   const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.setAttribute('content', barraDelEvento?.[tema] || BARRA[tema])
+  if (meta) meta.setAttribute('content', barraDeFicha || barraDePantalla || barraDelEvento?.[tema] || BARRA[tema])
 }
 
 // El cambio de tema, como encender y apagar la luz desde el propio botón.
@@ -135,13 +141,13 @@ export function conCirculo(origen, gesto, aplicar) {
 // pero se guarda una copia local para ponerlo antes del primer pintado
 // (main.jsx) y que no se vea un instante el de por defecto.
 //
-// Los acentos: todos con más contraste que el terracota de siempre, en claro
+// Los acentos: todos con más contraste que el rojo de por defecto, en claro
 // y en oscuro, tanto como texto sobre la tarjeta como con el texto de un botón
 // encima (calculado con la fórmula WCAG). Ninguno es verde: el verde es el de
 // «leído», y la sección de «Leyendo» lleva el acento. Sus valores CSS viven en
 // index.css (:root[data-acento=...]); estos solo pintan las muestras.
 export const ACENTOS = [
-  { id: 'terracota', nombre: 'Terracota', claro: '#b5603c', oscuro: '#d97a4f' },
+  { id: 'terracota', nombre: 'Rojo', claro: '#b3202d', oscuro: '#f0525f' },
   { id: 'ocre',      nombre: 'Ocre',      claro: '#8a6118', oscuro: '#d9a54f' },
   { id: 'rosa',      nombre: 'Rosa',      claro: '#a8455a', oscuro: '#e58a9b' },
   { id: 'ciruela',   nombre: 'Ciruela',   claro: '#80496d', oscuro: '#c98fb6' },
@@ -158,13 +164,12 @@ export const COLORES_SECCION = [
   ...ACENTOS.map(a => ({ id: a.id, nombre: a.nombre, claro: a.claro, oscuro: a.oscuro })),
   { id: 'verde', nombre: 'Verde', claro: '#3f6b52', oscuro: '#6fae88' },
   { id: 'gris',  nombre: 'Gris',  claro: '#9a9184', oscuro: '#8d8375' },
-  { id: 'rojo',  nombre: 'Rojo',  claro: '#a4432b', oscuro: '#e07a5f' },
+  { id: 'rojo',  nombre: 'Teja',  claro: '#a4432b', oscuro: '#e07a5f' },
 ]
 const IDS_SECCION = COLORES_SECCION.map(c => c.id)
 
 export const ASPECTO = {
   acento:   { clave: 'luni_acento',   valores: ACENTOS.map(a => a.id), porDefecto: 'terracota' },
-  textura:  { clave: 'luni_textura',  valores: ['si', 'no'], porDefecto: 'si' },
   portadas: { clave: 'luni_portadas', valores: ['pequenas', 'normales', 'grandes'], porDefecto: 'normales' },
   // El color de cada sección (data-color-reading, etc.). Por defecto, los de
   // siempre: Leyendo con el acento, Leídos en verde, Por leer en gris y

@@ -39,6 +39,7 @@ export const SECCIONES = [
   {
     to: '/club',
     label: 'Club de lectura',
+    corto: 'Club',
     Icon: IconClub,
     soloClub: true,
     resumen: 'La estantería del club, con lo que toca leer ahora.',
@@ -53,6 +54,7 @@ export const SECCIONES = [
   {
     to: '/diskordkito',
     label: 'Diskordkito',
+    corto: 'Chat',
     Icon: IconChat,
     soloClub: true,
     resumen: 'Hablar con el club, y con cada uno por separado.',
@@ -90,8 +92,8 @@ export const SECCIONES = [
     Icon: IconSettings,
     resumen: 'Cómo se ve la app y con qué pantalla arranca.',
     puntos: [
-      'Claro y oscuro. También está a un toque en el pie del menú lateral.',
-      'Cómo se separan las secciones de la estantería.',
+      'Claro y oscuro. También está a un toque en tu cara, arriba a la derecha.',
+      'El orden de las secciones de la estantería, su color y cuáles se ven.',
       'Con qué pantalla quieres que arranque Puchi.',
       'La decoración de temporada (Halloween, Navidad…), que viene puesta y se puede quitar.',
     ],
@@ -138,4 +140,17 @@ export function seccionesDe(player) {
 // y entonces su preferencia ya no vale y se vuelve a Inicio.
 export function puedeVer(player, ruta) {
   return seccionesDe(player).some(s => s.to === ruta)
+}
+
+// Las cuatro de la barra de abajo: el club y su chat para quien está en él, y
+// lo de los demás y los ajustes para quien no. El resto, en la hoja de perfil.
+const EN_LA_BARRA = { club: ['/', '/luniteca', '/club', '/diskordkito'], solo: ['/', '/luniteca', '/actividad', '/ajustes'] }
+const rutasDe = player => EN_LA_BARRA[player?.club_member ? 'club' : 'solo']
+
+export function deLaBarra(player) {
+  return rutasDe(player).map(to => SECCIONES.find(s => s.to === to))
+}
+
+export function fueraDeLaBarra(player) {
+  return seccionesDe(player).filter(s => !rutasDe(player).includes(s.to))
 }

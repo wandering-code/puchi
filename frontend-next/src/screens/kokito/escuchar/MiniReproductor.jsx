@@ -56,6 +56,7 @@ export default function MiniReproductor() {
           exit={{ transform: tf({ y: 100 }), opacity: 0 }}
           transition={{ type: 'spring', stiffness: 380, damping: 34 }}
         >
+          <div className="sobre-la-barra">
           <motion.div
             drag="y"
             dragConstraints={{ top: 0, bottom: 0 }}
@@ -106,6 +107,7 @@ export default function MiniReproductor() {
               <span className="block h-full w-full bg-accent transition-transform duration-500 ease-linear" style={{ transform: `translateX(${pct - 100}%)` }} />
             </span>
           </motion.div>
+          </div>
         </motion.div>
       )}
     </AnimatePresence>,

@@ -7,14 +7,13 @@ import { Chip, Cover, StarRating } from '../luniteca/piezas'
 import { BotonGuardarlo } from '../luniteca/BookDetail'
 import { Pastilla, CamposFecha, Sinopsis } from '../luniteca/editores'
 import HojaInferior, { useHoja } from '../luniteca/HojaInferior'
-import PantallaInferior from '../luniteca/PantallaInferior'
+import PantallaFicha from '../luniteca/PantallaFicha'
 import SelectorPortada from '../luniteca/SelectorPortada'
 import SelectorLomo from '../luniteca/SelectorLomo'
 import { medidas, usarAnchoLomo } from '../luniteca/Lomos'
 import { TamanoLibro } from '../luniteca/BookEditForm'
 import Avatar, { NombreJugador } from '../../ui/Avatar'
 import BotonPeligro from '../../ui/BotonPeligro'
-import { IconArrowLeft } from '../../ui/icons'
 import { CLUB_STATUS_LABEL, CLUB_STATUS_ORDER, fechaCorta } from './clubShelf'
 import ObjetivoDeLectura from './ObjetivoDeLectura'
 import Puntuaciones from './Puntuaciones'
@@ -88,49 +87,26 @@ export default function ClubBookDetail({
   }
 
   return (
-    <PantallaInferior
+    <PantallaFicha
       abierta={abierta}
       onCerrar={onCerrar}
-      aparicion={vuelo ? 'fundido' : 'subir'}
-      visible={!vuelo || vuelo.sentido !== 'vuelta'}
-      cabecera={
-        <div className="pointer-events-none sticky top-0 z-10 flex justify-between px-3">
-          <motion.button
-            onClick={onCerrar}
-            aria-label="Volver a la estantería del club"
-            data-pulsa="0.92"
-            className="pointer-events-auto mt-1 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface/90 text-ink shadow-sm backdrop-blur"
-          >
-            <IconArrowLeft className="h-5 w-5" />
-          </motion.button>
-        </div>
-      }
+      vuelo={vuelo}
+      clave={libro.id}
+      portadaUrl={libro.cover_url}
+      portada={<PortadaDelClub libro={libro} esAdmin={esAdmin} onAbrir={hojaPortada.abrir} />}
     >
-      <div className="mx-auto w-full max-w-md px-6 pb-kb">
-        <div className="flex flex-col items-center text-center">
-          {/* La marca del aterrizaje del libro que viene volando desde la
-              balda, igual que en la ficha de tu estantería. */}
-          <div
-            className="w-[168px] shrink-0"
-            data-portada-ficha
-            style={{ opacity: vuelo && !vuelo.aterrizado ? 0 : 1 }}
-          >
-            <PortadaDelClub libro={libro} esAdmin={esAdmin} onAbrir={hojaPortada.abrir} />
-          </div>
-          {esAdmin && <AspectoDelClub entrada={entrada} portada={hojaPortada} onActualizar={actualizar} />}
-
-          <h2 className="mt-5 font-display text-[1.6rem] font-bold leading-tight tracking-[-0.02em]">
-            {libro.title}
-          </h2>
-          {libro.author && <p className="mt-1.5 text-[15px] text-ink-dim">{libro.author}</p>}
+      <div>
+        <div>
+          <h2 className="font-display text-[clamp(1.875rem,8.6vw,2.6rem)] font-bold leading-[1.05] tracking-[-0.02em] text-balance">{libro.title}</h2>
+          {libro.author && <p className="mt-2 text-lg leading-snug">{libro.author}</p>}
 
           {(libro.genre || libro.year || paginas) && (
-            <p className="mt-3 text-xs text-ink-mute">
-              {[libro.genre, libro.year, paginas && `${paginas} pág.`].filter(Boolean).join(' · ')}
+            <p className="mt-1 text-[15px] text-ink-dim">
+              {[libro.genre, paginas && `${paginas} páginas`, libro.year].filter(Boolean).join(' · ')}
             </p>
           )}
 
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+          <div className="mt-5 flex flex-wrap items-center gap-2">
             <EstadoDelClub club={club} esAdmin={esAdmin} onCambiar={cambiarEstado} />
             <FechasDelClub club={club} esAdmin={esAdmin} onActualizar={actualizar} />
             {club.proposed_by && (
@@ -163,9 +139,9 @@ export default function ClubBookDetail({
               de la lectura y lo primero que se viene a mirar en un libro
               antiguo. El desglose de quién puso qué va más abajo. */}
           {club.status === 'finished' && club.avg_rating != null && (
-            <div className="mt-5 flex flex-col items-center gap-1">
-              <StarRating rating={club.avg_rating} size={22} />
-              <p className="text-xs text-ink-mute">
+            <div className="mt-5">
+              <StarRating rating={club.avg_rating} size={36} />
+              <p className="mt-1.5 text-[15px] text-ink-dim">
                 {club.avg_rating.toLocaleString('es')} de media entre {club.vote_count}
                 {club.vote_count === 1 ? ' voto' : ' votos'}
               </p>
@@ -176,6 +152,7 @@ export default function ClubBookDetail({
               lo leído es de cada uno. Sin salir de aquí, igual que desde la
               estantería de otra persona. */}
           <BotonGuardarlo key={libro.id} onGuardar={() => copiarAMiEstanteria(libro)} />
+          {esAdmin && <AspectoDelClub entrada={entrada} portada={hojaPortada} onActualizar={actualizar} />}
         </div>
 
         <div className="mt-9">
@@ -215,14 +192,14 @@ export default function ClubBookDetail({
           )}
         </div>
       </div>
-    </PantallaInferior>
+    </PantallaFicha>
   )
 }
 
 // ─── Portada y lomo del club ───────────────────────────────────────────────
 // Para el admin la portada se toca, como en "Editar libro" de tu estantería.
 function PortadaDelClub({ libro, esAdmin, onAbrir }) {
-  const portada = <Cover url={libro.cover_url} title={libro.title} priority relieve realce={false} className="sombra-portada" />
+  const portada = <Cover url={libro.cover_url} title={libro.title} priority relieve realce={false} ajustar className="sombra-portada" />
   if (!esAdmin) return portada
   return (
     <motion.button onClick={onAbrir} data-pulsa="0.97" className="block w-full" aria-label="Cambiar la portada del club">
@@ -249,12 +226,12 @@ function AspectoDelClub({ entrada, portada, onActualizar }) {
 
   return (
     <>
-      <div className="mt-3 flex gap-2">
+      <div className="mt-4 flex gap-2">
         <Pastilla onClick={portada.abrir}>Portada</Pastilla>
         <Pastilla onClick={lomo.abrir}>Lomo</Pastilla>
         <Pastilla onClick={tamano.abrir}>Tamaño</Pastilla>
       </div>
-      <p className="mt-2 max-w-[260px] text-[11px] leading-snug text-ink-mute">
+      <p className="mt-2 text-sm leading-snug text-ink-dim">
         Lo que elijas se ve así en el club, para todos. En la estantería de cada uno el libro no cambia.
       </p>
 
@@ -472,7 +449,7 @@ function NotasDelClub({ club, esAdmin, onActualizar }) {
 function Apartado({ titulo, children }) {
   return (
     <section className="mb-8">
-      <h3 className="mb-2.5 text-[11px] uppercase tracking-[0.14em] text-ink-mute">{titulo}</h3>
+      <h3 className="mb-2 font-display text-xl font-bold tracking-[-0.02em]">{titulo}</h3>
       {children}
     </section>
   )

@@ -58,7 +58,7 @@ export function SeparadorDeDia({ fecha }) {
   return (
     <div className="my-4 flex items-center gap-3">
       <span className="h-px flex-1 bg-line" />
-      <span className="shrink-0 text-[11px] uppercase tracking-[0.14em] text-ink-mute">
+      <span className="shrink-0 font-display text-lg font-bold tracking-[-0.02em] text-ink">
         {etiquetaDeDia(fecha)}
       </span>
       <span className="h-px flex-1 bg-line" />

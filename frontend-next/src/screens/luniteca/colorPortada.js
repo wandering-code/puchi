@@ -266,13 +266,7 @@ export function precargarColores(urls) {
 // salto de color. Si la portada es de un sitio que no deja leer sus píxeles
 // (Google Books), se queda neutra: esto es un adorno, no puede romper nada.
 export function usarTinteDePortada(url) {
-  const [paleta, setPaleta] = useState(() => colorConocido(url) || null)
-  useEffect(() => {
-    let vigente = true
-    setPaleta(colorConocido(url) || null)
-    colorDePortada(url).then(p => { if (vigente) setPaleta(p || null) })
-    return () => { vigente = false }
-  }, [url])
+  const paleta = usarPaletaDePortada(url)
   if (!paleta) return undefined
   return {
     backgroundColor: `color-mix(in srgb, ${paleta.color} var(--tinte-libro), var(--color-surface))`,
@@ -283,3 +277,18 @@ export function usarTinteDePortada(url) {
 // La caja de esas tarjetas. El tinte va en una capa aparte (TinteDePortada),
 // que aparece con un fundido de opacidad.
 export const TARJETA_TENIDA = 'relative isolate rounded-xl2 border border-line bg-surface'
+
+// La paleta a secas ({ color, luz, tinta }), o null mientras no se sepa. Al
+// cambiar de portada, la conocida sale en el mismo render: la ficha se abre ya
+// con su color.
+export function usarPaletaDePortada(url) {
+  const [estado, setEstado] = useState(() => ({ url, paleta: colorConocido(url) || null }))
+  const actual = estado.url === url ? estado : { url, paleta: colorConocido(url) || null }
+  if (actual !== estado) setEstado(actual)
+  useEffect(() => {
+    let vigente = true
+    colorDePortada(url).then(p => { if (vigente) setEstado({ url, paleta: p || null }) })
+    return () => { vigente = false }
+  }, [url])
+  return actual.paleta
+}

@@ -13,6 +13,7 @@ import { IconBooks, IconFilter } from '../../ui/icons'
 import { CON_AUDIOLIBROS } from '../../platform/variante'
 import { tf } from '../../ui/transformar'
 import Lista from '../../ui/Lista'
+import Techo from '../Techo'
 
 // Lo que va pasando en las estanterías de todos: quién añade, empieza o
 // termina un libro.
@@ -199,11 +200,8 @@ export default function Actividad() {
   useEffect(() => { listaPintada.current = items !== null }, [items])
 
   return (
-    <div className="py-6">
-      <header className="mb-4">
-        <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Actividad</h2>
-        {filtro && <p className="mt-2 text-sm text-ink-dim">Solo lo de {filtro.name}</p>}
-      </header>
+    <div className="pb-6">
+      <Techo titulo="Actividad" nota={filtro && `Solo lo de ${filtro.name}`} />
 
       {/* Los demás, para filtrar por uno. Tú no estás: para lo tuyo ya está
           Luniteca. */}

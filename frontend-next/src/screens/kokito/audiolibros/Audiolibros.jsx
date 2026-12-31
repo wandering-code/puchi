@@ -12,6 +12,7 @@ import { capitulos, duracion, ESTADOS_AB } from './formato'
 import { tf } from '../../../ui/transformar'
 import Desplegable from '../../../ui/Desplegable'
 import Lista from '../../../ui/Lista'
+import Techo from '../../Techo'
 
 // Audiolibros, la parte del admin (fase 1, issue #63 de puchi): subir el
 // EPUB, repasar sus capítulos y enlazarlo con los libros del catálogo. Aquí
@@ -81,19 +82,16 @@ export default function Audiolibros() {
 
   if (!esAdmin(player)) {
     return (
-      <div className="py-8">
-        <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Audiolibros</h2>
+      <div>
+        <Techo titulo="Audiolibros" />
         <p className="mt-2 text-sm text-ink-dim">Esta parte es solo del admin.</p>
       </div>
     )
   }
 
   return (
-    <div className="mx-auto max-w-2xl py-6">
-      <header className="mb-5">
-        <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Audiolibros</h2>
-        <p className="mt-1 text-sm text-ink-dim">Lo que te piden, el EPUB, sus capítulos y con qué libros va cada uno.</p>
-      </header>
+    <div className="mx-auto max-w-2xl pb-6">
+      <Techo titulo="Audiolibros" nota="Lo que te piden, el EPUB, sus capítulos y con qué libros va cada uno." />
 
       <input
         ref={entrada}

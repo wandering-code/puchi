@@ -72,7 +72,7 @@ export function Cover({ url, title, className = '', priority = false, relieve = 
 
   return (
     <div
-      className={`relative overflow-hidden rounded-md bg-surface-2 ${realce ? 'relieve-portada' : ''} ${ajustar ? '' : 'aspect-[2/3]'} ${className}`}
+      className={`relative overflow-hidden rounded-tapa bg-surface-2 ${realce ? 'relieve-portada' : ''} ${ajustar ? '' : 'aspect-[2/3]'} ${className}`}
       style={ajustar ? { aspectRatio: ratioNatural || 2 / 3 } : undefined}
     >
       {/* Sin portada se pinta el título dentro del hueco. En la cuadrícula el
@@ -82,7 +82,7 @@ export function Cover({ url, title, className = '', priority = false, relieve = 
         <div className="flex h-full w-full flex-col items-center justify-center gap-1 px-1.5 text-center">
           <LomoSinPortada />
           {title && (
-            <span className="line-clamp-4 text-[9px] leading-tight text-ink-mute">{title}</span>
+            <span className="line-clamp-4 text-[11px] font-semibold leading-tight text-ink-dim">{title}</span>
           )}
         </div>
       )}
@@ -123,7 +123,7 @@ export function Cover({ url, title, className = '', priority = false, relieve = 
           recorta la portada contra el fondo, y en oscuro es lo único que
           separa una portada oscura de un fondo casi negro. */}
       <span
-        className="pointer-events-none absolute inset-0 rounded-md"
+        className="pointer-events-none absolute inset-0 rounded-tapa"
         style={{ boxShadow: 'inset 0 0 0 1px var(--filo-portada)' }}
       />
     </div>
@@ -240,15 +240,17 @@ function FilaEstrellas({ valor, size }) {
 //   cada medio punto cae en una zona que se acierta.
 // - Solo se guarda al soltar, así que se puede recorrer arriba y abajo hasta
 //   dar con la nota sin mandar una petición por cada paso.
-export const MANTENER_MS = 320
-const ZOOM_PUNTUACION = 1.6
+const MANTENER_MS = 180
+const ZOOM_PUNTUACION = 1.14
 
-export function EditableRating({ rating, onChange, size = 26 }) {
+export function EditableRating({ rating, onChange, size = 40 }) {
   const [editando, setEditando] = useState(false)
   const [previo, setPrevio] = useState(null)
   const fila = useRef(null)
   const temporizador = useRef(null)
   const arrastrando = useRef(false)
+  const desde = useRef(null)
+  const coger = useRef(null)
 
   function valorEn(clientX) {
     const caja = fila.current?.getBoundingClientRect()
@@ -258,11 +260,12 @@ export function EditableRating({ rating, onChange, size = 26 }) {
     // quitar la puntuación, y 0 es justo lo que ya trata el resto de la app
     // como "sin puntuar" (StarRating no pinta nada, los `rating > 0` de la
     // ficha y la actividad la esconden). No hace falta guardar null aparte.
-    return Math.max(0, Math.min(5, Math.round(proporcion * 5 * 2) / 2))
+    return Math.max(0, Math.min(5, Math.ceil(proporcion * 10 - 0.35) / 2))
   }
 
   function terminar(guardar) {
     clearTimeout(temporizador.current)
+    desde.current = null
     if (!arrastrando.current) return
     arrastrando.current = false
     setEditando(false)
@@ -273,23 +276,33 @@ export function EditableRating({ rating, onChange, size = 26 }) {
   const mostrado = editando ? previo : (rating || 0)
 
   return (
+    <span className="flex items-center gap-4">
     <motion.div
       ref={fila}
+      data-propio
       onPointerDown={(ev) => {
-        temporizador.current = setTimeout(() => {
+        const x = ev.clientX, id = ev.pointerId, nodo = ev.currentTarget
+        desde.current = x
+        coger.current = clientX => {
           arrastrando.current = true
           setEditando(true)
-          setPrevio(rating || 0)
-          try { ev.target.setPointerCapture(ev.pointerId) } catch { /* el navegador puede negarlo; el gesto sigue valiendo */ }
-        }, MANTENER_MS)
+          setPrevio(valorEn(clientX))
+          try { nodo.setPointerCapture(id) } catch { /* el navegador puede negarlo; el gesto sigue valiendo */ }
+        }
+        clearTimeout(temporizador.current)
+        temporizador.current = setTimeout(() => { if (desde.current != null) coger.current(x) }, MANTENER_MS)
       }}
-      onPointerMove={(ev) => { if (arrastrando.current) setPrevio(valorEn(ev.clientX)) }}
+      // Mantener pulsado o, directamente, arrastrar de lado.
+      onPointerMove={(ev) => {
+        if (arrastrando.current) setPrevio(valorEn(ev.clientX))
+        else if (desde.current != null && Math.abs(ev.clientX - desde.current) > 6) { clearTimeout(temporizador.current); coger.current(ev.clientX) }
+      }}
       onPointerUp={() => terminar(true)}
       onPointerCancel={() => terminar(false)}
       onContextMenu={(ev) => { if (editando) ev.preventDefault() }}
       animate={{ transform: `scale(${editando ? ZOOM_PUNTUACION : 1})` }}
       transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-      title="Mantén pulsado para puntuar"
+      title="Mantén pulsado o arrastra para puntuar"
       // touch-action fijo, no solo mientras se edita: si el scroll de la
       // página gana la carrera antes de que se cumpla la espera, el gesto se
       // pierde a medias.
@@ -297,7 +310,7 @@ export function EditableRating({ rating, onChange, size = 26 }) {
       // sube o baja tiene que poder desplazar la ficha. Con touch-none, tocar
       // justo encima de las estrellas dejaba la ficha clavada, y no había forma
       // de adivinar por qué.
-      className="inline-flex touch-pan-y select-none items-center"
+      className="-ml-0.5 inline-flex origin-left touch-pan-y select-none items-center py-2"
       role="slider"
       aria-label="Puntuación"
       aria-valuemin={0}
@@ -306,6 +319,10 @@ export function EditableRating({ rating, onChange, size = 26 }) {
     >
       <FilaEstrellas valor={mostrado} size={size} />
     </motion.div>
+    <strong className="whitespace-nowrap font-display text-[1.375rem] font-bold leading-none tabular-nums transition-transform duration-300 ease-out-soft" style={{ transform: editando ? 'translateX(26px)' : 'none' }}>
+      {mostrado ? mostrado.toLocaleString('es') : 'Sin nota'}
+    </strong>
+    </span>
   )
 }
 

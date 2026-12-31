@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useMotionValue } from 'motion/react'
 import { cortar, volverASuSitio } from './volver'
 
@@ -14,7 +14,7 @@ import { cortar, volverASuSitio } from './volver'
 //
 // Con el gesto en el asa, el panel queda con su touch-action intacto y el
 // contenido se desplaza con normalidad.
-export function useArrastreParaCerrar(onCerrar, { umbral = 100, velocidadMin = 500 } = {}) {
+export function useArrastreParaCerrar(onCerrar, { umbral = 100, velocidadMin = 500, cuerpo = null } = {}) {
   const y = useMotionValue(0)
   // Lo que se mueve (quien usa esto le pone `ref={arrastre.panel}`), para que
   // la vuelta la anime el navegador (ver ui/volver.js).
@@ -44,6 +44,60 @@ export function useArrastreParaCerrar(onCerrar, { umbral = 100, velocidadMin = 5
     if (recorrido > umbral || velocidad > velocidadMin) onCerrar()
     else vuelta.current = volverASuSitio(panel.current, y)
   }
+
+  // Con el dedo, desde cualquier punto de la hoja, si lo que se desplaza dentro
+  // está arriba del todo. Con eventos táctiles y no con el drag de Motion, que
+  // dejaría el contenido sin scroll (ver arriba). Lo que tenga su propio gesto
+  // lleva data-propio.
+  const cerrar = useRef(onCerrar)
+  cerrar.current = onCerrar
+  const conCuerpo = !!cuerpo
+  useEffect(() => {
+    const el = panel.current
+    if (!el || !conCuerpo) return
+    let ini = null, tira = false, ult = null
+    const alPosar = ev => {
+      ini = null; tira = false
+      if (ev.touches.length > 1 || ev.target.closest('[data-propio], input, textarea, select')) return
+      const t = ev.touches[0]
+      ini = { x: t.clientX, y: t.clientY }
+      ult = { y: t.clientY, t: ev.timeStamp, v: 0 }
+    }
+    const alMoverDedo = ev => {
+      if (!ini || inicioY.current != null) return
+      const t = ev.touches[0], dy = t.clientY - ini.y, dx = t.clientX - ini.x
+      if (!tira) {
+        if (Math.abs(dx) > 8 && Math.abs(dx) > dy) { ini = null; return }
+        if (dy < 7) { if (dy < -7) ini = null; return }
+        // Ni la lista de la hoja ni otra de dentro pueden tener por dónde bajar.
+        for (let n = ev.target; n && n !== el; n = n.parentElement) if (n.scrollTop > 0) { ini = null; return }
+        cortar(el, y, vuelta.current)
+        tira = true
+        ini.y = t.clientY - y.get()
+        document.activeElement?.blur?.()
+      }
+      ev.preventDefault()
+      ult = { y: t.clientY, t: ev.timeStamp, v: (t.clientY - ult.y) / Math.max(1, ev.timeStamp - ult.t) }
+      y.set(Math.max(0, t.clientY - ini.y))
+    }
+    const alLevantar = () => {
+      if (!ini || !tira) return
+      ini = null; tira = false
+      if (y.get() > umbral || ult.v * 1000 > velocidadMin) cerrar.current()
+      else vuelta.current = volverASuSitio(el, y)
+    }
+    el.addEventListener('touchstart', alPosar, { passive: true })
+    el.addEventListener('touchmove', alMoverDedo, { passive: false })
+    el.addEventListener('touchend', alLevantar)
+    el.addEventListener('touchcancel', alLevantar)
+    return () => {
+      el.removeEventListener('touchstart', alPosar)
+      el.removeEventListener('touchmove', alMoverDedo)
+      el.removeEventListener('touchend', alLevantar)
+      el.removeEventListener('touchcancel', alLevantar)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conCuerpo, umbral, velocidadMin])
 
   return {
     y,

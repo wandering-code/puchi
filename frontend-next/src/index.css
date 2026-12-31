@@ -22,7 +22,7 @@
   font-family: 'Public Sans';
   font-style: normal;
   font-weight: 400 800;
-  font-display: optional;
+  font-display: swap;
   src: url('/fonts/public-sans-latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
@@ -65,100 +65,77 @@
   src: url('/fonts/narrow-latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
+/* Las dos del diseño «Portadas»: Gabarito titula y Figtree lleva el texto. */
 @font-face {
-  font-family: 'Inter';
+  font-family: 'Gabarito';
   font-style: normal;
-  font-weight: 400 700;
+  font-weight: 400 900;
   font-display: optional;
-  src: url('/fonts/inter-latin.woff2') format('woff2');
+  src: url('/fonts/gabarito-latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'Inter';
+  font-family: 'Figtree';
   font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url('/fonts/inter-latin-ext.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  font-weight: 300 900;
+  font-display: optional;
+  src: url('/fonts/figtree-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* Reservas con las métricas de Inter y Public Sans (ver arriba). */
-@font-face { font-family: 'Inter Reserva'; font-weight: 400; src: local('Arial'), local('ArialMT');
-  size-adjust: 106.13%; ascent-override: 91.28%; descent-override: 22.73%; line-gap-override: 0%; }
-@font-face { font-family: 'Inter Reserva'; font-weight: 700; src: local('Arial Bold'), local('Arial-BoldMT');
-  size-adjust: 101.5%; ascent-override: 95.44%; descent-override: 23.76%; line-gap-override: 0%; }
-@font-face { font-family: 'Public Sans Reserva'; font-weight: 400; src: local('Arial'), local('ArialMT');
-  size-adjust: 103.83%; ascent-override: 91.49%; descent-override: 21.67%; line-gap-override: 0%; }
-@font-face { font-family: 'Public Sans Reserva'; font-weight: 700; src: local('Arial Bold'), local('Arial-BoldMT');
-  size-adjust: 98.89%; ascent-override: 96.07%; descent-override: 22.75%; line-gap-override: 0%; }
+/* Reservas con las métricas de cada una (ver arriba). */
+@font-face { font-family: 'Figtree Reserva'; font-weight: 400; src: local('Arial'), local('ArialMT');
+  size-adjust: 98.88%; ascent-override: 96.07%; descent-override: 25.28%; line-gap-override: 0%; }
+@font-face { font-family: 'Figtree Reserva'; font-weight: 700; src: local('Arial Bold'), local('Arial-BoldMT');
+  size-adjust: 96.74%; ascent-override: 98.2%; descent-override: 25.84%; line-gap-override: 0%; }
+@font-face { font-family: 'Gabarito Reserva'; font-weight: 400; src: local('Arial'), local('ArialMT');
+  size-adjust: 96.01%; ascent-override: 97.9%; descent-override: 27.08%; line-gap-override: 0%; }
+@font-face { font-family: 'Gabarito Reserva'; font-weight: 700; src: local('Arial Bold'), local('Arial-BoldMT');
+  size-adjust: 92.81%; ascent-override: 101.28%; descent-override: 28.01%; line-gap-override: 0%; }
 
 /* ── Tokens ──────────────────────────────────────────────────────────────
    Toda la estética nueva sale de aquí. Están como variables de @theme (no
    colores sueltos en los componentes) justamente porque la paleta se va a
    mover mucho: cambiarla debe ser editar este bloque, no barrer el proyecto.
    Tailwind 4 genera las utilidades solo (bg-surface, text-ink, rounded-xl2…). */
+/* A partir de aquí la barra de abajo es una columna a la izquierda. */
+@custom-variant nav (@media (width >= 900px));
+
 @theme {
-  /* Paleta traída tal cual de Luniteca (nueva) — las variables --luni3-* de
-     frontend/src/index.css, ver lunitecaV3Theme.js. Editorial cálido: crema,
-     tinta parda y terracota. Los nombres de aquí son los genéricos de esta
-     app; la equivalencia con las de allí va en el comentario de cada línea,
-     para que si aquella paleta se retoca se sepa qué mover.
+  /* Diseño «Portadas» (issue #134): fondo liso, y el color lo ponen los
+     libros. Los nombres son genéricos a propósito: otro diseño («Cantos») es
+     este mismo bloque con otros valores bajo su propio selector en :root, sin
+     tocar los componentes. */
+  --color-bg:        #ffffff;
+  --color-surface:   #f4f1f2;   /* campos, tarjetas, la barra de abajo */
+  --color-surface-2: #e8e2e4;
+  --color-line:      #e6e0e2;
+  --color-ink:       #1b1517;
+  --color-ink-dim:   #6d6265;
+  --color-ink-mute:  #766b6e;
+  --color-accent:    #b3202d;
+  --color-accent-soft: rgba(179,32,45,0.12);
+  --color-accent-line: rgba(179,32,45,0.35);
+  --color-on-accent: #ffffff;
+  --color-accent-2:  #1b6a40;
+  --color-danger:    #a63a12;   /* tirando a naranja: el acento ya es rojo */
+  --color-read:      #1b6a40;
+  --color-want:      #857a7d;
 
-     Es una paleta CLARA, al revés que el arranque de esta app: lo que
-     dependía de un fondo oscuro (barra de estado de iOS, splash de la PWA,
-     el grano, las manchas del login) está ajustado en consecuencia. */
-  /* El fondo baja un punto y surface-2 y la línea bajan de verdad: entre la
-     superficie más clara y la más oscura había 1.21 de contraste —las tres
-     eran prácticamente el mismo tono— y por eso no había dónde apoyar nada.
-     Ahora 1.34, y los colores de texto no se mueven (medido: ink 14.8→14.4,
-     dim 4.44→4.32, y mute incluso mejora, 3.07→3.29). */
-  --color-bg:        #f5f0e7;   /* luni3-bg, un punto más hondo */
-  --color-surface:   #fffdfa;   /* luni3-surface */
-  --color-surface-2: #e6dccb;   /* luni3-surfaceHi */
-  --color-line:      #dacfbc;   /* luni3-border */
-  --color-ink:       #241f1a;   /* luni3-text */
-  --color-ink-dim:   #7a6f63;   /* luni3-sub */
-  --color-ink-mute:  #8d8374;   /* luni3-muted */
-  --color-accent:    #b5603c;   /* luni3-accent */
-  --color-accent-soft: rgba(181,96,60,0.12);  /* luni3-accentBg */
-  --color-accent-line: rgba(181,96,60,0.35);  /* luni3-accentBd */
-  /* Sobre el terracota no se puede poner tinta: el texto de un botón sólido
-     va en el crema de las superficies. */
-  --color-on-accent: #fdfbf9;
-  --color-accent-2:  #3f6b52;   /* luni3-read, el verde de "leído" */
-  --color-danger:    #a4432b;   /* luni3-dropped */
-  /* Los otros dos estados de lectura de Luniteca, ya definidos para cuando se
-     porte la biblioteca. */
-  --color-read:      #3f6b52;   /* luni3-read */
-  --color-want:      #9a9184;   /* luni3-want */
+  /* La tinta de las sombras y el velo de detrás de lo que se abre encima. */
+  --color-sombra: 27 12 16;
+  --color-velo: rgba(0,0,0,0.6);
 
-  /* La tinta de las sombras. En claro es parda, del color de la madera y el
-     papel; en oscuro, negra, que es lo único que se ve sobre un fondo así.
-     Las sombras concretas se declaran abajo como utilidades con nombre para
-     que no haya un rgba() suelto por los componentes. */
-  --color-sombra: 60 40 20;
+  --radius-tapa: 8px;
+  --radius-xl2: 1.375rem;
+  --radius-xl3: 1.875rem;
 
-  /* El velo que se pone detrás de una hoja o de la ficha. No puede salir de
-     --color-ink: en oscuro la tinta es casi blanca y el velo aclaraba el
-     fondo en vez de apagarlo, que es justo lo contrario de lo que hace un
-     velo. */
-  --color-velo: rgba(36,31,26,0.25);
-
-  --radius-xl2: 1.25rem;
-  --radius-xl3: 1.75rem;
-
-  /* Public Sans para lo que titula — la misma que usa la Luniteca nueva de la
-     Puchi actual (V3_FONT en lunitecaV3Theme.js): recta, sin gracias, que es
-     lo que pide esta paleta editorial. Los títulos se distinguen del texto por
-     peso y por el espaciado apretado, no por ser de otra familia. Inter se
-     queda para el resto, que es donde mejor está (textos pequeños de interfaz).
-     El fallback del sistema va detrás, para el primer pintado. */
-  --font-display: 'Public Sans', 'Public Sans Reserva', system-ui, -apple-system, sans-serif;
-  --font-sans: 'Inter', 'Inter Reserva', system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-display: 'Gabarito', 'Gabarito Reserva', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Figtree', 'Figtree Reserva', system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
 
   /* Una sola curva para todo lo que se mueve. Que todo comparta easing es la
      mitad de que una interfaz parezca cuidada. */
-  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.3, 1);
 }
 
 /* ── Base ────────────────────────────────────────────────────────────────
@@ -185,19 +162,7 @@
     /* El viewport meta ya bloquea el pellizco; esto quita además el
        doble-tap-para-zoom y el retardo de 300ms al tocar. */
     touch-action: manipulation;
-    /* El color de fondo y, encima, un tile de 128px de ruido: da textura de
-       papel y evita el banding de una superficie lisa en pantallas OLED.
-       Va aquí, en el fondo del documento, en vez de en una capa a pantalla
-       completa dentro de la app (que es como estaba) por sencillez: un nodo y
-       una capa menos, y la opacidad dentro del propio SVG en lugar de un
-       mix-blend-mode. En fotogramas por segundo da igual: se cambió creyendo
-       que esa capa costaba frames, y la medición con calentamiento demostró
-       que no era ella. */
     background-color: var(--color-bg);
-    /* El grano va en una variable porque en oscuro tiene que ser al revés:
-       manchas claras. El mismo ruido negro sobre un fondo oscuro no se ve, y
-       el fondo se queda liso — que es justo el banding que esto evita. */
-    background-image: var(--textura-papel);
     color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -263,21 +228,20 @@
    fogonazo claro al abrir con el tema oscuro puesto. */
 :root,
 :root[data-tema="claro"] {
-  --textura-papel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
   color-scheme: light;
 
   /* La balda de la vista de estantería. Cuatro piezas, que es lo que tiene un
      canto de verdad: la sombra donde los libros la tocan, el filo de luz, la
      cara y la sombra que proyecta debajo. Antes era una raya de 3px de
      --color-line, y unos lomos con relieve apoyados en una línea plana. */
-  --balda-contacto: rgba(60, 40, 20, 0.13);
+  --balda-contacto: rgba(27, 12, 16, 0.12);
   --balda-luz:      rgba(255, 255, 255, 0.9);
-  --balda-cara:     #e0d3bd;
-  --balda-sombra:   rgba(60, 40, 20, 0.16);
+  --balda-cara:     #ddd5d8;
+  --balda-sombra:   rgba(27, 12, 16, 0.14);
 
   /* El filo de una portada. Sobre el crema basta con una línea parda: la
      portada se recorta contra el fondo sin parecer que lleve marco. */
-  --filo-portada: rgba(60, 40, 20, 0.18);
+  --filo-portada: rgba(27, 12, 16, 0.12);
 
   /* Cuánto del color del propio libro se lleva su tarjeta de "Leyendo".
      Sobre el crema basta con poco: el tono se reconoce enseguida y el texto
@@ -287,29 +251,24 @@
 }
 
 :root[data-tema="oscuro"] {
-  /* Mismo carácter que el claro, del otro lado: no un gris neutro, sino tinta
-     parda oscura, y el terracota subido de luz para que aguante el contraste
-     sobre ella. El acento claro pide texto oscuro encima, así que on-accent
-     se da la vuelta. */
-  --color-bg:        #141009;
-  --color-surface:   #221d15;
-  --color-surface-2: #332b20;
-  --color-line:      #453b2d;
-  --color-ink:       #f2ece3;
-  --color-ink-dim:   #b6ab9c;
-  --color-ink-mute:  #8d8375;
-  --color-accent:    #d97a4f;
-  --color-accent-soft: rgba(217,122,79,0.16);
-  --color-accent-line: rgba(217,122,79,0.42);
-  --color-on-accent: #1a1410;
-  --color-accent-2:  #6fae88;
-  --color-danger:    #e07a5f;
-  --color-read:      #6fae88;
-  --color-want:      #8d8375;
+  --color-bg:        #141214;
+  --color-surface:   #231f21;
+  --color-surface-2: #332d30;
+  --color-line:      #383134;
+  --color-ink:       #f7f2f3;
+  --color-ink-dim:   #b3a7aa;
+  --color-ink-mute:  #a0949a;
+  --color-accent:    #f0525f;
+  --color-accent-soft: rgba(240,82,95,0.16);
+  --color-accent-line: rgba(240,82,95,0.42);
+  --color-on-accent: #22070a;
+  --color-accent-2:  #7fcf9f;
+  --color-danger:    #ff9468;
+  --color-read:      #7fcf9f;
+  --color-want:      #978b8e;
 
   --color-sombra: 0 0 0;
-  --color-velo: rgba(0,0,0,0.55);
-  --textura-papel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23n)' fill='%23ffffff' opacity='0.03'/%3E%3C/svg%3E");
+  --color-velo: rgba(0,0,0,0.65);
   /* Que el navegador sepa en qué tema está: sin esto, los controles nativos
      (barras de scroll, el calendario de un input) siguen saliendo en claro. */
   color-scheme: dark;
@@ -319,7 +278,7 @@
      luz, y las sombras sí son negras de verdad. */
   --balda-contacto: rgba(0, 0, 0, 0.55);
   --balda-luz:      rgba(255, 255, 255, 0.13);
-  --balda-cara:     #2b2418;
+  --balda-cara:     #3a3236;
   --balda-sombra:   rgba(0, 0, 0, 0.5);
 
   /* Y el filo de las portadas es claro, no oscuro: sobre este fondo una línea
@@ -555,7 +514,108 @@
    detrás — eso ya se probó en la Puchi actual y se descartó. */
 /* --mini: lo que ocupa el mini reproductor de audiolibros cuando está a la
    vista (lo pone MiniReproductor.jsx); 0 si no hay. */
-@utility pb-kb { padding-bottom: calc(var(--kb, 0px) + env(safe-area-inset-bottom, 0px) + var(--mini, 0px)); }
+/* --barra: el sitio de la barra de abajo, solo en las pantallas (.con-barra). */
+@utility pb-kb { padding-bottom: calc(var(--kb, 0px) + env(safe-area-inset-bottom, 0px) + var(--mini, 0px) + var(--barra, 0px)); }
+
+/* ── La barra de las secciones ───────────────────────────────────────────
+   Se mueve solo con transform. Cuándo, en ui/barra.js. Al abrir un libro se
+   aparta POR DELANTE de él (z-75; la ficha va a 50), y al cerrarlo vuelve
+   cuando el libro ya está llegando a su sitio: un libro medio tapado por la
+   barra sale por detrás de ella, no la atraviesa. */
+.con-barra { --barra: 108px; }
+.barra {
+  position: fixed;
+  z-index: 40;
+  left: max(14px, env(safe-area-inset-left, 0px));
+  right: max(14px, env(safe-area-inset-right, 0px));
+  bottom: max(env(safe-area-inset-bottom, 0px) - 8px, 14px);
+  height: 68px;
+  padding: 0 6px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+  border-radius: 34px;
+  background: var(--color-surface);
+  box-shadow: 0 14px 34px -12px rgb(0 0 0 / .47), 0 0 0 1px color-mix(in srgb, var(--color-ink) 7%, transparent);
+  transition: transform .42s var(--ease-out-soft);
+}
+.barra-boton { position: relative; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--color-ink-dim); }
+.barra-boton[aria-current] { color: var(--color-accent); }
+.barra-marca {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  width: calc((100% - 12px) / 5);
+  height: 56px;
+  transform: translateX(calc(var(--i) * 100%));
+  transition: transform .5s var(--ease-out-soft), opacity .2s;
+}
+.barra-marca::before { content: ''; position: absolute; inset: 0 2px; border-radius: 28px; background: color-mix(in oklab, var(--color-accent) 13%, transparent); }
+@media (width < 900px) {
+  :root[data-ficha] .barra { z-index: 75; }
+  :root[data-ficha="abierta"] .barra { transform: translateY(170%); transition: transform .3s cubic-bezier(.4, 0, .7, .4); }
+  :root[data-ficha="vuelve"] .barra { transition: transform .38s var(--ease-out-soft) .26s; }
+  :root[data-ficha="deshace"] .barra { transition: transform .3s var(--ease-out-soft); }
+  :root[data-escribe] .barra, .barra[data-ida] { transform: translateY(170%); transition-duration: .2s; }
+}
+@media (width >= 900px) {
+  .con-barra { --barra: 24px; padding-left: calc(18px + 88px + 32px); padding-right: 32px; }
+  .barra {
+    left: 18px; right: auto; top: 18px; bottom: 18px;
+    width: 88px; height: auto; padding: 10px;
+    grid-template: repeat(5, 72px) / 1fr;
+    align-content: start;
+    gap: 6px;
+    border-radius: 30px;
+  }
+  .barra-marca { left: 10px; top: 14px; width: calc(100% - 20px); height: 64px; transform: translateY(calc(var(--i) * 78px)); }
+  .barra-marca::before { inset: 0; border-radius: 22px; }
+  .barra[data-ida] { opacity: 0; transition: opacity .2s; }
+}
+/* El mini reproductor va encima de la barra, y baja cuando ella se va. */
+.sobre-la-barra { transform: translateY(-76px); transition: transform .38s var(--ease-out-soft); }
+:root[data-ficha="abierta"] .sobre-la-barra, :root[data-escribe] .sobre-la-barra { transform: none; }
+@media (width >= 900px) { .sobre-la-barra { transform: none; } }
+
+/* ── La ficha de un libro (PantallaFicha.jsx) ────────────────────────────── */
+.ficha-capa { position: fixed; inset: 0; z-index: 50; visibility: hidden; }
+.ficha-velo { position: absolute; inset: 0; background: var(--color-velo); opacity: 0; transition: opacity .32s; }
+.ficha-hoja { position: absolute; inset: 0; overflow: hidden; will-change: transform; }
+.ficha-fondo { position: absolute; inset: 0; background: var(--color-bg); }
+.ficha-fondo::before { content: ''; position: absolute; inset: 0 0 45%; background: var(--c); }
+.ficha-cuerpo { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+.ficha-cuerpo::-webkit-scrollbar { display: none; }
+.ficha-cartel { position: relative; z-index: 1; display: flex; justify-content: center; padding: calc(env(safe-area-inset-top, 0px) + 34px) 0 34px; }
+.ficha-tinte { position: absolute; inset: 0; background: var(--c); }
+.ficha-portada { position: relative; width: min(42vw, 200px); will-change: transform; }
+.ficha-portada .sombra-portada { box-shadow: 0 2px 4px rgb(0 0 0 / .27), 0 28px 44px -18px rgb(0 0 0 / .67); }
+.ficha-papel { position: relative; min-height: 60vh; padding: 28px 22px calc(var(--kb, 0px) + env(safe-area-inset-bottom, 0px) + var(--mini, 0px) + 34px); background: var(--color-bg); border-radius: var(--radius-xl3) var(--radius-xl3) 0 0; }
+.ficha-botones { position: sticky; z-index: 4; top: calc(env(safe-area-inset-top, 0px) + 14px); height: 0; display: flex; justify-content: space-between; padding: 0 16px; pointer-events: none; }
+.ficha-botones > :first-child { margin-left: auto; }
+.ficha-redondo { pointer-events: auto; flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-top: 14px; border-radius: 50%; background: rgb(0 0 0 / .4); color: #fff; }
+.ficha-asa { position: absolute; z-index: 5; top: calc(env(safe-area-inset-top, 0px) + 6px); left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: rgb(255 255 255 / .5); pointer-events: none; }
+@media (width >= 900px) {
+  .ficha-hoja { inset: 18px 18px 18px auto; width: min(520px, 50vw); border-radius: var(--radius-xl3); }
+  .ficha-velo { background: rgb(0 0 0 / .33); }
+  .ficha-asa { display: none; }
+}
+.libro3d { position: absolute; z-index: 3; pointer-events: none; }
+.libro3d > * { backface-visibility: hidden; -webkit-backface-visibility: hidden; margin: 0; will-change: transform; }
+
+/* Al escribir en algo a pantalla completa, iOS recoloca la página de detrás y se
+   la vería asomar junto al teclado. */
+@media (width < 900px) { :root[data-escribe][data-ficha="abierta"] #root { opacity: 0; } }
+
+/* La regla de por dónde vas: se arrastra de lado. */
+.regla { position: relative; height: 52px; touch-action: pan-y; cursor: grab; --p: 0; }
+.regla::before, .regla i { content: ''; position: absolute; left: 0; right: 0; top: 21px; height: 10px; border-radius: 5px; background: var(--color-surface-2); transition: transform .3s var(--ease-out-soft); }
+.regla i { background: var(--color-accent); clip-path: inset(0 calc((1 - var(--p)) * 100%) 0 0 round 5px); }
+.regla b { position: absolute; top: 12px; left: calc(var(--p) * (100% - 28px)); width: 28px; height: 28px; border-radius: 50%; background: var(--color-accent); border: 4px solid var(--color-bg); transition: transform .3s var(--ease-out-soft); }
+.regla[data-coge]::before, .regla[data-coge] i { transform: scaleY(1.8); }
+.regla[data-coge] b { transform: scale(1.4); }
+
+/* Sobre una cabecera de color, los botones van en blanco. */
+.sobre-color button { color: #fff; }
 
 /* Igual que pb-kb pero con un respiro propio: para lo que se queda PEGADO
    abajo del todo, como el campo de escribir del chat. Con pb-kb a secas, sin
@@ -667,8 +727,6 @@
 :root[data-tema="oscuro"][data-acento="pino"] {
   --color-accent: #6fb3ae; --color-accent-soft: rgba(111,179,174,0.16); --color-accent-line: rgba(111,179,174,0.42);
 }
-/* Sin el grano del papel: el fondo, liso. */
-:root[data-textura="no"] { --textura-papel: none; }
 
 /* El ancho mínimo de cada portada en la cuadrícula (ver Coleccion): con 68px
    salen 4 columnas en casi cualquier móvil; pequeñas, 5; grandes, 3. */
@@ -682,7 +740,7 @@
    <html>, puesto antes del primer pintado). COLOR_DE_ESTADO (separacion.jsx)
    lee las --color-seccion-*, así que la estantería no sabe nada de esto. */
 :root {
-  --paleta-terracota: #b5603c; --paleta-ocre: #8a6118; --paleta-rosa: #a8455a; --paleta-ciruela: #80496d; --paleta-azul: #3e5f8a; --paleta-pino: #2f6a6a; --paleta-verde: #3f6b52; --paleta-gris: #9a9184; --paleta-rojo: #a4432b;
+  --paleta-terracota: #b3202d; --paleta-ocre: #8a6118; --paleta-rosa: #a8455a; --paleta-ciruela: #80496d; --paleta-azul: #3e5f8a; --paleta-pino: #2f6a6a; --paleta-verde: #3f6b52; --paleta-gris: #9a9184; --paleta-rojo: #a4432b;
   --paleta-acento: var(--color-accent);
   --color-seccion-reading: var(--color-accent);
   --color-seccion-read: var(--color-read);
@@ -690,7 +748,7 @@
   --color-seccion-dropped: var(--color-danger);
 }
 :root[data-tema="oscuro"] {
-  --paleta-terracota: #d97a4f; --paleta-ocre: #d9a54f; --paleta-rosa: #e58a9b; --paleta-ciruela: #c98fb6; --paleta-azul: #86a8d4; --paleta-pino: #6fb3ae; --paleta-verde: #6fae88; --paleta-gris: #8d8375; --paleta-rojo: #e07a5f;
+  --paleta-terracota: #f0525f; --paleta-ocre: #d9a54f; --paleta-rosa: #e58a9b; --paleta-ciruela: #c98fb6; --paleta-azul: #86a8d4; --paleta-pino: #6fb3ae; --paleta-verde: #6fae88; --paleta-gris: #8d8375; --paleta-rojo: #e07a5f;
 }
 :root[data-color-reading="acento"] { --color-seccion-reading: var(--paleta-acento); }
 :root[data-color-reading="terracota"] { --color-seccion-reading: var(--paleta-terracota); }

@@ -89,7 +89,7 @@ export default function BookEditForm({ entry, generos, onGuardar, onCancelar, on
   }
 
   return (
-    <div className="mx-auto w-full max-w-md px-6 pb-kb">
+    <div className="w-full">
       <div className="flex items-center gap-3 py-4">
         <h2 className="flex-1 font-display text-xl font-bold tracking-[-0.01em]">Editar libro</h2>
         <button

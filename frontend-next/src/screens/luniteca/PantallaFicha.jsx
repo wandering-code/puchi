@@ -1,0 +1,195 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { ponerFicha } from '../../ui/barra'
+import { movimientoReducido } from '../../ui/telon'
+import { usarPantallaQuieta } from '../../ui/quieto'
+import { IconX } from '../../ui/icons'
+import { ponerBarraDeFicha } from '../../platform/tema'
+import { usarPaletaDePortada } from './colorPortada'
+import { proporcionConocida, proporcionFoto } from './proporcionLomo'
+import { crearVuelo } from './vuelo'
+
+// La ficha de un libro, a pantalla completa: arriba el color de la portada con
+// la portada en grande, y debajo un papel que sube con todo lo demás. La usan
+// la de tu estantería (BookDetail) y la del club (ClubBookDetail).
+//
+// Se queda montada con el último libro al cerrarse: abrir otra no tiene que
+// construir nada. El movimiento lo lleva vuelo.js; si no hay libro del que
+// salir (o no se ve), sube y baja como cualquier hoja.
+//
+// Se cierra tirando hacia abajo desde cualquier punto cuando está arriba del
+// todo. Lo que tenga su propio gesto (estrellas, la regla de páginas) lleva
+// data-propio y se queda fuera.
+const MUELLE = 'cubic-bezier(.22,1,.3,1)'
+
+export default function PantallaFicha({
+  abierta, onCerrar, vuelo = null, portada, portadaUrl, clave, refCuerpo = null,
+  etiquetaCerrar = 'Cerrar', onX = onCerrar, accion = null, alPosarse, children,
+}) {
+  const nodos = useRef({})
+  const poner = nombre => n => { nodos.current[nombre] = n }
+  const paleta = usarPaletaDePortada(portadaUrl)
+  const color = paleta?.color || 'var(--color-surface-2)'
+  const [moviendose, setMoviendose] = useState(false)
+  usarPantallaQuieta(moviendose, 1500)
+
+  const motor = useRef(null)
+  motor.current ||= crearVuelo(() => vuelo?.buscar(), () => {
+    const n = nodos.current
+    return { ...n, fondos: [n.fondo, n.tinte].filter(Boolean), botones: [...n.hoja.querySelectorAll('[data-boton-ficha]')] }
+  })
+  const arrastrada = useRef(false)
+  const alPosarseRef = useRef(alPosarse)
+  alPosarseRef.current = alPosarse
+
+  // Abrir y cerrar. En un layout effect: las animaciones quedan puestas antes
+  // de que se pinte el primer fotograma.
+  const antes = useRef(false)
+  useLayoutEffect(() => {
+    if (abierta === antes.current) return
+    antes.current = abierta
+    const { capa, hoja, velo, cuerpo } = nodos.current
+    if (abierta) {
+      motor.current.cortar()
+      arrastrada.current = false
+      hoja.getAnimations().forEach(x => x.cancel())
+      hoja.style.transform = ''
+      cuerpo.scrollTop = 0
+      let vigente = true, posada = 0
+      const posar = ms => { posada = setTimeout(() => { velo.style.transition = 'none'; velo.style.opacity = 1; setMoviendose(false); alPosarseRef.current?.(true) }, ms) }
+      const empezar = () => {
+        if (!vigente) return
+        setMoviendose(true)
+        capa.style.visibility = 'visible'
+        ponerBarraDeFicha(color)
+        if (vuelo?.alAbrir() && !movimientoReducido() && motor.current.ir()) return posar(900)
+        ponerFicha('abierta')
+        velo.style.transition = ''
+        velo.style.opacity = 1
+        if (!movimientoReducido()) hoja.animate([{ transform: 'translateY(102%)' }, { transform: 'none' }], { duration: 480, easing: MUELLE })
+        posar(500)
+      }
+      // La portada adopta la forma de su imagen: si aún no se sabe, se espera
+      // un momento para aterrizar con su alto exacto y que no dé un estirón.
+      if (!portadaUrl || proporcionConocida(portadaUrl)) empezar()
+      else Promise.race([proporcionFoto(portadaUrl), new Promise(ok => setTimeout(ok, 150))]).then(() => requestAnimationFrame(empezar))
+      return () => { vigente = false; clearTimeout(posada) }
+    }
+    alPosarseRef.current?.(false)
+    if (capa.style.visibility !== 'visible') { ponerFicha(null); return }
+    if (capa.contains(document.activeElement)) document.activeElement.blur()
+    ponerBarraDeFicha(null)
+    setMoviendose(true)
+    const fin = () => {
+      capa.style.visibility = 'hidden'
+      hoja.getAnimations().forEach(x => x.cancel())
+      hoja.style.transform = ''
+      setMoviendose(false)
+    }
+    // A pantalla completa el velo no se ve: se quita ya, o asomaría al irse el
+    // fondo. Si se ha arrastrado sí se ve, y se funde.
+    velo.style.transition = arrastrada.current || innerWidth >= 900 ? '' : 'none'
+    velo.style.opacity = 0
+    if (movimientoReducido()) { motor.current.cortar(); ponerFicha(null); return fin() }
+    if (motor.current.volver(fin, arrastrada.current)) return
+    ponerFicha(null)
+    const de = hoja.style.transform || 'none'
+    hoja.animate([{ transform: de }, { transform: 'translateY(102%)' }], { duration: 340, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).onfinish = () => { if (!antes.current) fin() }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [abierta])
+
+  // Con la ficha ya abierta, el color puede llegar después (portada nueva).
+  useEffect(() => { if (abierta && !moviendose) ponerBarraDeFicha(color) }, [color, abierta, moviendose])
+  // Al desmontarse con ella abierta (se navega desde dentro), todo a su sitio.
+  // `antes` vuelve a su sitio por StrictMode, que en desarrollo desmonta y monta
+  // otra vez: sin eso, la segunda creería que ya estaba abierta.
+  useEffect(() => () => {
+    motor.current.cortar()
+    ponerBarraDeFicha(null)
+    if (antes.current) ponerFicha(null)
+    antes.current = false
+  }, [])
+
+  const cerrarRef = useRef(onCerrar)
+  cerrarRef.current = onCerrar
+  useEffect(() => {
+    const { hoja, velo, cuerpo } = nodos.current
+    let ini = null, tira = false, ult = null
+    const y = () => new DOMMatrixReadOnly(getComputedStyle(hoja).transform).m42
+    const alPosar = ev => {
+      if (ev.touches.length > 1 || !antes.current || ev.target.closest('[data-propio], input, textarea, select')) { ini = null; return }
+      const t = ev.touches[0], ahora = y()
+      ini = { x: t.clientX, y: t.clientY, base: ahora }
+      ult = { y: t.clientY, t: ev.timeStamp, v: 0 }
+      tira = false
+      // Cogida a medio volver: se sigue desde donde se ve.
+      if (ahora > 1) { hoja.getAnimations().forEach(x => x.cancel()); hoja.style.transform = `translateY(${ahora}px)`; tira = true }
+    }
+    const alMover = ev => {
+      if (!ini) return
+      const t = ev.touches[0], dy = t.clientY - ini.y, dx = t.clientX - ini.x
+      if (!tira) {
+        if (Math.abs(dx) > 8 && Math.abs(dx) > dy) { ini = null; return }
+        if (dy < 7) { if (dy < -7) ini = null; return }
+        if (cuerpo.scrollTop > 0) { ini = null; return }
+        tira = true
+        ini.y = t.clientY
+        document.activeElement?.blur()
+      }
+      ev.preventDefault()
+      const d = Math.max(0, ini.base + t.clientY - ini.y)
+      ult = { y: t.clientY, t: ev.timeStamp, v: (t.clientY - ult.y) / Math.max(1, ev.timeStamp - ult.t) }
+      hoja.style.transform = `translateY(${d}px)`
+      velo.style.transition = 'none'
+      velo.style.opacity = 1 - d / hoja.offsetHeight
+    }
+    const alSoltar = () => {
+      if (!ini || !tira) return
+      const d = y()
+      ini = null; tira = false
+      if (ult.v > 0.45 || d > hoja.offsetHeight * 0.3) { arrastrada.current = d > 0; cerrarRef.current(); return }
+      velo.style.transition = ''
+      velo.style.opacity = 1
+      const de = hoja.style.transform
+      hoja.style.transform = ''
+      hoja.animate([{ transform: de }, { transform: 'none' }], { duration: 420, easing: MUELLE })
+    }
+    hoja.addEventListener('touchstart', alPosar, { passive: true })
+    hoja.addEventListener('touchmove', alMover, { passive: false })
+    hoja.addEventListener('touchend', alSoltar)
+    hoja.addEventListener('touchcancel', alSoltar)
+    return () => {
+      hoja.removeEventListener('touchstart', alPosar)
+      hoja.removeEventListener('touchmove', alMover)
+      hoja.removeEventListener('touchend', alSoltar)
+      hoja.removeEventListener('touchcancel', alSoltar)
+    }
+  }, [])
+
+  return createPortal(
+    <div ref={poner('capa')} data-ficha-libro className="ficha-capa" inert={!abierta} style={{ '--c': color, pointerEvents: abierta ? 'auto' : 'none' }}>
+      <div ref={poner('velo')} className="ficha-velo" onClick={() => onCerrar()} aria-hidden />
+      <section ref={poner('hoja')} role="dialog" aria-modal="true" className="ficha-hoja">
+        <div ref={poner('fondo')} className="ficha-fondo" />
+        <div
+          ref={n => { nodos.current.cuerpo = n; if (refCuerpo) refCuerpo.current = n }}
+          className="ficha-cuerpo"
+        >
+          <div className="ficha-botones">
+            <button data-boton-ficha onClick={() => onX()} aria-label={etiquetaCerrar} data-pulsa="0.9" className="ficha-redondo order-2"><IconX className="h-5 w-5" /></button>
+            <span data-boton-ficha>{accion}</span>
+          </div>
+          <div ref={poner('cartel')} className="ficha-cartel">
+            <i ref={poner('tinte')} className="ficha-tinte" aria-hidden />
+            <div ref={poner('destino')} key={clave} data-portada-ficha className="ficha-portada">{portada}</div>
+          </div>
+          <div ref={poner('papel')} className="ficha-papel">
+            <div className="mx-auto w-full max-w-lg">{children}</div>
+          </div>
+        </div>
+        <span data-boton-ficha aria-hidden className="ficha-asa" />
+      </section>
+    </div>,
+    document.body,
+  )
+}

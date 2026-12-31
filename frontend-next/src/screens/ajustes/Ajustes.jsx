@@ -20,6 +20,7 @@ import { IconChevron, IconExit, IconLuna, IconOjo, IconOjoTachado, IconSol } fro
 import Desplegable from '../../ui/Desplegable'
 import Lista from '../../ui/Lista'
 import Vistazo from './Vistazo'
+import Techo from '../Techo'
 
 // Ajustes, en tres partes:
 // - Personalización: el aspecto de toda la app y cómo se ve la estantería,
@@ -38,9 +39,8 @@ export default function Ajustes() {
   }, [])
 
   return (
-    <div className="py-8">
-      <h2 className="font-display text-[1.75rem] font-bold tracking-[-0.02em]">Ajustes</h2>
-      <p className="mt-2 text-sm text-ink-dim">Sesión de {player?.name}.</p>
+    <div className="pb-8">
+      <Techo titulo="Ajustes" nota={`Sesión de ${player?.name}.`} />
 
       {/* La vista previa se queda fija SOLO mientras se recorre la
           personalización: es su contenedor el que la acota (sticky dentro de

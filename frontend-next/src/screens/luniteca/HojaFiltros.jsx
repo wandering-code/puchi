@@ -110,7 +110,7 @@ export default function HojaFiltros({
 function Apartado({ titulo, children }) {
   return (
     <section className="mb-5">
-      <h4 className="mb-2.5 text-[11px] uppercase tracking-[0.14em] text-ink-mute">{titulo}</h4>
+      <h4 className="mb-2.5 font-display text-lg font-bold tracking-[-0.02em] text-ink">{titulo}</h4>
       {children}
     </section>
   )
