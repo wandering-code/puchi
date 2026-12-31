@@ -142,9 +142,24 @@ export function vueloDe(buscar) {
   const esconder = (e) => { e.style.opacity = 0 }
   const mostrar = (e) => { if (!e || e.style.opacity !== '0') return; e.style.opacity = ''; const p = e.parentNode, tras = e.nextSibling; if (p) { e.remove(); p.insertBefore(e, tras) } }
   let abriendo = null, escondido = null
+  // La barra de abajo se aparta al abrir un libro y vuelve al cerrarlo, siempre por delante de él: un libro medio
+  // tapado sale por detrás, no la atraviesa. (Los tiempos, en el CSS.)
+  const barra = (como) => { document.body.classList.remove('ficha-abierta', 'ficha-vuelve', 'ficha-deshace'); if (como) document.body.classList.add(como) }
+  // Lo mismo con el buscador, que se queda fijo arriba: solo si tapa ese libro.
+  const buscadorEncima = (a, kf, duration) => {
+    const m = document.querySelector('.mandos-libros:not(.copia)'), r = m?.getBoundingClientRect()
+    if (!r || a.top - 40 > r.bottom || a.bottom < r.top) return
+    m.classList.add('encima')
+    const an = m.animate(kf, { duration })
+    an.onfinish = an.oncancel = () => m.classList.remove('encima')
+    return an
+  }
   const ensenar = () => { mostrar(escondido); escondido = null }
 
+  const quitar = (como) => document.body.classList.remove(como)
+
   const ir = (hoja) => {
+    barra('ficha-abierta')
     const destino = hoja.querySelector('.gran-portada'), origen = buscar()
     if (!destino || !origen) return false
     const a = origen.getBoundingClientRect(), b = destino.getBoundingClientRect()
@@ -160,6 +175,8 @@ export function vueloDe(buscar) {
     const papel = hoja.querySelector('.papel'), hueco = Math.max(0, hoja.getBoundingClientRect().bottom - papel.getBoundingClientRect().top)
     mover(papel, [{ transform: `translateY(${hueco}px)` }, { transform: 'none' }], { duration: 540, delay: espera })
     for (const e of hoja.querySelectorAll('.cerrar, .asa')) mover(e, [{ opacity: 0 }, { opacity: getComputedStyle(e).opacity }], { duration: 300, easing: 'linear' })
+    const tapa = buscadorEncima(a, [{ opacity: 1 }, { opacity: 1, offset: 0.2 }, { opacity: 0, offset: 0.48 }, { opacity: 0 }], canto ? 860 : 560)
+    if (tapa) todo.push(tapa)
     abriendo = todo
     todo[0].onfinish = () => { abriendo = null; ensenar(); destino.style.visibility = ''; hoja.querySelector('.libro3d')?.remove() }
     return true
@@ -168,14 +185,15 @@ export function vueloDe(buscar) {
   const volver = (hoja, fin, arrastrada) => {
     // Cerrada a media apertura: la misma animación, hacia atrás desde donde va.
     if (abriendo && !arrastrada && escondido?.isConnected) {
+      barra('ficha-deshace')
       const todo = abriendo
       abriendo = null
-      todo[0].onfinish = () => { ensenar(); requestAnimationFrame(() => requestAnimationFrame(fin)) }
+      todo[0].onfinish = () => { ensenar(); requestAnimationFrame(() => requestAnimationFrame(() => { fin(); quitar('ficha-deshace') })) }
       for (const x of todo) { x.effect.updateTiming({ fill: 'both' }); if (x.playState === 'finished') x.currentTime = x.effect.getComputedTiming().endTime; x.reverse() }
       return true
     }
     if (abriendo) { abriendo[0].onfinish = null; abriendo = null; hoja.querySelector('.libro3d')?.remove() }
-    ensenar()
+    ensenar(); barra()
     const destino = hoja.querySelector('.gran-portada'), origen = buscar()
     if (!destino || !origen) return false
     destino.getAnimations().forEach((x) => x.cancel())
@@ -197,6 +215,8 @@ export function vueloDe(buscar) {
     }
     destino.style.visibility = 'hidden'
     esconder(origen); escondido = origen
+    barra('ficha-vuelve')
+    buscadorEncima(a, [{ opacity: arrastrada ? 1 : 0 }, { opacity: 0, offset: 0.25 }, { opacity: 0, offset: 0.45 }, { opacity: 1, offset: 0.7 }, { opacity: 1 }], canto ? 740 : 460)
     for (const e of hoja.querySelectorAll('.fondo, .tinte')) mover(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out' })
     const papel = hoja.querySelector('.papel'), hueco = Math.max(0, innerHeight - papel.getBoundingClientRect().top)
     mover(papel, [{ transform: 'none' }, { transform: `translateY(${hueco}px)` }], { duration: 340, easing: 'cubic-bezier(.45, 0, .7, .5)' })
@@ -206,6 +226,7 @@ export function vueloDe(buscar) {
       ensenar()
       if (suelta) suelta.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, fill: 'forwards' }).onfinish = fin
       else requestAnimationFrame(() => requestAnimationFrame(fin))
+      setTimeout(quitar, 160, 'ficha-vuelve')
     }
     return true
   }
