@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { recordado, recordar } from '../../platform/memoria'
 import { AnimatePresence, motion } from 'motion/react'
-import { useNavigate } from 'react-router-dom'
 import { api } from '../../platform/api'
 import { useAuth } from '../../platform/auth'
 import { useLiveUpdates } from '../../platform/live'
 import HojaInferior, { useHoja } from '../luniteca/HojaInferior'
 import { FichaDeSuceso, Suceso, sinInicioRepetido, usarFichaDeSuceso } from './sucesos'
-import { IconBooks, IconFilter } from '../../ui/icons'
+import Avatar from '../../ui/Avatar'
+import { IconActividad, IconCheck, IconChevron } from '../../ui/icons'
+import { Gente, usarGente } from './gente'
 import { CON_AUDIOLIBROS } from '../../platform/variante'
 import { tf } from '../../ui/transformar'
 import Lista from '../../ui/Lista'
@@ -29,7 +30,6 @@ const POR_PAGINA = 50
 
 export default function Actividad() {
   const { player } = useAuth()
-  const navegar = useNavigate()
   // Lo último que se vio de cada lista (todos, o filtrado por alguien) en esta
   // sesión: se pinta al entrar y se refresca por detrás (platform/memoria).
   const claveDe = quien => `actividad:${quien?.id ?? 'todos'}`
@@ -37,17 +37,9 @@ export default function Actividad() {
   const [hayMas, setHayMas] = useState(() => recordado(claveDe(null))?.hayMas ?? false)
   const [cargandoMas, setCargandoMas] = useState(false)
   const [error, setError] = useState(null)
-  // null mientras llegan: así se sabe si hay que reservar el hueco de la fila
-  // de caras (ver abajo) o si de verdad no hay nadie más.
-  const [jugadores, setJugadores] = useState(() => recordado('actividad:jugadores') ?? null)
-  useEffect(() => { if (jugadores) recordar('actividad:jugadores', jugadores) }, [jugadores])
+  const gente = usarGente(player)
   const [filtro, setFiltro] = useState(null)     // jugador por el que se filtra
-  // Tocar la cara de alguien no hace una sola cosa: pregunta. Filtrar y entrar
-  // en su estantería son igual de esperables desde ahí, y adivinar cuál quiere
-  // el dedo acaba en la equivocada.
-  const menu = useHoja(null)
-  const setMenu = menu.abrir
-  const quienEnMenu = menu.abierta
+  const hoja = useHoja()
   const suceso = usarFichaDeSuceso(() => cargar(0).catch(() => {}))
   const { abrirElLibro, abriendo } = suceso
 
@@ -65,7 +57,13 @@ export default function Actividad() {
   useEffect(() => {
     let vigente = true
     const antes = recordado(claveDe(filtro))
-    setItems(antes?.items ?? null)
+    // Al elegir a alguien, lo suyo que ya estaba en pantalla se queda mientras
+    // llega el resto: sin pasar por la lista vacía.
+    setItems(previos => {
+      if (antes) return antes.items
+      const suyo = filtro && previos?.filter(x => x.player?.id === filtro.id)
+      return suyo?.length ? suyo : null
+    })
     if (antes) setHayMas(antes.hayMas)
     cargar(0).catch(e => { if (vigente) setError(e.message) })
     return () => { vigente = false }
@@ -73,28 +71,15 @@ export default function Actividad() {
   }, [cargar])
   useEffect(() => { if (items) recordar(claveDe(filtro), { items, hayMas }) }, [items, hayMas, filtro])
 
-  const cargarJugadores = useCallback(() => {
-    api('/players').then(setJugadores).catch(() => setJugadores([]))
-  }, [])
-  useEffect(cargarJugadores, [cargarJugadores])
-
   // Lo que pasa en otro dispositivo aparece aquí sin recargar, igual que en la
   // estantería: cualquier cambio de estantería deja rastro en el feed.
   const refrescar = useCallback(() => { cargar(0).catch(() => {}) }, [cargar])
-  useLiveUpdates(['shelf'], refrescar)
-  // Activar o desactivar una cuenta en Administración: su actividad aparece o
-  // desaparece al momento, y su cara en la barra de arriba también.
-  const alCambiarCuentas = useCallback(() => {
-    cargarJugadores()
-    refrescar()
-  }, [cargarJugadores, refrescar])
-  useLiveUpdates(['players'], alCambiarCuentas)
+  // 'players': activar o desactivar una cuenta esconde o enseña lo suyo.
+  useLiveUpdates(['shelf', 'players'], refrescar)
   // Si se desactiva justo la persona por la que se filtra, fuera el filtro.
   useEffect(() => {
-    if (filtro && jugadores?.length > 0 && !jugadores.some(j => j.id === filtro.id)) setFiltro(null)
-  }, [filtro, jugadores])
-
-  const otros = (jugadores || []).filter(j => j.id !== player?.id)
+    if (filtro && gente?.length > 0 && !gente.some(g => g.jugador.id === filtro.id)) setFiltro(null)
+  }, [filtro, gente])
 
   // Las entradas que ya estaban al llegar la lista salen todas a la vez, sin
   // animar: entrando una a una se veían llegar a destiempo. Solo se anima lo
@@ -104,48 +89,26 @@ export default function Actividad() {
 
   return (
     <div className="pb-6">
-      <Techo titulo="Actividad" nota={filtro && `Solo lo de ${filtro.name}`} />
+      <Techo titulo="Comunidad" />
+      <div className="inicio-columnas">
+      <section>
+        {gente?.length === 0
+          ? <p className="py-3 text-[15px] text-ink-dim">Todavía no hay nadie más en Puchi.</p>
+          : <Gente gente={gente} />}
+      </section>
 
-      {/* Los demás, para filtrar por uno. Tú no estás: para lo tuyo ya está
-          Luniteca. */}
-      {/* Mientras llegan las caras, su hueco: con la misma caja que la fila de
-          verdad, para que la lista de debajo no baje al llegar (medido: 45px). */}
-      {jugadores === null && (
-        <div className="-mx-5 mb-5 flex gap-3 overflow-hidden px-5 pb-1" aria-hidden>
-          {[0, 1, 2].map(i => (
-            <span key={i} className="flex w-14 shrink-0 flex-col items-center gap-1.5">
-              <span className="h-11 w-11 rounded-full border-2 border-line bg-surface-2" />
-              <span className="text-[11px]">&nbsp;</span>
-            </span>
-          ))}
-        </div>
-      )}
-      {otros.length > 0 && (
-        <div className="-mx-5 mb-5 flex gap-3 overflow-x-auto px-5 pb-1">
-          {otros.map(j => {
-            const activo = filtro?.id === j.id
-            return (
-              <button
-                key={j.id}
-                onClick={() => setMenu(j)}
-                className="flex w-14 shrink-0 flex-col items-center gap-1.5"
-              >
-                <span
-                  className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border-2 text-lg transition-colors"
-                  style={{ borderColor: activo ? 'var(--color-accent)' : (j.color || 'var(--color-line)'), background: j.color || 'var(--color-surface-2)' }}
-                >
-                  {j.avatar_url
-                    ? <img src={j.avatar_url} alt="" className="h-full w-full object-cover" />
-                    : <span>{j.avatar_emoji || '⭐'}</span>}
-                </span>
-                <span className={`w-full truncate text-center text-[11px] ${activo ? 'text-accent' : 'text-ink-mute'}`}>{j.name}</span>
-              </button>
-            )
-          })}
-        </div>
-      )}
+      <section>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="titulo-inicio">Lo último</h3>
+        {gente?.length > 1 && (
+          <button onClick={hoja.abrir} data-pulsa="0.95" aria-label={`De quién: ${filtro ? filtro.name : 'todos'}`} className="mt-[18px] flex h-11 items-center gap-2 rounded-full bg-surface pl-4 pr-3 text-[15px] font-semibold nav:mt-0">
+            {filtro ? filtro.name : 'De todos'}
+            <IconChevron className="h-4 w-4 text-ink-dim" />
+          </button>
+        )}
+      </div>
 
-      {error && <p className="rounded-xl2 border border-line bg-surface px-4 py-3 text-sm text-danger">{error}</p>}
+      {error && <p className="text-sm text-danger">{error}</p>}
 
       {items === null && !error && (
         <div className="space-y-2">
@@ -184,40 +147,6 @@ export default function Actividad() {
         </Lista>
       </AnimatePresence>
 
-      <FichaDeSuceso suceso={suceso} />
-
-      <HojaInferior
-        abierta={!!quienEnMenu}
-        titulo={quienEnMenu?.name || ''}
-        onCerrar={menu.cerrar}
-      >
-        <div className="flex flex-col divide-y divide-[color:var(--color-line)]">
-          <button
-            onClick={() => {
-              setFiltro(filtro?.id === quienEnMenu.id ? null : { id: quienEnMenu.id, name: quienEnMenu.name })
-              menu.cerrar()
-            }}
-            className="flex items-center gap-3 px-1 py-3.5 text-left"
-          >
-            <IconFilter className="h-5 w-5 shrink-0 text-ink-mute" />
-            <span className="text-[15px]">
-              {filtro?.id === quienEnMenu?.id ? 'Quitar el filtro' : `Ver solo lo de ${quienEnMenu?.name}`}
-            </span>
-          </button>
-          <button
-            // Se cierra SIN tocar el historial: el router hace su pushState en
-            // este mismo clic y el history.back() de un cierre normal llegaría
-            // después, deshaciendo la navegación (el mismo caso que ya tenía el
-            // menú lateral, ver Shell.jsx).
-            onClick={() => { menu.reemplazar(null); navegar(`/quien/${quienEnMenu.id}`) }}
-            className="flex items-center gap-3 px-1 py-3.5 text-left"
-          >
-            <IconBooks className="h-5 w-5 shrink-0 text-ink-mute" />
-            <span className="text-[15px]">Ver su estantería</span>
-          </button>
-        </div>
-      </HojaInferior>
-
       {hayMas && (
         <button
           onClick={async () => {
@@ -226,11 +155,30 @@ export default function Actividad() {
             setCargandoMas(false)
           }}
           disabled={cargandoMas}
-          className="mx-auto mt-4 flex h-10 items-center rounded-xl2 border border-line bg-surface px-5 text-sm text-ink-dim disabled:opacity-50"
+          className="fila-suelta disabled:opacity-50"
         >
           {cargandoMas ? 'Cargando…' : 'Ver más'}
         </button>
       )}
+      </section>
+      </div>
+
+      <FichaDeSuceso suceso={suceso} />
+
+      <HojaInferior abierta={hoja.abierta} titulo="Ver lo último de…" onCerrar={hoja.cerrar}>
+        <div className="pb-2">
+          {[null, ...(gente || []).map(g => g.jugador)].map(j => {
+            const puesto = (filtro?.id ?? null) === (j?.id ?? null)
+            return (
+              <button key={j?.id ?? 'todos'} aria-pressed={puesto} onClick={() => { setFiltro(j && { id: j.id, name: j.name }); hoja.cerrar() }} data-pulsa="0.98" className="flex h-[60px] w-full items-center gap-3.5 text-left">
+                {j ? <Avatar jugador={j} size={40} /> : <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent-soft text-accent"><IconActividad className="h-5 w-5" /></span>}
+                <span className="min-w-0 flex-1 truncate font-semibold">{j ? j.name : 'Todos'}</span>
+                {puesto && <IconCheck className="h-5 w-5 shrink-0 text-accent" />}
+              </button>
+            )
+          })}
+        </div>
+      </HojaInferior>
     </div>
   )
 }

@@ -66,9 +66,9 @@ export const SECCIONES = [
   },
   {
     to: '/actividad',
-    label: 'Actividad',
+    label: 'Comunidad',
     Icon: IconActividad,
-    resumen: 'Lo que van leyendo, terminando y puntuando los demás.',
+    resumen: 'Qué lee cada uno, sus estanterías y lo último que ha pasado.',
     puntos: [
       'Desde aquí entras en la estantería de cualquiera: se ve y se maneja igual que la tuya, pero sin poder tocar nada suyo.',
       'Un libro que le veas a alguien te lo puedes guardar en la tuya sin salir de donde estás.',

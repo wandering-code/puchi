@@ -217,7 +217,7 @@ function LoUltimo({ yo }) {
       {items?.map(x => (
         <button key={x.id} onClick={() => suceso.abrirElLibro(x, false)} className={`suceso ${suceso.abriendo === x.id ? 'opacity-60' : ''}`}><Suceso item={x} /></button>
       ))}
-      <Link to="/actividad" className="fila-suelta">Ver toda la actividad</Link>
+      <Link to="/actividad" className="fila-suelta">Ver la comunidad</Link>
       <FichaDeSuceso suceso={suceso} />
     </section>
   )

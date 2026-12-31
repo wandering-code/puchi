@@ -869,6 +869,10 @@
 .seccion-ano > .seccion-lote[data-saliendo] { left: 8px; right: 8px; }
 .seccion-cola { position: absolute; top: 100%; left: -20px; right: -20px; height: 100vh; background: var(--color-bg); pointer-events: none; }
 
+/* ── Comunidad ───────────────────────────────────────────────────────────── */
+.gente { display: grid; gap: 8px; }
+.gente > a { --hoja: var(--hoja-suelta); display: flex; align-items: center; gap: 14px; min-height: 84px; padding: 12px 14px; border-radius: 24px; background: var(--hoja); }
+
 /* ── La lectura del club ─────────────────────────────────────────────────── */
 .carrera { position: relative; display: block; width: calc(100% - 36px); height: calc(46px + var(--filas) * 38px); margin: 14px 18px 0; }
 .carrera > i { position: absolute; left: -18px; right: -18px; bottom: 26px; height: 8px; border-radius: 4px; background: rgb(255 255 255 / .22); }
@@ -917,7 +921,7 @@
 .fila-suelta { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 50px; margin-top: 8px; border-radius: 20px; background: var(--hoja-suelta); font-weight: 600; }
 @media (width >= 900px) {
   .inicio-columnas { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 0 40px; align-items: start; }
-  .inicio-columnas > section > .titulo-inicio { margin-top: 8px; }
+  .inicio-columnas > section > .titulo-inicio, .inicio-columnas > section > div > .titulo-inicio { margin-top: 8px; }
 }
 .hueco-tapa { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: .65; }
 .hueco-tapa > div { flex: none; width: 100%; }

@@ -1,3 +1,4 @@
+import { loMismo, recordado, recordar } from '../../platform/memoria'
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../../platform/api'
@@ -32,9 +33,12 @@ export default function Perfil() {
   const navegar = useNavigate()
   const { player } = useAuth()
   const [params, setParams] = useSearchParams()
-  const [quien, setQuien] = useState(null)
-  const [shelf, setShelf] = useState(null)
-  const [numeros, setNumeros] = useState(null)
+  // Lo que ya se sepa de esta persona (de Comunidad o de otra visita), para que
+  // la pantalla llegue completa; por detrás se pide lo de ahora.
+  const antes = recordado(`quien:${id}`)
+  const [quien, setQuien] = useState(antes?.quien ?? null)
+  const [shelf, setShelf] = useState(antes?.shelf ?? null)
+  const [numeros, setNumeros] = useState(antes?.numeros ?? null)
   const [error, setError] = useState(null)
   // La misma vista que tengas puesta en la tuya: es tu forma de mirar una
   // estantería, no algo de cada estantería. Y cambiarla aquí te la cambia
@@ -65,7 +69,6 @@ export default function Perfil() {
 
   useEffect(() => {
     let vigente = true
-    setShelf(null)
     Promise.all([
       api('/players'),
       api(`/shelf/personal?player_id=${idQuien}`),
@@ -73,9 +76,15 @@ export default function Perfil() {
     ])
       .then(([jugadores, entradas, rankings]) => {
         if (!vigente) return
-        setQuien(jugadores.find(j => j.id === idQuien) || null)
-        setShelf(entradas)
-        setNumeros(rankings.find(r => r.player?.id === idQuien) || null)
+        const ahora = {
+          quien: jugadores.find(j => j.id === idQuien) || null,
+          shelf: entradas,
+          numeros: rankings.find(r => r.player?.id === idQuien) || null,
+        }
+        recordar(`quien:${idQuien}`, ahora)
+        setQuien(ahora.quien)
+        setShelf(previa => (loMismo(previa, entradas) ? previa : entradas))
+        setNumeros(ahora.numeros)
       })
       .catch(e => { if (vigente) setError(e.message) })
     return () => { vigente = false }
