@@ -1002,7 +1002,8 @@
 .libro-pulsa:active { transform: scale(.97); }
 .plegado-cabeza { display: flex; align-items: center; gap: 10px; width: 100%; height: 66px; text-align: left; }
 .seccion-ano > .plegado-cabeza { height: 60px; }
-.monton { display: flex; margin-left: auto; transition: opacity .2s .16s; }
+/* Al plegar aparece cuando los libros ya están encima de él (moverLibros). */
+.monton { display: flex; margin-left: auto; transition: opacity .12s .45s; }
 .monton > * { width: 34px; box-shadow: 0 0 0 2px var(--hoja); }
 .monton > * + * { margin-left: -12px; }
 [aria-expanded="true"] > .monton { opacity: 0; transition: none; }

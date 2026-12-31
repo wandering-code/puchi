@@ -1,5 +1,6 @@
 import { Component, memo, useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { flushSync } from 'react-dom'
+import { trasArranque } from '../../platform/arranque'
 import { usarPresente } from '../../platform/presente'
 import { usarPreferencia } from '../../platform/preferencias'
 import { ponerBarraDePantalla } from '../../platform/tema'
@@ -7,9 +8,10 @@ import { IconChevron, IconEreader, IconFilter, IconGrid, IconLibroFisico, IconLi
 import { FORMATO_LABEL, progressPct, readingDatesLabel, ritmoDe, totalPages } from './shelf'
 import { Cover } from './piezas'
 import { colorConocido, colorDePortada } from './colorPortada'
+import { precargarImagenes } from './imagenesListas'
 import FondoDePortada from './FondoDePortada'
 import { COLOR_DE_ESTADO } from './secciones'
-import Lomos from './Lomos'
+import Lomos, { prepararLomos } from './Lomos'
 import { usarCantos } from '../../platform/diseno'
 import { Pila } from '../cantos/Tira'
 
@@ -348,13 +350,13 @@ function Fondo() {
 const CANTO = 27   // lo que ocupan las piezas de arriba y de abajo, menos el píxel que se solapan
 
 // De la altura `antes` a `hasta` (o la suya, `ahora`), empezando `dy` más abajo.
-function moverFondo(seccion, antes, ahora, dy, duration, hasta = ahora) {
+function moverFondo(seccion, antes, ahora, dy, duration, hasta = ahora, easing = MUELLE) {
   const piezas = seccion.querySelector(':scope > .fondo-seccion')?.children
-  if (!piezas) return
+  if (!piezas) return []
   const escala = alto => Math.max(0, alto - 2 * CANTO) / Math.max(1, ahora - 2 * CANTO)
   const desde = [`translateY(${dy}px)`, `translateY(${dy}px) scaleY(${escala(antes)})`, `translateY(${dy + antes - ahora}px)`]
   const fin = ['none', `scaleY(${escala(hasta)})`, `translateY(${hasta - ahora}px)`]
-  desde.forEach((transform, i) => piezas[i].animate([{ transform }, { transform: fin[i] }], { duration, easing: MUELLE }))
+  return desde.map((transform, i) => piezas[i].animate([{ transform }, { transform: fin[i] }], { duration, easing }))
 }
 
 export function Titulo({ children, cuenta, estado = null }) {
@@ -393,13 +395,86 @@ function usarAbierta(clave, deEntrada) {
   return [abierta, si => { poner(si); if (clave) guardar({ ...guardadas, [clave]: si }) }]
 }
 
+// ─── Plegar y desplegar ────────────────────────────────────────────────────
+// Un solo camino, y se recorre en los dos sentidos: los libros que se ven salen
+// del montón de la cabecera al abrir y vuelven a él al cerrar. Los del montón, a
+// su sitio exacto en él; los demás, detrás del último.
+const VUELVE = 'cubic-bezier(.35, 0, .1, 1)'
+const VUELAN = 48
+const SIN_LIBROS = '.fondo-seccion, .plegado-cabeza, .hueco-fondo, .lista-libros [data-libro] > :nth-child(n + 2), .balda-lomos > :not(:has([data-libro]))'
+
+// Lo que hay que ponerle a `e` para que su parte `z` caiga en la caja `a`.
+function encajar(e, z, a) {
+  const [ox, oy] = getComputedStyle(e).transformOrigin.split(' ').map(parseFloat)
+  const r = e === z.e ? z.r : e.getBoundingClientRect()
+  let sx = a.width / z.r.width
+  const sy = a.height / z.r.height
+  if (Math.abs(sx / sy - 1) > .08) sx = sy
+  const x = a.left + a.width / 2 - z.r.width * sx / 2, y = a.top
+  const cx = r.left + ox, cy = r.top + oy
+  return `translate(${x - cx - sx * (z.r.left - cx)}px, ${y - cy - sy * (z.r.top - cy)}px) scale(${sx}, ${sy}) ${e.style.transform || ''}`
+}
+
+// Lleva los libros de `lote` del montón a su sitio, o al revés. `corrido`: lo que
+// la página está desplazada en este momento. `estaban`: dónde iba cada uno, si se
+// ha tocado a mitad. `anotar` guarda cada animación, para poder deshacerlas.
+function moverLibros({ sec, lote, abre, entries, corrido, estaban, anotar }) {
+  const cabeza = sec.querySelector(':scope > .plegado-cabeza')
+  const monton = [...cabeza.querySelectorAll('.monton > *')].map(m => m.getBoundingClientRect()).filter(r => r.width)
+  // Sin montón (en «Cantos»), a la flecha.
+  const flecha = cabeza.lastElementChild.getBoundingClientRect()
+  const punto = { left: flecha.left + flecha.width / 2 - 8, top: flecha.top + flecha.height / 2 - 12, width: 16, height: 24 }
+  const ultimo = monton.at(-1)
+  const detras = ultimo ? { left: ultimo.left + 2, top: ultimo.top + 3, width: ultimo.width - 4, height: ultimo.height - 6 } : punto
+  const puesto = new Map(entries.slice(0, monton.length).map((e, i) => [String(e.id), i]))
+
+  const libros = []
+  for (const b of lote.querySelectorAll('[data-libro]')) {
+    const tapa = b.matches('[data-tapa]') ? b : b.querySelector('[data-tapa]')
+    if (!tapa) continue
+    const r = tapa.getBoundingClientRect(), ve = seVe({ ...r.toJSON(), top: r.top - corrido, bottom: r.bottom - corrido })
+    if (ve && libros.length < VUELAN) libros.push({ e: tapa.closest('.hueco-tapa') || tapa, z: { e: tapa, r }, id: b.dataset.libro, canto: 'canto' in tapa.dataset })
+    else if (!abre) anotar(null, tapa, 'visibility', 'hidden')
+  }
+  libros.forEach(({ e, z, id, canto }, n) => {
+    const k = canto ? undefined : puesto.get(id), quieta = e.style.transform || 'none'
+    const caja = k != null ? monton[k] : canto && ultimo ? monton[Math.min(n, monton.length - 1)] : detras
+    const enMonton = encajar(e, z, caja), iba = estaban?.get(z.e)
+    const desde = iba ? encajar(e, z, iba) : abre ? enMonton : quieta
+    anotar(null, e, 'zIndex', k != null ? 60 + k : Math.max(0, VUELAN - n))
+    // Un lomo no se parece a la portada del montón: se funde con ella al llegar.
+    const funde = canto || !ultimo
+    const t = abre ? { duration: 560, delay: iba ? 0 : Math.min(n * 9, 130), easing: MUELLE, fill: 'backwards' } : { duration: 500, delay: k != null ? 40 : Math.max(0, 40 - n * 2), easing: VUELVE, fill: 'both' }
+    anotar(e.animate([{ transform: desde }, { transform: abre ? quieta : enMonton }], t))
+    if (funde) anotar(e.animate(abre ? [{ opacity: iba ? 1 : 0 }, { opacity: 1, offset: .22 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 1, offset: .62 }, { opacity: 0 }], { ...t, easing: 'linear' }))
+  })
+  if (abre && ultimo && libros.some(l => l.canto)) anotar(cabeza.querySelector('.monton').animate([{ opacity: 1 }, { opacity: 0 }], 180))
+  const nota = abre ? [[{ opacity: 0 }, { opacity: 0, offset: .7 }, { opacity: 1 }], { duration: 640 }] : [[{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'forwards' }]
+  for (const x of lote.querySelectorAll('.nota-tapa')) anotar(x.animate(...nota))
+  // Lo que no son libros (los textos de la lista, las baldas, las hojas de los
+  // años de dentro) no viaja: se va el primero y llega el último.
+  const resto = abre ? [[{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 90, fill: 'backwards' }] : [[{ opacity: 1 }, { opacity: 0 }], { duration: 170, fill: 'forwards' }]
+  for (const x of lote.querySelectorAll(SIN_LIBROS)) anotar(x.animate(...resto))
+  for (const x of lote.querySelectorAll('.seccion-ano')) for (const pseudoElement of ['::before', '::after']) anotar(x.animate(resto[0], { ...resto[1], pseudoElement }))
+}
+
 // Una sección que se pliega. Plegada enseña un montón con sus primeras
-// portadas, que al abrirla vuelan a su sitio. Con `children` lleva dentro otras
-// (los años de lo leído). `dentro`: es una de esas.
+// portadas. Con `children` lleva dentro otras (los años de lo leído). `dentro`:
+// es una de esas.
 export const Plegado = memo(function Plegado({ clave = null, titulo, detalle = null, cuenta = null, estado = null, dentro = false, abiertoDeEntrada = false, entries, vista, conNota = false, onAbrir, generosDeAutor, children = null }) {
   const [abierta, ponerAbierta] = usarAbierta(clave, abiertoDeEntrada)
   const [saliendo, ponerSaliendo] = useState(false)
   const raiz = useRef(null)
+  // Plegada, sus portadas se van trayendo: al abrir salían en gris del montón.
+  useEffect(() => {
+    if (abierta || vista === 'pila') return
+    trasArranque(() => {
+      if (vista === 'lomos') prepararLomos(entries, generosDeAutor)
+      precargarImagenes(entries.slice(0, 24).map(e => e.book.cover_url).filter(Boolean))
+    })
+  }, [abierta, vista, entries, generosDeAutor])
+  // Deshace lo que se esté moviendo; null si no se mueve nada.
+  const enMarcha = useRef(null)
 
   function alternar() {
     const sec = raiz.current
@@ -407,71 +482,107 @@ export const Plegado = memo(function Plegado({ clave = null, titulo, detalle = n
     if (quieto()) { ponerAbierta(abre); return }
     const listados = sec.closest('[data-listados]'), zona = sec.closest('[data-scroll="pantalla"]')
     // Las hojas que cambian de alto: la suya y, en un año, también la de «Leídos».
-    const hojas = []
-    for (let e = sec; e && e !== listados; e = e.parentElement) if (e.matches('.seccion, .seccion-ano')) hojas.push([e, e.offsetHeight])
-    const alto = sec.offsetHeight, arriba = sec.getBoundingClientRect().top, bajado = zona?.scrollTop ?? 0
-    const desde = [...sec.querySelectorAll(':scope > .plegado-cabeza .monton > *')].map(m => m.getBoundingClientRect()).filter(r => r.width)
+    const hojas = [], siguientes = []
+    for (let e = sec; e && e !== listados; e = e.parentElement) {
+      if (e.matches('.seccion, .seccion-ano')) hojas.push([e, e.offsetHeight])
+      for (let s = e.nextElementSibling; s; s = s.nextElementSibling) if (!s.matches('.seccion-cola')) siguientes.push(s)
+    }
+    const alto = sec.offsetHeight, bajado = zona?.scrollTop ?? 0
+    // Si se toca a mitad, todo sigue desde donde va.
+    let iban = null
+    if (enMarcha.current) {
+      iban = {
+        libros: new Map([...sec.querySelectorAll(':scope > [data-lote] [data-tapa]')].map(e => [e, e.getBoundingClientRect()])),
+        sitios: siguientes.map(e => e.getBoundingClientRect().top), arriba: sec.getBoundingClientRect().top,
+        altos: hojas.map(([e]) => { const f = e.querySelector(':scope > .fondo-seccion'); return f ? f.lastElementChild.getBoundingClientRect().bottom - f.firstElementChild.getBoundingClientRect().top : 0 }),
+      }
+      enMarcha.current()
+    }
+    const arriba = sec.getBoundingClientRect().top
     flushSync(() => { ponerAbierta(abre); ponerSaliendo(!abre) })
     const lote = sec.querySelector(':scope > [data-lote]')
     const cambio = alto - sec.offsetHeight
     // Cuánto se recorre: hasta que lo de detrás sale por debajo de la pantalla.
     // El resto, que ya no se ve, no se anima: serían miles de píxeles de golpe.
     const recorre = Math.min(Math.abs(cambio), Math.max(0, innerHeight + 80 - arriba - Math.min(alto, sec.offsetHeight)))
-    const pasos = [{ transform: `translateY(${abre ? cambio : recorre}px)` }, { transform: abre ? `translateY(${cambio + recorre}px)` : 'none' }]
     // Las franjas salen por donde entraron, y lo de abajo sube según van dejando
     // el sitio: por eso arranca más despacio.
-    const salen = !abre && vista === 'pila'
-    const t = salen ? { duration: 560, easing: 'cubic-bezier(.6, 0, .2, 1)' } : { duration: 480, easing: MUELLE }
+    const pila = vista === 'pila', salen = !abre && pila
+    const t = salen ? { duration: 560, easing: 'cubic-bezier(.6, 0, .2, 1)' } : abre ? { duration: 480, easing: MUELLE } : { duration: 540, easing: VUELVE }
+
+    const anims = [], estilos = []
+    const anotar = (anim, e, prop, valor) => {
+      if (anim) return anims.push(anim)
+      estilos.push([e, prop, e.style[prop]])
+      e.style[prop] = valor
+    }
+    const deshacer = () => {
+      enMarcha.current = null
+      for (const a of anims) { a.onfinish = null; a.cancel() }
+      for (const [e, prop, antes] of estilos) e.style[prop] = antes
+      cola.remove()
+    }
 
     // Al plegar puede no quedar página para lo que se había bajado: se coloca ya
     // y se llega deslizando, en vez de dar un salto al final.
+    let corrido = 0
     if (!abre && zona) {
       lote.style.display = 'none'
       // Contra lo bajado ANTES de plegar: al medir, el navegador ya lo ha recortado.
       const tope = Math.max(0, zona.scrollHeight - zona.clientHeight)
       if (zona.scrollTop > tope) zona.scrollTop = tope
-      const real = bajado - zona.scrollTop
+      corrido = Math.max(0, bajado - zona.scrollTop)
       lote.style.display = ''
-      if (real > 0) for (const e of listados.parentElement.children) if (!e.matches('[data-mandos]')) e.animate([{ transform: `translateY(${-real}px)` }, { transform: 'none' }], t)
     }
 
-    for (const [e, antes] of hojas) {
-      const ahora = e.offsetHeight
-      moverFondo(e, abre ? antes : ahora + recorre, ahora, 0, 480, abre ? antes + recorre : ahora)
+    if (!pila) {
+      // Los libros vuelan por encima de lo que sube o baja detrás.
+      for (const [e] of hojas) {
+        anotar(null, e, 'zIndex', 2)
+        anotar(e.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 700, pseudoElement: '::after' }))
+      }
+      moverLibros({ sec, lote, abre, entries, corrido, estaban: iban?.libros, anotar })
     }
-    // Todo lo que va detrás, hasta el final. Y una cola lisa que tapa lo que
-    // asome por debajo de la última hoja mientras se mueve.
-    for (let e = sec; e && e !== listados; e = e.parentElement) {
-      for (let s = e.nextElementSibling; s; s = s.nextElementSibling) s.animate(pasos, t)
-    }
+
+    const sitios = iban && siguientes.map(e => e.getBoundingClientRect().top)
     const cola = document.createElement('i')
     cola.className = 'seccion-cola'
     listados.append(cola)
-    const baja = cola.animate(pasos, t)
-    baja.onfinish = baja.oncancel = () => cola.remove()
-
-    if (!abre) {
-      if (salen) {
-        // Lo que ya ha pasado por encima las tapa del todo, también entre sección y
-        // sección: el recorte sube con ello.
-        const h = lote.offsetHeight, hasta = y => ({ clipPath: `inset(0 -100vw ${h - y}px -100vw)` })
-        lote.animate([hasta(Math.min(h, recorre)), hasta(0)], { ...t, fill: 'forwards' })
-        // Primero las de abajo, que son las que antes estorban.
-        const tiras = [...lote.querySelectorAll('.tira')].filter(e => e.getBoundingClientRect().top < innerHeight)
-        tiras.forEach((e, i) => e.animate([{ transform: 'none' }, { transform: 'translateX(-102%)' }], { duration: 300, delay: (tiras.length - 1 - i) * Math.min(18, 160 / tiras.length), easing: 'cubic-bezier(.5, 0, .8, .5)', fill: 'forwards' }))
-      }
-      lote.animate([{ opacity: 1 }, { opacity: salen ? 1 : 0 }], { duration: salen ? 560 : 300, fill: 'forwards' }).onfinish = () => ponerSaliendo(false)
-      return
-    }
-    const cajas = [...lote.querySelectorAll('[data-libro]')].slice(0, 15).map(e => (e.matches('[data-tapa]') ? e : e.querySelector('[data-tapa]'))).filter(Boolean).map(e => [e, e.getBoundingClientRect()])
-    for (const x of lote.querySelectorAll('.nota-tapa')) x.animate([{ opacity: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1 }], 640)
-    cajas.forEach(([e, z], i) => {
-      const a = desde[i], suyo = e.style.transform || ''
-      if (a) moverDesde(e, vista === 'lomos' ? { left: a.left, top: a.top, width: z.width, height: z.height } : a, z, { duration: 520 })
-      // Las franjas entran por el borde, una tras otra.
-      else if (vista === 'pila') e.animate([{ transform: 'translateX(-102%)' }, { transform: 'none' }], { duration: 480, delay: i * 26, easing: MUELLE, fill: 'backwards' })
-      else e.animate([{ opacity: 0, transform: `translateY(-30px) scale(.9) ${suyo}` }, { opacity: 1, transform: suyo || 'none' }], { duration: 520, delay: 60 + i * 16, easing: MUELLE, fill: 'backwards' })
+    if (corrido > 0) for (const e of listados.parentElement.children) if (!e.matches('[data-mandos]')) anotar(e.animate([{ transform: `translateY(${-corrido}px)` }, { transform: 'none' }], t))
+    hojas.forEach(([e, antes], i) => {
+      const ahora = e.offsetHeight
+      for (const a of moverFondo(e, iban?.altos[i] || (abre ? antes : ahora + recorre), ahora, 0, t.duration, abre ? antes + recorre : ahora, t.easing)) anotar(a)
     })
+    // Todo lo que va detrás, hasta el final. Y una cola lisa que tapa lo que
+    // asome por debajo de la última hoja mientras se mueve.
+    const sale = abre ? cambio : recorre, llega = abre ? cambio + recorre : 0
+    const pasos = y => [{ transform: `translateY(${y}px)` }, { transform: `translateY(${llega}px)` }]
+    siguientes.forEach((e, i) => anotar(e.animate(pasos(iban ? (iban.sitios[i] - iban.arriba) - (sitios[i] - arriba) : sale), t)))
+    anotar(cola.animate(pasos(sale), t))
+    enMarcha.current = deshacer
+
+    const iba = e => { const r = iban?.libros.get(e); return r ? `translateX(${r.left - e.getBoundingClientRect().left}px)` : null }
+    const h = lote.offsetHeight, hasta = y => ({ clipPath: `inset(0 -100vw ${h - y}px -100vw)` })
+    if (salen) {
+      // Lo que ya ha pasado por encima las tapa del todo, también entre sección y
+      // sección: el recorte sube con ello.
+      anotar(lote.animate([hasta(Math.min(h, recorre)), hasta(0)], { ...t, fill: 'forwards' }))
+      // Primero las de abajo, que son las que antes estorban.
+      const tiras = [...lote.querySelectorAll('.tira')].filter(e => e.getBoundingClientRect().top - corrido < innerHeight)
+      const desde = tiras.map(iba)
+      tiras.forEach((e, i) => anotar(e.animate([{ transform: desde[i] || 'none' }, { transform: 'translateX(-102%)' }], { duration: 300, delay: (tiras.length - 1 - i) * Math.min(18, 160 / tiras.length), easing: 'cubic-bezier(.5, 0, .8, .5)', fill: 'both' })))
+    } else if (pila) {
+      // Las franjas entran por el borde, una tras otra.
+      const tiras = [...lote.querySelectorAll('.tira')].slice(0, 15), desde = tiras.map(iba)
+      tiras.forEach((e, i) => anotar(e.animate([{ transform: desde[i] || 'translateX(-102%)' }, { transform: 'none' }], { duration: 480, delay: desde[i] ? 0 : i * 26, easing: MUELLE, fill: 'backwards' })))
+    }
+    // Y al acabar todo, se recoge.
+    const reloj = lote.animate([{ opacity: 1 }, { opacity: 1 }], { duration: abre ? (pila ? 860 : 700) : salen ? 560 : 600, fill: 'forwards' })
+    anotar(reloj)
+    reloj.onfinish = () => {
+      if (!abre) flushSync(() => ponerSaliendo(false))
+      deshacer()
+    }
   }
 
   return (

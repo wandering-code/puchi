@@ -648,6 +648,19 @@ export function usarLomosTorcidos() {
   return [torcidos !== false, poner]
 }
 
+// Lo que necesitan los lomos de una sección plegada, traído de antemano: al
+// abrirla, los que salen volando ya van con su dibujo.
+export function prepararLomos(entries, generosDeAutor) {
+  const primeros = entries.slice(0, 24)
+  precargarImagenes(primeros.map(e => e.book?.spine_url).filter(Boolean))
+  for (const e of primeros) {
+    if (e.book?.spine_custom) { if (e.book.spine_url) proporcionFoto(e.book.spine_url) } else {
+      colorDePortada(e.book?.cover_url)
+      cargarFuente(tipografiaDe(e, generosDeAutor?.get(claveAutor(e.book?.author)) || null))
+    }
+  }
+}
+
 export default function Lomos({ entries, onAbrir, generosDeAutor = null, progreso = null }) {
   const [torcidos] = usarLomosTorcidos()
   const EntreLibros = usarPiezaDeAdorno('entreLibros')
@@ -719,17 +732,21 @@ export default function Lomos({ entries, onAbrir, generosDeAutor = null, progres
 
   return (
     <div
-      className="flex flex-wrap items-end gap-x-1.5"
-      // La balda, dibujada con un degradado que se repite cada fila. Así no
-      // hace falta partir los libros en filas a mano ni saber cuántos caben.
-      //
-      // No es una línea, es un canto: la sombra que se acumula donde los
-      // libros la tocan, el filo de luz que recibe por arriba, la cara, y la
-      // sombra que proyecta debajo. Era una raya de 3px, y unos lomos con
-      // relieve propio apoyados sobre algo plano no acababan de asentarse.
-      // Los colores salen de --balda-* porque en oscuro se invierten: allí la
-      // cara es MÁS clara que el fondo, como una madera que recibe algo de luz.
-      style={{
+      className="balda-lomos relative isolate flex flex-wrap items-end gap-x-1.5"
+    >
+      {/* La balda, dibujada con un degradado que se repite cada fila. Así no
+          hace falta partir los libros en filas a mano ni saber cuántos caben.
+
+          No es una línea, es un canto: la sombra que se acumula donde los
+          libros la tocan, el filo de luz que recibe por arriba, la cara, y la
+          sombra que proyecta debajo. Era una raya de 3px, y unos lomos con
+          relieve propio apoyados sobre algo plano no acababan de asentarse.
+          Los colores salen de --balda-* porque en oscuro se invierten: allí la
+          cara es MÁS clara que el fondo, como una madera que recibe algo de luz.
+
+          Va en su propia capa: al plegar una
+          sección se funde ella, y los libros no. */}
+      <i aria-hidden className="absolute inset-0 -z-10" style={{
         backgroundImage: [
           'repeating-linear-gradient(to bottom',
           `transparent 0 ${ALTO_FILA - 11}px`,          // el aire sobre la balda
@@ -739,8 +756,7 @@ export default function Lomos({ entries, onAbrir, generosDeAutor = null, progres
           `var(--balda-sombra) ${ALTO_FILA - 2}px`,     // y su sombra, que se va
           `transparent ${ALTO_FILA}px)`,
         ].join(', '),
-      }}
-    >
+      }} />
       {entries.map((e, i) => (
         <Fragment key={e.id}>
         <Lomo
