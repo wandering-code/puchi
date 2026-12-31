@@ -17,7 +17,7 @@ const proyectar = m => `matrix3d(${[m.m11, m.m12, m.m13, -m.m13 / LEJOS, m.m21, 
 const mez = (a, b, k) => a + (b - a) * k
 // Al ir y al volver, sale deprisa y se posa despacio.
 const curva = k => 1 - (1 - k) ** 3
-const CURVA = 'cubic-bezier(.333, 1, .667, 1)', IDA = 900, VUELTA = 720, PASOS = 32
+const CURVA = 'cubic-bezier(.333, 1, .667, 1)', IDA = 900, VUELTA = 720, PASOS = 32, PLANO = .01
 const entre = (a, x, b) => Math.max(a, Math.min(b, x))
 
 // Lo que ocupa cada libro: el más alto (25 cm) llena el sitio y los demás, a
@@ -136,7 +136,7 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
       })
       const sombra = e.previousElementSibling
       Object.assign(sombra.style, { width: `${W * 1.5}px`, height: `${W * .8}px`, left: `${-W * .75}px`, top: `${-W * .4}px` })
-      return { e, caras, sombra, W, H, D, b, tapa: e.querySelector('.vit-tapa'), brillo: e.querySelector('.vit-brillo') }
+      return { e, caras, sombra, W, H, D, b, tapa: e.querySelector('.vit-tapa'), brillo: e.querySelector('.vit-brillo'), pliegue: e.querySelector('.vit-cara > i') }
     })
     recortarSinopsis()
   }
@@ -165,8 +165,10 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
     let r = sitioDe(i)?.getBoundingClientRect()
     if (!r?.width) r = { left: innerWidth / 2 - l.W / 2, top: innerHeight + 40, width: l.W, height: l.H }
     const O = { x: r.left + r.width / 2 - innerWidth / 2, y: r.top + r.height / 2 - centro, rx: 0, os: 0, enFranja: true }
-    if (!cantos) return Object.assign(O, { z: -l.D / 2, rz: 0, ry: 0, sx: r.width / l.W, sy: r.height / l.H, sz: 1 })
-    Object.assign(O, { z: -l.W / 2 - l.b, rz: -90, ry: 90, sx: 1, sy: r.width / l.H, sz: r.height / l.D })
+    // Sin fondo: con él asomaban las hojas y el lomo justo al llegar, y al
+    // cambiarse por la portada de la franja, que es plana, daba un salto.
+    if (!cantos) return Object.assign(O, { z: -l.D / 2 * PLANO, rz: 0, ry: 0, sx: r.width / l.W, sy: r.height / l.H, sz: PLANO })
+    Object.assign(O, { z: (-l.W / 2 - l.b) * PLANO, rz: -90, ry: 90, sx: PLANO, sy: r.width / l.H, sz: r.height / l.D })
     // La tira de la lista, con sus medidas, para que al llegar sea la misma.
     Object.assign(l.tapa.style, { width: `${r.width}px`, height: `${r.height}px`, margin: `${-r.height / 2}px 0 0 ${-r.width / 2}px`, transform: `rotate(90deg) scale(${1 / O.sy}, ${1 / O.sz})`, color: r.height < 14 ? 'transparent' : '' })
     return O
@@ -260,7 +262,7 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
     const ahora = el => +getComputedStyle(el).opacity
     const fin = abrir ? 1 : 0
     // Primero lo que se lee y luego lo que se escribe.
-    const tenia = [fondo, velo, equis, num, ...raiz.querySelectorAll('.vit-lapiz'), ...piezas.flatMap(l => [l.sombra.firstElementChild, l.brillo])].map(el => [el, ahora(el)])
+    const tenia = [fondo, velo, equis, num, ...raiz.querySelectorAll('.vit-lapiz'), ...piezas.flatMap(l => [l.sombra.firstElementChild, l.brillo, l.pliegue])].map(el => [el, ahora(el)])
     const pieTenia = ahora(pieza), tapas = cantos ? piezas.map(l => ahora(l.tapa)) : []
     piezas.forEach((l, i) => {
       l.caras.forEach((x, k) => {
@@ -270,7 +272,7 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
           // Asoma o se esconde a mitad de camino, de golpe: está de canto.
           if (c.ve.includes(false)) anims.push(x.f.animate(c.ve.map(v => ({ opacity: v ? 1 : 0, easing: 'step-end' })), tiempo))
         }
-        if (x.portada) {
+        if (x.portada || x.tapa) {
           const tenia = x.os || 0
           oscurecer(x, a[i].os.toFixed(2))
           anims.push(x.f.animate([{ opacity: tenia }, { opacity: x.os }], { duration: dura, easing: CURVA, pseudoElement: '::after' }))
@@ -286,7 +288,7 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
     pieza.style.opacity = fin
     fundir(pieza, abrir ? [[pieTenia, 0], [pieTenia, .7], [1, 1]] : [[pieTenia, 0], [0, .5], [0, 1]])
     vuelo = { de, a, dura, reloj, anims }
-    reloj.onfinish = () => { vuelo = null; alLlegar(); if (!abrir) for (const x of anims) x.cancel() }
+    reloj.onfinish = () => { vuelo = null; alLlegar(anims) }
   }
   const alAbrirse = () => { fase = 'abierta'; base = performance.now(); if (!parado) seguir() }
   // Se toca a medio abrir: sigue desde donde va, y se va colocando sola.
@@ -303,14 +305,14 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
 
   const esconder = () => { delete raiz.dataset.ve; delete document.documentElement.dataset.vitrina }
   // Puesta encima de la franja, ya dibujada y con el camino calculado.
-  let preparada = 0, salida = null
+  let preparada = 0, salida = null, rematar = null
   const colocar = () => {
     montar()
     pos = vel = meta = yaw = pitch = g = falta = 0; cogido = false; escrito = barra = -1
     contar()
     const de = piezas.map(enFranja), a = piezas.map((l, i) => enRuleta(l, i))
     piezas.forEach((l, i) => { l.caras.forEach(x => { x.vista = null }); poner(l, de[i]); sombrear(l, a[i]); if (l.tapa) l.tapa.style.opacity = 1 })
-    for (const el of [fondo, velo, equis, num, pieza, ...raiz.querySelectorAll('.vit-lapiz'), ...piezas.flatMap(l => [l.sombra.firstElementChild, l.brillo])]) el.style.opacity = 0
+    for (const el of [fondo, velo, equis, num, pieza, ...raiz.querySelectorAll('.vit-lapiz'), ...piezas.flatMap(l => [l.sombra.firstElementChild, l.brillo, l.pliegue])]) el.style.opacity = 0
     salida = { de, a, hecho: camino(de, a) }
   }
   const ir = n => { interrumpir(); if (!cogido && N > 1) meta = Math.round(meta ?? pos) + n }
@@ -342,7 +344,14 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
     } else if (cogido) { vy = v * .55; vp = -w * .2 } else if (N > 1) { vel = -v / paso(); meta = Math.round(pos + entre(-1.6, vel * .22, 1.6)) }
   }
   const alPulsar = ev => { if (parado || (fase !== 'abierta' && fase !== 'abriendo')) return; if (ev.key === 'ArrowRight') ir(1); else if (ev.key === 'ArrowLeft') ir(-1) }
-  const llegar = () => { fase = 'cerrada'; esconder(); alTerminar() }
+  // La franja aparece debajo y, ya pintada, se quita lo de encima. A la vez, o al
+  // revés, se veía un instante el hueco vacío.
+  const llegar = (anims = []) => {
+    fase = 'cerrada'
+    rematar = () => { cancelAnimationFrame(pedido); rematar = null; esconder(); for (const x of anims) x.cancel() }
+    alTerminar()
+    pedido = requestAnimationFrame(() => { pedido = requestAnimationFrame(() => { pedido = requestAnimationFrame(() => rematar?.()) }) })
+  }
   const alCambiarTamano = () => {
     if (fase === 'cerrada') return
     if (vuelo) { vuelo.reloj.onfinish = null; parar() }
@@ -364,6 +373,7 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
     // caras ya están pintadas. Si no se llega a abrir, se quita.
     preparar() {
       if (fase !== 'cerrada') return
+      rematar?.()
       raiz.dataset.ve = 'casi'
       colocar()
       clearTimeout(preparada)
@@ -373,6 +383,7 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
     // `directa`: sin vuelo, porque ya estaba abierta y han cambiado los libros.
     abrir(directa = false) {
       if (fase === 'abierta' || fase === 'abriendo') return
+      rematar?.()
       clearTimeout(preparada)
       // La barra de abajo se queda detrás aunque se abra una ficha encima.
       document.documentElement.dataset.vitrina = ''

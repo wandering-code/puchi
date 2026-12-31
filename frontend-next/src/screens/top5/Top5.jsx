@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import './top5.css'
 import { trasArranque } from '../../platform/arranque'
 import { useCapa } from '../../platform/capas'
@@ -56,7 +57,7 @@ export default function Top5({ idQuien, top, shelf, tuyo = false, onCambiar, onV
     <Vitrina
       key={clave} motor={motor} directa={vista.current != null && vista.current !== clave}
       libros={libros} cantos={cantos} abierta={vitrina.abierta} pausada={tapado || !!editor.abierta} sitioDe={sitioDe}
-      onCerrar={() => vitrina.cerrar()} onFin={() => setFuera(false)} onVerLibro={onVerLibro} onEditar={tuyo ? editor.abrir : null}
+      onCerrar={() => vitrina.cerrar()} onFin={() => flushSync(() => setFuera(false))} onVerLibro={onVerLibro} onEditar={tuyo ? editor.abrir : null}
     />
   )
   const edicion = tuyo && shelf && <EditorTop abierta={editor.abierta} onCerrar={editor.cerrar} top={top} shelf={shelf} onCambiar={onCambiar} />

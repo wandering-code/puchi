@@ -33,7 +33,7 @@
 @media (600px <= width < 900px) { :root:not([data-diseno="cantos"]) .top5-fila { justify-content: space-between; } .top5-hueco { width: calc(var(--w) * .72%); } }
 /* El tuyo, en tu estantería: un botón junto a la campana. */
 .top5-boton { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--color-surface); color: var(--color-ink); } .sobre-color .top5-boton { background: rgb(255 255 255 / .16); color: #fff; }
-.top5-mini { display: grid; place-items: center; } .top5-mini > i { display: block; height: 28px; border-radius: 1px; background: var(--c) center/100% 100%; }
+.top5-mini { display: grid; place-items: center; } .top5-mini > i { display: block; height: 28px; background: var(--c) center/100% 100%; }
 .top5-boton[data-fuera] .top5-mini { visibility: hidden; }
 .vitrina { position: fixed; inset: 0; z-index: 45; overflow: hidden; color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; visibility: hidden; }
 .vitrina[data-ve] { visibility: visible; }
