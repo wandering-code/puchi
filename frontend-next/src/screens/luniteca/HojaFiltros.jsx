@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { EMPTY_FILTERS, MAX_PAGES_OPTIONS, MIN_RATING_OPTIONS, SORT_FIELDS } from './shelf'
 import { IconAuriculares, IconChevron } from '../../ui/icons'
 import HojaInferior from './HojaInferior'
-import { Segmentos } from './editores'
+import Lista from '../../ui/Lista'
+import { COLOR_DE_ESTADO, SECCIONES_ESTANTERIA } from './secciones'
 
 // Filtros y orden en la hoja que sube desde abajo. Antes eran dos paneles que
 // se desplegaban dentro de la barra de herramientas y empujaban la estantería
@@ -14,8 +15,8 @@ export default function HojaFiltros({
   // Cuántos de tus libros tienen audiolibro. Solo /kokito lo pasa; sin él no
   // sale el filtro.
   conAudio = null,
-  // Qué sección va antes, la de por leer o la de leídos. Solo en la tuya.
-  primero = null, onPrimero,
+  // Las secciones, en su orden, para cambiarlo. Solo en la tuya.
+  secciones = null, onMoverSeccion,
 }) {
   const hayFiltros = Object.keys(EMPTY_FILTERS).some(k => filters[k] !== EMPTY_FILTERS[k])
   const hayAlgo = hayFiltros || !!sort.field
@@ -44,9 +45,21 @@ export default function HojaFiltros({
         </>
       }
     >
-      {primero && (
-        <Apartado titulo="Ver primero">
-          <Segmentos etiqueta="Ver primero" opciones={[['want', 'Por leer'], ['read', 'Leídos']]} elegida={primero} onElegir={onPrimero} />
+      {secciones?.length > 1 && (
+        <Apartado titulo="Orden de las secciones">
+          <Lista className="flex flex-col gap-2">
+            {secciones.map((id, i) => {
+              const { nombre } = SECCIONES_ESTANTERIA.find(x => x.id === id)
+              return (
+                <div key={id} className="flex h-14 items-center gap-3 rounded-xl2 bg-surface pl-5 pr-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: COLOR_DE_ESTADO[id] }} />
+                  <span className="min-w-0 flex-1 truncate text-base font-semibold">{nombre}</span>
+                  <button onClick={() => onMoverSeccion(id, -1)} disabled={i === 0} aria-label={`Subir ${nombre}`} data-pulsa="0.9" className="grid h-11 w-11 place-items-center rounded-full disabled:opacity-25"><IconChevron className="h-5 w-5 rotate-180" /></button>
+                  <button onClick={() => onMoverSeccion(id, 1)} disabled={i === secciones.length - 1} aria-label={`Bajar ${nombre}`} data-pulsa="0.9" className="grid h-11 w-11 place-items-center rounded-full disabled:opacity-25"><IconChevron className="h-5 w-5" /></button>
+                </div>
+              )
+            })}
+          </Lista>
         </Apartado>
       )}
 

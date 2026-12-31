@@ -1,5 +1,6 @@
-import { Component, memo, useCallback, useEffect, useRef, useState, useTransition } from 'react'
+import { Component, memo, useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { flushSync } from 'react-dom'
+import { usarPresente } from '../../platform/presente'
 import { usarPreferencia } from '../../platform/preferencias'
 import { ponerBarraDePantalla } from '../../platform/tema'
 import { IconChevron, IconEreader, IconFilter, IconGrid, IconLibroFisico, IconList, IconLomos, IconSearch, IconX } from '../../ui/icons'
@@ -56,13 +57,14 @@ export function CabeceraLeyendo({ entries, onAbrir, vacia = 'No tienes ningún l
   const { colores, deEntrada } = usarColores(urls)
   const raiz = useRef(null)
   const primero = colores?.[0]
+  const presente = usarPresente()
   // La barra de estado del iPhone sigue a la cabecera mientras se ve.
   useEffect(() => {
-    if (!raiz.current || muestra) return
+    if (!raiz.current || muestra || !presente) return
     const ojo = new IntersectionObserver(([x]) => ponerBarraDePantalla(x.isIntersecting ? oscurecer(primero || SIN_COLOR) : null), { rootMargin: '-24px 0px 0px' })
     ojo.observe(raiz.current)
     return () => { ojo.disconnect(); ponerBarraDePantalla(null) }
-  }, [primero, muestra])
+  }, [primero, muestra, presente])
   const n = entries.length
   return (
     <>
@@ -265,8 +267,13 @@ export class Listados extends Component {
     return m
   }
 
+  secciones() {
+    return [...this.raiz.querySelectorAll('.seccion[data-seccion]')].map(e => [e, e.getBoundingClientRect()])
+  }
+
   getSnapshotBeforeUpdate(antes) {
     if (antes.clave === this.props.clave || !this.raiz || quieto()) return null
+    this.antes = new Map(this.secciones().map(([e, r]) => [e.dataset.seccion, r]))
     return new Map([...this.tapas()].filter(([, [, r]]) => seVe(r)).map(([k, [, r]]) => [k, r]))
   }
 
@@ -279,6 +286,18 @@ export class Listados extends Component {
       if (zona.scrollTop > y) zona.scrollTop = y
     }
     const ms = this.props.dura || 480
+    for (const [e, z] of this.secciones()) {
+      const a = this.antes.get(e.dataset.seccion)
+      if (!seVe(z) && !(a && seVe(a))) continue
+      const cabeza = e.querySelector('.plegado-cabeza')
+      if (a) {
+        // Lo que cae por debajo de la pantalla no se recorre: sería ir a toda
+        // velocidad para nada.
+        const tope = r => Math.min(r.height, Math.max(2 * CANTO, innerHeight + 80 - r.top))
+        moverFondo(e, tope(a), z.height, a.top - z.top, ms, tope(z))
+        cabeza.animate([{ transform: `translateY(${a.top - z.top}px)` }, { transform: 'none' }], { duration: ms, easing: MUELLE })
+      } else for (const x of [e.querySelector('.fondo-seccion'), cabeza]) x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: 'backwards' })
+    }
     let i = 0
     for (const [k, [t, z]] of [...this.tapas()].filter(([, [, r]]) => seVe(r))) {
       const a = antes.get(k), n = i++
@@ -296,55 +315,124 @@ export class Listados extends Component {
   }
 }
 
-export function Titulo({ children, cuenta, estado = null, accion = null }) {
+// ─── Secciones ─────────────────────────────────────────────────────────────
+// Cada sección es una hoja un poco levantada de la página. Su fondo son tres
+// piezas (arriba, medio y abajo) para que crezca y encoja solo con transform:
+// la altura no se puede animar a la frecuencia de la pantalla.
+function Fondo() {
+  return <span aria-hidden className="fondo-seccion"><i /><i /><i /></span>
+}
+const CANTO = 27   // lo que ocupan las piezas de arriba y de abajo, menos el píxel que se solapan
+
+// De la altura `antes` a `hasta` (o la suya, `ahora`), empezando `dy` más abajo.
+function moverFondo(seccion, antes, ahora, dy, duration, hasta = ahora) {
+  const piezas = seccion.querySelector(':scope > .fondo-seccion')?.children
+  if (!piezas) return
+  const escala = alto => Math.max(0, alto - 2 * CANTO) / Math.max(1, ahora - 2 * CANTO)
+  const desde = [`translateY(${dy}px)`, `translateY(${dy}px) scaleY(${escala(antes)})`, `translateY(${dy + antes - ahora}px)`]
+  const fin = ['none', `scaleY(${escala(hasta)})`, `translateY(${hasta - ahora}px)`]
+  desde.forEach((transform, i) => piezas[i].animate([{ transform }, { transform: fin[i] }], { duration, easing: MUELLE }))
+}
+
+export function Titulo({ children, cuenta, estado = null }) {
   return (
-    <div className="flex min-h-11 items-center gap-2.5 pb-2 pt-6" data-seccion={estado || undefined}>
-      <h3 className="font-display text-2xl font-bold leading-none tracking-[-0.02em]">{children}</h3>
-      {cuenta != null && <span className="text-[17px] font-semibold tabular-nums" style={{ color: COLOR_DE_ESTADO[estado] || 'var(--color-ink-mute)' }}>{cuenta}</span>}
-      {accion && <span className="ml-auto">{accion}</span>}
+    <div className="plegado-cabeza">
+      <Rotulo cuenta={cuenta} estado={estado}>{children}</Rotulo>
     </div>
   )
 }
 
-// Una sección a la vista. `fila`: en portadas, una sola fila que se desliza de
-// lado, para que lo pendiente no entierre lo demás.
-export const Seccion = memo(function Seccion({ titulo, estado, entries, vista, fila = false, conNota = false, onAbrir, generosDeAutor, accion = null }) {
+function Rotulo({ children, cuenta, estado }) {
   return (
-    <section className="seccion">
-      <Titulo estado={estado} cuenta={entries.length} accion={accion}>{titulo}</Titulo>
-      {fila && vista === 'grid'
-        ? <div className="fila-libros">{entries.map(e => <PortadaLibro key={e.id} entry={e} onAbrir={onAbrir} />)}</div>
-        : <Coleccion entries={entries} vista={vista} conNota={conNota} onAbrir={onAbrir} generosDeAutor={generosDeAutor} />}
+    <>
+      <b role="heading" aria-level={3} className="font-display text-2xl font-bold leading-none tracking-[-0.02em]">{children}</b>
+      {cuenta != null && <span className="text-[17px] font-semibold tabular-nums" style={{ color: COLOR_DE_ESTADO[estado] || 'var(--color-ink-mute)' }}>{cuenta}</span>}
+    </>
+  )
+}
+
+// Una sección siempre abierta: los resultados de buscar o filtrar.
+export const Seccion = memo(function Seccion({ titulo, estado, entries, vista, conNota = false, onAbrir, generosDeAutor }) {
+  return (
+    <section className="seccion" data-seccion={estado}>
+      <Fondo />
+      <Titulo estado={estado} cuenta={entries.length}>{titulo}</Titulo>
+      <div className="seccion-lote"><Coleccion entries={entries} vista={vista} conNota={conNota} onAbrir={onAbrir} generosDeAutor={generosDeAutor} /></div>
     </section>
   )
 })
 
-// Un año de lo leído (o lo dejado a medias): plegado enseña un montón con sus
-// primeras portadas, que al abrirlo vuelan a su sitio. Lo de debajo se aparta
-// solo con transform.
-export const Plegado = memo(function Plegado({ titulo, detalle, estado = null, grande = false, abiertoDeEntrada = false, entries, vista, onAbrir, generosDeAutor }) {
-  const [estadoLista, ponerLista] = useState(abiertoDeEntrada ? 'abierta' : 'cerrada')
+// Si una sección está abierta. Con `clave` se recuerda en la cuenta; sin ella
+// (la estantería de otra persona), solo mientras se mira.
+function usarAbierta(clave, deEntrada) {
+  const [guardadas, guardar] = usarPreferencia('secciones_abiertas', null)
+  const [abierta, poner] = useState(() => (clave && guardadas?.[clave]) ?? deEntrada)
+  return [abierta, si => { poner(si); if (clave) guardar({ ...guardadas, [clave]: si }) }]
+}
+
+// Una sección que se pliega. Plegada enseña un montón con sus primeras
+// portadas, que al abrirla vuelan a su sitio. Con `children` lleva dentro otras
+// (los años de lo leído). `dentro`: es una de esas, sin hoja propia.
+export const Plegado = memo(function Plegado({ clave = null, titulo, detalle = null, cuenta = null, estado = null, dentro = false, abiertoDeEntrada = false, entries, vista, conNota = false, onAbrir, generosDeAutor, children = null }) {
+  const [abierta, ponerAbierta] = usarAbierta(clave, abiertoDeEntrada)
+  const [saliendo, ponerSaliendo] = useState(false)
   const raiz = useRef(null)
-  const abierta = estadoLista === 'abierta'
 
   function alternar() {
     const sec = raiz.current
-    const antes = sec.offsetHeight
-    const desde = [...sec.querySelectorAll('[data-monton] > *')].map(m => m.getBoundingClientRect())
     const abre = !abierta
-    flushSync(() => ponerLista(abre ? 'abierta' : quieto() ? 'cerrada' : 'cerrando'))
-    if (quieto()) return
-    const dy = antes - sec.offsetHeight
-    // Todo lo que va detrás, hasta el final de los listados.
-    for (let e = sec; e && !e.matches('[data-listados]'); e = e.parentElement) {
-      for (let s = e.nextElementSibling; s; s = s.nextElementSibling) s.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 480, easing: MUELLE })
+    if (quieto()) { ponerAbierta(abre); return }
+    const listados = sec.closest('[data-listados]'), zona = sec.closest('[data-scroll="pantalla"]')
+    // Las hojas que cambian de alto: la suya y, en un año, la de «Leídos».
+    const hojas = []
+    for (let e = sec; e && e !== listados; e = e.parentElement) if (e.matches('.seccion')) hojas.push([e, e.offsetHeight])
+    const alto = sec.offsetHeight, arriba = sec.getBoundingClientRect().top
+    const desde = [...sec.querySelectorAll(':scope > .plegado-cabeza .monton > *')].map(m => m.getBoundingClientRect())
+    flushSync(() => { ponerAbierta(abre); ponerSaliendo(!abre) })
+    const lote = sec.querySelector(':scope > [data-lote]')
+    const cambio = alto - sec.offsetHeight
+    // Cuánto se recorre: hasta que lo de detrás sale por debajo de la pantalla.
+    // El resto, que ya no se ve, no se anima: serían miles de píxeles de golpe.
+    const recorre = Math.min(Math.abs(cambio), Math.max(0, innerHeight + 80 - arriba - Math.min(alto, sec.offsetHeight)))
+    const pasos = [{ transform: `translateY(${abre ? cambio : recorre}px)` }, { transform: abre ? `translateY(${cambio + recorre}px)` : 'none' }]
+    const t = { duration: 480, easing: MUELLE }
+
+    // Al plegar puede no quedar página para lo que se había bajado: se coloca ya
+    // y se llega deslizando, en vez de dar un salto al final.
+    if (!abre && zona) {
+      lote.style.display = 'none'
+      const sobra = zona.scrollTop - Math.max(0, zona.scrollHeight - zona.clientHeight)
+      const antes = zona.scrollTop
+      if (sobra > 0) zona.scrollTop -= sobra
+      // El navegador puede haberlo recortado él solo al medir.
+      const real = Math.max(sobra, antes - zona.scrollTop)
+      lote.style.display = ''
+      if (real > 0) for (const e of listados.parentElement.children) if (!e.matches('[data-mandos]')) e.animate([{ transform: `translateY(${-real}px)` }, { transform: 'none' }], t)
     }
-    const lote = sec.querySelector('[data-lote]')
+
+    for (const [e, antes] of hojas) {
+      const ahora = e.offsetHeight
+      moverFondo(e, abre ? antes : ahora + recorre, ahora, 0, 480, abre ? antes + recorre : ahora)
+    }
+    // Todo lo que va detrás, hasta el final. Y una cola lisa que tapa lo que
+    // asome por debajo de la última hoja mientras se mueve.
+    for (let e = sec; e && e !== listados; e = e.parentElement) {
+      for (let s = e.nextElementSibling; s; s = s.nextElementSibling) s.animate(pasos, t)
+    }
+    const cola = document.createElement('i')
+    cola.className = 'seccion-cola'
+    listados.append(cola)
+    const baja = cola.animate(pasos, t)
+    // Un año abierto ya mide lo suyo: sin quitarle el fondo, asomaría por las
+    // esquinas redondeadas de lo que lleva encima mientras baja.
+    if (dentro && abre) sec.style.background = 'none'
+    baja.onfinish = baja.oncancel = () => { cola.remove(); sec.style.background = '' }
+
     if (!abre) {
-      lote.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }).onfinish = () => ponerLista(x => (x === 'cerrando' ? 'cerrada' : x))
+      lote.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = () => ponerSaliendo(false)
       return
     }
-    const cajas = [...lote.querySelectorAll('[data-tapa]')].slice(0, 15).map(e => [e, e.getBoundingClientRect()])
+    const cajas = [...lote.querySelectorAll('[data-libro]')].slice(0, 15).map(e => (e.matches('[data-tapa]') ? e : e.querySelector('[data-tapa]'))).filter(Boolean).map(e => [e, e.getBoundingClientRect()])
     cajas.forEach(([e, z], i) => {
       const a = desde[i], suyo = e.style.transform || ''
       if (a) moverDesde(e, vista === 'lomos' ? { left: a.left, top: a.top, width: z.width, height: z.height } : a, z, { duration: 520 })
@@ -353,18 +441,19 @@ export const Plegado = memo(function Plegado({ titulo, detalle, estado = null, g
   }
 
   return (
-    <section ref={raiz} className="seccion" data-seccion={grande ? estado : undefined}>
-      <button onClick={alternar} aria-expanded={abierta} className={`plegado-cabeza ${grande ? 'mt-3' : ''}`}>
-        <b className={`font-display font-bold leading-none tracking-[-0.02em] ${grande ? 'text-2xl' : 'text-[22px]'}`}>{titulo}</b>
-        <span className="text-[15px] text-ink-dim">{detalle}</span>
-        <span data-monton className="monton">
+    <section ref={raiz} className={dentro ? 'seccion-ano' : 'seccion'} data-seccion={dentro ? undefined : estado}>
+      {!dentro && <Fondo />}
+      <button onClick={alternar} aria-expanded={abierta} className="plegado-cabeza">
+        {dentro ? <b className="font-display text-xl font-bold leading-none tracking-[-0.02em]">{titulo}</b> : <Rotulo cuenta={cuenta} estado={estado}>{titulo}</Rotulo>}
+        {detalle && <span className="text-[15px] text-ink-dim">{detalle}</span>}
+        <span className="monton">
           {entries.slice(0, 4).map(e => <Cover key={e.id} url={e.book.cover_url} priority realce={false} className="!rounded-[4px]" />)}
         </span>
         <IconChevron className={`h-[22px] w-[22px] shrink-0 text-ink-dim transition-transform duration-[450ms] ease-out-soft ${abierta ? 'rotate-180' : ''}`} />
       </button>
-      {estadoLista !== 'cerrada' && (
-        <div data-lote className="pb-5" style={estadoLista === 'cerrando' ? { position: 'absolute', left: 20, right: 20, top: '100%', pointerEvents: 'none' } : undefined}>
-          <Coleccion entries={entries} vista={vista} conNota onAbrir={onAbrir} generosDeAutor={generosDeAutor} />
+      {(abierta || saliendo) && (
+        <div data-lote className="seccion-lote" data-saliendo={(saliendo && !abierta) || undefined}>
+          {children || <Coleccion entries={entries} vista={vista} conNota={conNota} onAbrir={onAbrir} generosDeAutor={generosDeAutor} />}
         </div>
       )}
     </section>
@@ -373,34 +462,37 @@ export const Plegado = memo(function Plegado({ titulo, detalle, estado = null, g
 
 const cuantos = n => `${n} ${n === 1 ? 'libro' : 'libros'}`
 
-// Lo leído, por años. El más reciente, abierto.
-export const Leidos = memo(function Leidos({ anos, vista, onAbrir, generosDeAutor }) {
-  const total = anos.reduce((n, g) => n + g.items.length, 0)
+// Lo leído, por años. El más reciente, abierto. `guarda`: con qué prefijo se
+// recuerda lo que está abierto; null, no se recuerda.
+export const Leidos = memo(function Leidos({ anos, guarda = null, vista, onAbrir, generosDeAutor }) {
+  const todos = useMemo(() => anos.flatMap(g => g.items), [anos])
+  const comun = { vista, onAbrir, generosDeAutor, conNota: true }
+  const de = id => (guarda == null ? null : guarda + id)
   return (
-    <div className="seccion">
-      <Titulo estado="read" cuenta={total}>Leídos</Titulo>
+    <Plegado clave={de('read')} titulo="Leídos" estado="read" cuenta={todos.length} abiertoDeEntrada entries={todos} {...comun}>
       {anos.map(({ year, items }, i) => (
-        <Plegado key={year} titulo={year === 'sin-fecha' ? 'Sin fecha' : year} detalle={cuantos(items.length)} abiertoDeEntrada={i === 0} entries={items} vista={vista} onAbrir={onAbrir} generosDeAutor={generosDeAutor} />
+        <Plegado key={year} dentro clave={de(`read-${year}`)} titulo={year === 'sin-fecha' ? 'Sin fecha' : year} detalle={cuantos(items.length)} abiertoDeEntrada={i === 0} entries={items} {...comun} />
       ))}
-    </div>
+    </Plegado>
   )
 })
 
-// Todo junto, para una estantería personal. Buscando se enseña plano, sin años
-// ni montones: lo que se quiere es ver los resultados.
-export function SeccionesDeEstanteria({ grupos, orden, vista, buscando, conFiltros, onAbrir, generosDeAutor }) {
+// Todo junto, para una estantería personal. Buscando o con filtros se enseña
+// plano y abierto: lo que se quiere es ver los resultados.
+export function SeccionesDeEstanteria({ grupos, orden, vista, buscando, conFiltros, guarda = null, onAbrir, generosDeAutor }) {
   const comun = { vista, onAbrir, generosDeAutor }
-  if (buscando) {
+  if (buscando || conFiltros) {
     const read = grupos.readYearGroups.flatMap(g => g.items)
     const planas = { reading: ['Leyendo', grupos.reading], want: ['Por leer', grupos.want], read: ['Leídos', read], dropped: ['Dropeados', grupos.dropped] }
     return ['reading', ...orden.filter(id => id !== 'reading')].map(id => planas[id][1].length > 0 && (
       <Seccion key={`b-${id}`} titulo={planas[id][0]} estado={id} entries={planas[id][1]} conNota={id === 'read'} {...comun} />
     ))
   }
+  const clave = id => (guarda == null ? null : guarda + id)
   return orden.map(id => {
-    if (id === 'want' && grupos.want.length) return <Seccion key={id} titulo="Por leer" estado="want" entries={grupos.want} fila={!conFiltros} {...comun} />
-    if (id === 'read' && grupos.readYearGroups.length) return <Leidos key={id} anos={grupos.readYearGroups} {...comun} />
-    if (id === 'dropped' && grupos.dropped.length) return <Plegado key={id} grande titulo="Dropeados" estado="dropped" detalle={grupos.dropped.length} entries={grupos.dropped} {...comun} />
+    if (id === 'want' && grupos.want.length) return <Plegado key={id} clave={clave(id)} titulo="Por leer" estado="want" cuenta={grupos.want.length} abiertoDeEntrada entries={grupos.want} {...comun} />
+    if (id === 'read' && grupos.readYearGroups.length) return <Leidos key={id} guarda={guarda} anos={grupos.readYearGroups} {...comun} />
+    if (id === 'dropped' && grupos.dropped.length) return <Plegado key={id} clave={clave(id)} titulo="Dropeados" estado="dropped" cuenta={grupos.dropped.length} entries={grupos.dropped} {...comun} />
     return null
   })
 }
@@ -417,8 +509,10 @@ export function Aviso({ titulo, texto }) {
 // Mientras cargan los libros, los huecos de una fila de portadas.
 export function ListadosCargando() {
   return (
-    <div aria-hidden className="pt-[68px]">
-      <div className="rejilla-libros">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="aspect-[.65] animate-pulse rounded-tapa bg-surface-2" />)}</div>
+    <div aria-hidden className="seccion">
+      <Fondo />
+      <div className="plegado-cabeza" />
+      <div className="seccion-lote rejilla-libros">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="aspect-[.65] animate-pulse rounded-tapa bg-surface-2" />)}</div>
     </div>
   )
 }

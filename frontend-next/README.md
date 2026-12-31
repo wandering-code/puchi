@@ -28,10 +28,9 @@ nginx directamente, igual que el frontend actual.
   ordenador), y
   pantallas de Inicio, Luniteca y Ajustes. Ya no hace falta pasar por la Puchi
   actual para nada.
-- **Inicio**: una guía corta de la app —qué hay en cada sección y las cuatro cosas
-  que no se adivinan mirando la pantalla—, armada a partir del mismo catálogo de
-  secciones que el menú, así que a quien no es del club no se le menciona el club.
-  Cada uno elige en Ajustes con qué pantalla arranca Puchi.
+- **Inicio**: qué estás leyendo, la quedada del club (si eres del club), tu año y
+  lo último de los demás. La guía de la app está en `/guia`: se llega desde el
+  final de Inicio y desde tu cara, arriba a la derecha.
 - **Luniteca**: la estantería completa contra los datos reales — sesiones por estado,
   leídos agrupados por año, tres vistas (cuadrícula, lista y estantería de lomos),
   búsqueda, filtros y orden, ficha del libro con todo lo editable, edición de los

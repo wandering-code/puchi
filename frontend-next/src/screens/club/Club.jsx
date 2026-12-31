@@ -7,7 +7,7 @@ import { esAdmin as esElAdmin, useAuth } from '../../platform/auth'
 import { useLiveUpdates } from '../../platform/live'
 import { useCapa } from '../../platform/capas'
 import { EMPTY_FILTERS, generosDeAutores, opcionesDeFiltro } from '../luniteca/shelf'
-import { Aviso, Leidos, Listados, ListadosCargando, Mandos, Seccion, Titulo, usarCambioDeVista } from '../luniteca/estanteria'
+import { Aviso, Leidos, Listados, ListadosCargando, Mandos, Plegado, Seccion, Titulo, usarCambioDeVista } from '../luniteca/estanteria'
 import { Cover } from '../luniteca/piezas'
 import { precargarColores } from '../luniteca/colorPortada'
 import { usarVuelo } from '../luniteca/usarVuelo'
@@ -113,6 +113,7 @@ export default function Club() {
   // «Lectura actual»: nada se recoloca al llegar los datos (como en la
   // Luniteca).
   const cargando = entradas === null
+  const plano = !!buscado || filtrosActivos
 
   return (
     <div className="pb-6">
@@ -142,7 +143,7 @@ export default function Club() {
         )}
 
         {grupos.actual.length > 0 && (
-          <section className="seccion">
+          <section>
             <Titulo estado="reading">Lectura actual</Titulo>
             <div className="space-y-2">
               {grupos.actual.map(e => <TarjetaLecturaActual key={e.id} entrada={e} esAdmin={admin} onAbrir={abrirLibro} onCambiado={cargar} />)}
@@ -158,12 +159,12 @@ export default function Club() {
           </button>
         )}
 
-        {grupos.propuestos.length > 0 && (
-          <Seccion titulo="Propuestos" estado="want" entries={grupos.propuestos} vista={vista} fila={!buscado && !filtrosActivos} onAbrir={abrirLibro} generosDeAutor={generosDeAutor} />
-        )}
-        {grupos.leidosPorAno.length > 0 && (buscado
+        {grupos.propuestos.length > 0 && (plano
+          ? <Seccion titulo="Propuestos" estado="want" entries={grupos.propuestos} vista={vista} onAbrir={abrirLibro} generosDeAutor={generosDeAutor} />
+          : <Plegado clave="club-want" titulo="Propuestos" estado="want" cuenta={grupos.propuestos.length} abiertoDeEntrada entries={grupos.propuestos} vista={vista} onAbrir={abrirLibro} generosDeAutor={generosDeAutor} />)}
+        {grupos.leidosPorAno.length > 0 && (plano
           ? <Seccion titulo="Leídos" estado="read" entries={grupos.leidosPorAno.flatMap(g => g.items)} vista={vista} conNota onAbrir={abrirLibro} generosDeAutor={generosDeAutor} />
-          : <Leidos anos={grupos.leidosPorAno} vista={vista} onAbrir={abrirLibro} generosDeAutor={generosDeAutor} />)}
+          : <Leidos guarda="club-" anos={grupos.leidosPorAno} vista={vista} onAbrir={abrirLibro} generosDeAutor={generosDeAutor} />)}
       </Listados>
 
       <AnimatePresence>

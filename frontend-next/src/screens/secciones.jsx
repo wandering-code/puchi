@@ -1,6 +1,6 @@
 import { esAdmin } from '../platform/auth'
 import { CON_AUDIOLIBROS } from '../platform/variante'
-import { IconActividad, IconAudiolibro, IconAuriculares, IconBooks, IconChat, IconClub, IconEscudo, IconHome, IconSettings } from '../ui/icons'
+import { IconActividad, IconAudiolibro, IconAuriculares, IconBooks, IconChat, IconClub, IconEscudo, IconHome, IconInfo, IconSettings } from '../ui/icons'
 
 // Las secciones de la app, en un solo sitio.
 //
@@ -19,7 +19,7 @@ export const SECCIONES = [
     to: '/',
     label: 'Inicio',
     Icon: IconHome,
-    resumen: 'La guía de la app y por dónde empezar.',
+    resumen: 'Lo que estás leyendo, tu año y lo último de los demás.',
   },
   {
     to: '/luniteca',
@@ -99,6 +99,12 @@ export const SECCIONES = [
     ],
   },
   {
+    to: '/guia',
+    label: 'Guía',
+    Icon: IconInfo,
+    resumen: 'Qué se puede hacer en cada parte de Puchi.',
+  },
+  {
     to: '/audiolibros',
     label: 'Audiolibros',
     Icon: IconAudiolibro,
@@ -153,4 +159,11 @@ export function deLaBarra(player) {
 
 export function fueraDeLaBarra(player) {
   return seccionesDe(player).filter(s => !rutasDe(player).includes(s.to))
+}
+
+// De qué lado entra una pantalla: las de la barra están una al lado de otra, en
+// su orden, y las demás, más allá de la última.
+export function lugarDe(player, ruta) {
+  const i = rutasDe(player).indexOf(ruta)
+  return i >= 0 ? i : ruta.startsWith('/quien/') ? 11 : 10
 }

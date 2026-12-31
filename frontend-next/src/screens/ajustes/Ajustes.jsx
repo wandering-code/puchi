@@ -431,7 +431,7 @@ function DecoracionDeTemporada() {
 function PantallaDeInicio() {
   const { player } = useAuth()
   const [elegida, elegir] = usarPreferencia('inicio', '/')
-  const opciones = useMemo(() => seccionesDe(player), [player])
+  const opciones = useMemo(() => seccionesDe(player).filter(s => s.to !== '/guia'), [player])
   // La guardada puede haber dejado de valer (se perdió el acceso al club): se
   // enseña Inicio como puesta, que es lo que va a pasar de verdad al arrancar.
   const actual = opciones.some(o => o.to === elegida) ? elegida : '/'

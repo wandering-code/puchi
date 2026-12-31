@@ -1,9 +1,11 @@
-import { startTransition, useEffect, useMemo, useRef } from 'react'
+import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { AnimatePresence, useIsPresent } from 'motion/react'
+import { AnimatePresence } from 'motion/react'
+import { Presente } from '../platform/presente'
 import { useAuth } from '../platform/auth'
-import { useCapa } from '../platform/capas'
+import { useCapa, vueltaYaAnimada } from '../platform/capas'
 import Inicio from './inicio/Inicio'
+import Guia from './guia/Guia'
 import Luniteca from './luniteca/Luniteca'
 import Club from './club/Club'
 import Diskordkito from './diskordkito/Diskordkito'
@@ -22,12 +24,13 @@ import HojaPerfil from './HojaPerfil'
 import AltaDeLibros from './luniteca/AltaDeLibros'
 // El catálogo de secciones y quién puede ver cada una vive aparte: lo comparten
 // la barra, la hoja de perfil, la guía de Inicio y Ajustes.
-import { puedeVer } from './secciones'
+import { lugarDe, puedeVer } from './secciones'
 import IndicadorDeScroll from '../ui/IndicadorDeScroll'
 import { useActualizarAlNavegar } from '../platform/actualizar'
 
 export default function Shell() {
   const location = useLocation()
+  const { player } = useAuth()
   const perfil = useCapa()
   const alta = useCapa()
   usarPantallaDeArranque(location)
@@ -43,57 +46,11 @@ export default function Shell() {
   // sección nueva y la hoja, al irse, descubría un instante la vieja.
   const cerrarAlNavegar = () => startTransition(() => perfil.reemplazar(false))
 
-  const primeraRuta = useRef(location.pathname)
-  const navegado = useRef(false)
-  if (location.pathname !== primeraRuta.current) navegado.current = true
-
-  // Las rutas van en un useMemo con la ubicación como única dependencia, y no
-  // sueltas dentro del return: abrir el perfil o añadir un libro es estado
-  // de este mismo componente, y sin esto volvía a renderizar la Luniteca entera
-  // (medido, ~85ms con 120 libros en el primer fotograma de la animación).
-  const contenido = useMemo(() => (
-    /* Cada ruta es su propia capa a pantalla completa con su scroll: así el
-       scroll de una no arrastra al de la otra durante la transición. */
-    // Sin mode="wait" y sin salida: la pantalla que se va desaparece al
-    // momento y la nueva entra con un fundido corto. Con
-    // "wait" la vieja tardaba 240ms en irse y después quedaba la pantalla
-    // VACÍA otros 100-170ms antes de que asomara la nueva (medido en
-    // capturas): era ese hueco, más que la animación, lo que se notaba.
-    // AnimatePresence se queda por su initial={false}: lo que hay dentro de
-    // la primera pantalla de la sesión no anima su entrada.
-    <AnimatePresence initial={false}>
-      <Pantalla key={location.pathname} entra={navegado.current}>
-        <Routes location={location}>
-          <Route path="/"           element={<Inicio />} />
-          <Route path="/luniteca"   element={<Luniteca />} />
-          {/* El club y la administración se montan siempre: cada una comprueba
-              el permiso por su cuenta y explica por qué no, en vez de dejar la
-              URL en un "esa ruta no existe" que no dice nada. */}
-          <Route path="/club"       element={<Club />} />
-          <Route path="/diskordkito" element={<Diskordkito />} />
-          <Route path="/admin"      element={<Admin />} />
-          <Route path="/actividad"  element={<Actividad />} />
-          {/* La estantería de otra persona. Ruta propia para que el gesto de
-              volver funcione y el enlace se pueda compartir. */}
-          <Route path="/quien/:id"  element={<Perfil />} />
-          {CON_AUDIOLIBROS && <Route path="/audiolibros" element={<Audiolibros />} />}
-          {CON_AUDIOLIBROS && <Route path="/escuchar" element={<Escuchar />} />}
-          <Route path="/ajustes"    element={<Ajustes />} />
-          <Route path="*"           element={<Placeholder title="Nada por aquí" nota="Esa ruta no existe (todavía)." />} />
-        </Routes>
-        {/* Lo que la decoración de temporada pega a la página (src/eventos):
-            se va con el scroll, como el contenido. */}
-        <CapaDeContenido />
-      </Pantalla>
-    </AnimatePresence>
-  ), [location])
-
-
   return (
     <AbrirPerfil.Provider value={perfil.abrir}>
       <div className="relative h-full w-full">
         <main className="relative h-full overflow-hidden">
-          {contenido}
+          <Secciones location={location} player={player} />
           {/* En el móvil, el indicador de scroll propio: el de iOS se quedaba
               debajo de las barras pegadas (ver ui/IndicadorDeScroll). */}
           <IndicadorDeScroll />
@@ -147,26 +104,117 @@ function usarPantallaDeArranque(location) {
   }, [])
 }
 
+// Las secciones puestas: la de ahora y, mientras sale, la de antes. Con una lista
+// propia y no con AnimatePresence: cambiando dos veces muy seguidas se saltaba la
+// de en medio y la última aparecía de golpe. Las nuevas van siempre al final y
+// ninguna cambia de sitio en la lista: moverla en el DOM le quitaría el scroll.
+//
+// Va en memo: abrir el perfil o añadir un libro es estado de Shell, y no tiene
+// que volver a pintar la Luniteca entera.
+const Secciones = memo(function Secciones({ location, player }) {
+  const [puestas, poner] = useState([{ clave: location.pathname, location, primera: true }])
+  const ahora = location.pathname
+  if (puestas.find(x => x.clave === ahora)?.location !== location) {
+    poner(puestas.some(x => x.clave === ahora)
+      ? puestas.map(x => (x.clave === ahora ? { ...x, location } : x))
+      : [...puestas, { clave: ahora, location }])
+  }
+  const quitar = useCallback(clave => poner(l => l.filter(x => x.clave !== clave)), [])
+  return puestas.map(x => (
+    <Pantalla key={x.clave} clave={x.clave} presente={x.clave === ahora} quitar={quitar} lugar={lugarDe(player, x.clave)}>
+      {/* En la primera de la sesión nada anima su entrada: llega con la app. */}
+      <AnimatePresence initial={!x.primera}><Rutas key="rutas" location={x.location} /></AnimatePresence>
+    </Pantalla>
+  ))
+})
+
+const Rutas = memo(function Rutas({ location }) {
+  return (
+    <Routes location={location}>
+      <Route path="/"           element={<Inicio />} />
+      <Route path="/luniteca"   element={<Luniteca />} />
+      {/* El club y la administración se montan siempre: cada una comprueba
+          el permiso por su cuenta y explica por qué no, en vez de dejar la
+          URL en un "esa ruta no existe" que no dice nada. */}
+      <Route path="/club"       element={<Club />} />
+      <Route path="/diskordkito" element={<Diskordkito />} />
+      <Route path="/admin"      element={<Admin />} />
+      <Route path="/actividad"  element={<Actividad />} />
+      {/* La estantería de otra persona. Ruta propia para que el gesto de
+          volver funcione y el enlace se pueda compartir. */}
+      <Route path="/quien/:id"  element={<Perfil />} />
+      {CON_AUDIOLIBROS && <Route path="/audiolibros" element={<Audiolibros />} />}
+      {CON_AUDIOLIBROS && <Route path="/escuchar" element={<Escuchar />} />}
+      <Route path="/ajustes"    element={<Ajustes />} />
+      <Route path="/guia"       element={<Guia />} />
+      <Route path="*"           element={<Placeholder title="Nada por aquí" nota="Esa ruta no existe (todavía)." />} />
+    </Routes>
+  )
+})
+
 // La capa de una sección: a pantalla completa y con su propio scroll.
 //
-// La que se va deja de verse en el MISMO fotograma en que llega la nueva.
-// AnimatePresence la conserva montada hasta un segundo render (y hasta que
-// acaban las salidas de lo que lleva dentro, como la ficha premontada de la
-// Luniteca); mientras, seguía pintada a opacidad 1 debajo de la nueva, que
-// entra desde 0: los lomos, la barra y el árbol de la Luniteca asomaban a
-// través del fundido. Medido con la CPU x4: ~250ms de Luniteca vieja encima de
-// la Club entrando. Escondida con visibility, sus salidas siguen corriendo
-// (y avisando de que han acabado) sin que se vean ni se puedan tocar, y deja
-// de ser [data-scroll=pantalla] para que nadie la confunda con la nueva.
-function Pantalla({ entra, children }) {
-  const presente = useIsPresent()
+// Al cambiar de sección, la que estaba y la nueva se desplazan juntas, una
+// pegada a la otra: hacia el lado que diga su sitio en la barra (en el
+// ordenador, con la barra en vertical, hacia arriba o hacia abajo). Lo mueve
+// todo la que llega, para que vayan en el mismo fotograma. Si se cambia otra vez
+// a media animación, sigue desde donde esté.
+const PASO = 440
+const desplazada = e => {
+  const t = getComputedStyle(e).transform
+  if (t === 'none') return 0
+  const m = new DOMMatrix(t)
+  return m.m41 || m.m42
+}
+let ultima = null   // { lugar, nodo } de la que está puesta
+
+function Pantalla({ clave, presente, quitar, lugar, children }) {
+  const nodo = useRef(null)
+
+  useLayoutEffect(() => {
+    const yo = nodo.current
+    if (!presente) {
+      // Se queda hasta que ha salido del todo.
+      const reloj = setTimeout(() => quitar(clave), matchMedia('(prefers-reduced-motion: reduce)').matches || vueltaYaAnimada() ? 0 : PASO)
+      return () => clearTimeout(reloj)
+    }
+    const antes = ultima
+    if (antes?.nodo === yo) return
+    ultima = { lugar, nodo: yo }
+    yo.style.visibility = ''
+    const otras = [...yo.parentElement.children].filter(e => e !== yo && e.matches('[data-seccion-app]'))
+    if (!antes?.nodo.isConnected || !otras.length) return
+    // Con el gesto de volver de iOS, el sistema ya ha enseñado el movimiento.
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || vueltaYaAnimada()) {
+      for (const e of otras) e.style.visibility = 'hidden'
+      return
+    }
+    const vertical = innerWidth >= 900
+    const sentido = lugar >= antes.lugar ? 1 : -1
+    const largo = vertical ? yo.offsetHeight : yo.offsetWidth
+    const en = v => `translate${vertical ? 'Y' : 'X'}(${v}px)`
+    // Si vuelve la que se estaba yendo, desde donde esté; si no, pegada a la otra.
+    const sitios = otras.map(e => [e, desplazada(e)])
+    const mio = desplazada(yo) || desplazada(antes.nodo) + sentido * largo
+    const opciones = { duration: PASO, easing: 'cubic-bezier(.3,.9,.25,1)', fill: 'forwards' }
+    for (const [e, x] of [...sitios, [yo, mio]]) {
+      e.getAnimations().forEach(a => a.cancel())
+      const a = e.animate([{ transform: en(x) }, { transform: en(x - mio) }], opciones)
+      // Quieta no puede tener transform: descolocaría lo que se pega arriba.
+      if (e === yo) a.onfinish = () => a.cancel()
+      // Con otra en su mismo sitio, manda la que llega.
+      else if (e !== antes.nodo && Math.abs(x - mio) < largo - 1) e.style.visibility = 'hidden'
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [presente])
+
   return (
     <div
+      ref={nodo}
+      data-seccion-app
       data-scroll={presente ? 'pantalla' : undefined}
       aria-hidden={presente ? undefined : true}
       inert={!presente}
-      // La entrada va por CSS (.entra, en index.css), en la GPU.
-      // La primera sección de la sesión no entra: llega con la app.
       // overflow-x-hidden: la pantalla nunca se arrastra de lado. Lo que asome
       // un poco por el borde (la luz de una vela de Halloween junto al filo)
       // se recorta ahí, en vez de convertirse en un scroll horizontal falso.
@@ -174,14 +222,12 @@ function Pantalla({ entra, children }) {
       // scroll por su cuenta al desplegar una sección y se peleaba con el
       // telón (ui/telon.js), que ya coloca lo de debajo: lo de abajo salía
       // disparado hacia arriba y volvía. Safari no lo tiene; así van igual.
-      className={`absolute inset-0 overflow-y-auto overflow-x-hidden overscroll-contain [overflow-anchor:none] con-barra px-5 pb-kb ${entra ? 'entra' : ''}`}
-      // Un fundido con un pelín de subida, como el de antes: solo con
-      // opacidad se veía demasiado seco. Ahora que la pantalla llega ya con
-      // su contenido (platform/memoria) se lee como una transición, no como
-      // cosas llegando.
-      style={{ '--entra-desde': 'translateY(8px)', '--entra-dura': '220ms', visibility: presente ? undefined : 'hidden' }}
+      className="absolute inset-0 overflow-y-auto overflow-x-hidden overscroll-contain [overflow-anchor:none] con-barra px-5 pb-kb"
     >
-      {children}
+      <Presente.Provider value={presente}>{children}</Presente.Provider>
+      {/* Lo que la decoración de temporada pega a la página (src/eventos):
+          se va con el scroll, como el contenido. */}
+      <CapaDeContenido />
     </div>
   )
 }
