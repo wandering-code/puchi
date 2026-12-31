@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Desplegable from '../../ui/Desplegable'
+import Techo from '../Techo'
 import Marco from '../../ui/Marco'
 import { useAuth } from '../../platform/auth'
 import { usarPreferencia } from '../../platform/preferencias'
@@ -161,24 +162,14 @@ export default function Inicio() {
   })
 
   return (
-    <div className="py-6">
-      <header className="mb-6">
-        <div className="flex items-center gap-2.5">
-          <Logo className="h-8 w-8 shrink-0" />
-          <h2 className="font-display text-[1.75rem] font-bold leading-none tracking-[-0.02em]">
-            Hola, {player?.name}
-          </h2>
-        </div>
-        <p className="mt-2.5 max-w-prose text-[15px] leading-relaxed text-ink-dim">
-          {/* El club, solo a quien es del club: a los demás ni se les nombra. */}
-          {player?.club_member
-            ? 'Puchi es tu biblioteca: lo que lees, lo que escuchas y lo que compartes con el club.'
-            : 'Puchi es tu biblioteca: lo que lees, lo que escuchas y lo que leen los demás.'}
-        </p>
-        <p className="mt-2 max-w-prose text-[13px] leading-relaxed text-ink-mute">
-          ¿Quieres conocerla mejor? Despliega cualquier apartado.
-        </p>
-      </header>
+    <div className="pb-6">
+      <Techo titulo={`Hola, ${player?.name}`} />
+      <p className="mb-6 max-w-prose text-base leading-relaxed text-ink-dim">
+        {/* El club, solo a quien es del club: a los demás ni se les nombra. */}
+        {player?.club_member
+          ? 'Puchi es tu biblioteca: lo que lees, lo que escuchas y lo que compartes con el club.'
+          : 'Puchi es tu biblioteca: lo que lees, lo que escuchas y lo que leen los demás.'}
+      </p>
 
       {/* La tarjeta del evento de temporada, si lo hay (src/eventos). */}
       <Adorno sitio="inicio" />

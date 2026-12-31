@@ -9,10 +9,8 @@ import { ACENTOS, COLORES_SECCION, cambiarDeTema, conCirculo } from '../../platf
 import { CON_AUDIOLIBROS } from '../../platform/variante'
 import { usarDecoracion, usarEventoDeTemporada } from '../../eventos/usarEvento'
 import { AvisosEnAjustes } from '../kokito/avisos/Avisos'
-import { usarCabeceraConPanel } from '../luniteca/panel'
-import { CAJAS, DENSIDADES, SECCIONES_ESTANTERIA, TITULOS, usarOrdenDeSecciones, usarSeparacion } from '../luniteca/separacion'
+import { SECCIONES_ESTANTERIA, usarOrdenDeSecciones } from '../luniteca/secciones'
 import { usarLomosTorcidos } from '../luniteca/Lomos'
-import { usarLeyendoComoLaVista } from '../luniteca/Luniteca'
 import { seccionesDe } from '../secciones'
 import Interruptor from '../../ui/Interruptor'
 import Pastilla from '../../ui/Pastilla'
@@ -45,15 +43,12 @@ export default function Ajustes() {
       {/* La vista previa se queda fija SOLO mientras se recorre la
           personalización: es su contenedor el que la acota (sticky dentro de
           esta sección), y al pasar a General se va con ella. */}
-      <section className="mt-6">
+      <section>
         <Vistazo />
         <Apartado titulo="Aspecto">
           <Tarjeta>
             <Tema />
             <Acento />
-            <div className="px-4 py-3">
-              <Textura />
-            </div>
           </Tarjeta>
         </Apartado>
 
@@ -61,12 +56,7 @@ export default function Ajustes() {
           <Tarjeta>
             <Vista />
             <TamanoPortadas />
-            <div className="px-4 py-3"><CabeceraConPanel /></div>
-            <div className="px-4 py-3"><ComoSeVeLeyendo /></div>
             <div className="px-4 py-3"><LomosTorcidos /></div>
-          </Tarjeta>
-          <Tarjeta titulo="Bloques" nota="Cómo se ve cada sección de la estantería, y los años dentro de Leídos.">
-            <Bloques />
           </Tarjeta>
           <Tarjeta titulo="Secciones" nota="El orden en que salen, su color y cuáles se ven. Las ocultas no se borran: sus libros siguen en tu cuenta.">
             <OrdenDeSecciones />
@@ -122,7 +112,7 @@ function Apartado({ titulo, children }) {
 // Una tarjeta de opciones. Sus filas van separadas por una raya.
 function Tarjeta({ titulo, nota, children }) {
   return (
-    <div className="mt-3 overflow-hidden rounded-xl2 border border-line bg-surface">
+    <div className="mt-3 overflow-hidden rounded-xl2 bg-surface">
       {titulo && (
         <p className="border-b border-line px-4 py-2 text-xs uppercase tracking-wider text-ink-mute">{titulo}</p>
       )}
@@ -198,7 +188,7 @@ function Acento() {
     <div className="px-4 py-3">
       <p className="text-sm font-semibold text-ink">Color</p>
       <p className="mt-0.5 text-xs leading-relaxed text-ink-mute">
-        El de los botones, la sección de Leyendo y el panel de arriba. Ahora: {elegido.nombre.toLowerCase()}.
+        El de los botones y lo que está elegido. Ahora: {elegido.nombre.toLowerCase()}.
       </p>
       {/* Repartidas a lo ancho, en una fila: las seis caben en el móvil más
           estrecho (375px) sin saltar a otra línea. */}
@@ -230,18 +220,6 @@ function Acento() {
   )
 }
 
-function Textura() {
-  const [textura, poner] = usarAspecto('textura')
-  return (
-    <Interruptor
-      puesto={textura !== 'no'}
-      onCambiar={v => poner(v ? 'si' : 'no')}
-      etiqueta="Fondo con grano de papel"
-      nota="Una textura muy suave en el fondo. Apagado, liso."
-    />
-  )
-}
-
 // ── Estantería ───────────────────────────────────────────────────────────
 
 // La misma preferencia que el selector de la barra de la Luniteca.
@@ -252,9 +230,9 @@ function Vista() {
       etiqueta="Vista"
       grupo="ajustes-vista"
       opciones={[
-        { id: 'grid', nombre: 'Cuadrícula' },
+        { id: 'grid', nombre: 'Portadas' },
         { id: 'list', nombre: 'Lista' },
-        { id: 'lomos', nombre: 'Estantería' },
+        { id: 'lomos', nombre: 'Lomos' },
       ]}
       elegida={vista}
       onElegir={id => poner(id)}
@@ -267,7 +245,7 @@ function TamanoPortadas() {
   return (
     <Segmentado
       etiqueta="Tamaño de las portadas"
-      nota="En la cuadrícula: cuántas caben por fila."
+      nota="Cuántas caben por fila en la vista de portadas."
       grupo="ajustes-portadas"
       opciones={[
         { id: 'pequenas', nombre: 'Pequeñas' },
@@ -276,32 +254,6 @@ function TamanoPortadas() {
       ]}
       elegida={portadas}
       onElegir={id => poner(id)}
-    />
-  )
-}
-
-function CabeceraConPanel() {
-  const [conPanel, poner] = usarCabeceraConPanel()
-  return (
-    <Interruptor
-      puesto={conPanel}
-      onCambiar={poner}
-      etiqueta="Cabecera con panel de color"
-      nota="La parte de arriba de la Luniteca, en un panel teñido del color de la app."
-    />
-  )
-}
-
-// «Leyendo» con sus tarjetas grandes o con la misma vista que el resto de la
-// estantería, sin perder por dónde vas: ver LibrosLeyendo en Luniteca.jsx.
-function ComoSeVeLeyendo() {
-  const [comoLaVista, poner] = usarLeyendoComoLaVista()
-  return (
-    <Interruptor
-      puesto={comoLaVista}
-      onCambiar={poner}
-      etiqueta="Leyendo con la misma vista que el resto"
-      nota="Con por dónde vas encima de cada libro. Apagado, las tarjetas grandes."
     />
   )
 }
@@ -315,33 +267,6 @@ function LomosTorcidos() {
       etiqueta="Algunos lomos torcidos"
       nota="En la estantería, uno de cada siete se apoya un poco, como en una balda de verdad."
     />
-  )
-}
-
-// «Construye tu bloque»: las cuatro piezas (ver separacion.jsx).
-function Bloques() {
-  const [forma, cambiar] = usarSeparacion()
-  return (
-    <>
-      <Segmentado etiqueta="Caja" grupo="ajustes-caja" opciones={CAJAS} elegida={forma.caja} onElegir={id => cambiar({ caja: id })} />
-      <Segmentado etiqueta="Título" grupo="ajustes-titulo" opciones={TITULOS} elegida={forma.titulo} onElegir={id => cambiar({ titulo: id })} />
-      <div className="px-4 py-3">
-        <Interruptor
-          puesto={forma.pegado}
-          onCambiar={v => cambiar({ pegado: v })}
-          etiqueta="Título pegado arriba al bajar"
-          nota="Al recorrer una sección larga, su nombre se queda arriba hasta que empieza la siguiente."
-        />
-      </div>
-      <Segmentado
-        etiqueta="Densidad"
-        nota="Cuánto aire queda entre un bloque y el siguiente."
-        grupo="ajustes-densidad"
-        opciones={DENSIDADES}
-        elegida={forma.densidad}
-        onElegir={id => cambiar({ densidad: id })}
-      />
-    </>
   )
 }
 
@@ -475,7 +400,7 @@ function DecoracionDeTemporada() {
     : 'Puesta desde Administración, fuera de su fecha.'
   const cambiar = v => conCirculo(dedo.current, 'encendiendo', () => flushSync(() => poner(v)))
   return (
-    <div className="mt-3 overflow-hidden rounded-xl2 border border-line bg-surface">
+    <div className="mt-3 overflow-hidden rounded-xl2 bg-surface">
       <p className="border-b border-line px-4 py-2 text-xs uppercase tracking-wider text-ink-mute">
         Temporada
       </p>
@@ -512,7 +437,7 @@ function PantallaDeInicio() {
   const actual = opciones.some(o => o.to === elegida) ? elegida : '/'
 
   return (
-    <div className="mt-3 overflow-hidden rounded-xl2 border border-line bg-surface">
+    <div className="mt-3 overflow-hidden rounded-xl2 bg-surface">
       <p className="border-b border-line px-4 py-2 text-xs uppercase tracking-wider text-ink-mute">
         Al abrir Puchi
       </p>

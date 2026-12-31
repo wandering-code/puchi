@@ -36,7 +36,7 @@ export default function PantallaFicha({
   const motor = useRef(null)
   motor.current ||= crearVuelo(() => vuelo?.buscar(), () => {
     const n = nodos.current
-    return { ...n, fondos: [n.fondo, n.tinte].filter(Boolean), botones: [...n.hoja.querySelectorAll('[data-boton-ficha]')] }
+    return { ...n, fondos: [n.fondo, n.tinte].filter(Boolean), botones: n.hoja ? [...n.hoja.querySelectorAll('[data-boton-ficha]')] : [] }
   })
   const arrastrada = useRef(false)
   const alPosarseRef = useRef(alPosarse)

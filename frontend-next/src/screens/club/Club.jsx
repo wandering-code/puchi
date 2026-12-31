@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { recordado, recordar } from '../../platform/memoria'
 import { AnimatePresence } from 'motion/react'
 import { api } from '../../platform/api'
@@ -6,17 +6,15 @@ import { esAdmin as esElAdmin, useAuth } from '../../platform/auth'
 import { useLiveUpdates } from '../../platform/live'
 import { useCapa } from '../../platform/capas'
 import { EMPTY_FILTERS, generosDeAutores, opcionesDeFiltro } from '../luniteca/shelf'
-import { BotonPlegarAnos, Coleccion, Herramientas, Plegable, ZonaDeVista, usarCambioDeVista } from '../luniteca/Luniteca'
-import { CajaSeccion, TituloSeccion, huecoEntreSecciones, usarSeparacion } from '../luniteca/separacion'
+import { Aviso, Leidos, Listados, ListadosCargando, Mandos, Seccion, Titulo, usarCambioDeVista } from '../luniteca/estanteria'
 import { Cover } from '../luniteca/piezas'
 import { precargarColores } from '../luniteca/colorPortada'
 import { usarVuelo } from '../luniteca/usarVuelo'
-import { LunaDelPanel, usarPanel } from '../luniteca/panel'
 import HojaFiltros from '../luniteca/HojaFiltros'
 import AnadirLibro from '../luniteca/AnadirLibro'
 import { useHoja } from '../luniteca/HojaInferior'
 import Avatar, { NombreJugador } from '../../ui/Avatar'
-import { IconMarcador } from '../../ui/icons'
+import { IconMarcador, IconPlus } from '../../ui/icons'
 import { agruparClub, comoEntrada, fechaCorta, textoSesiones } from './clubShelf'
 import ClubBookDetail from './ClubBookDetail'
 import ObjetivoDeLectura from './ObjetivoDeLectura'
@@ -50,11 +48,7 @@ export default function Club() {
 
   // La misma forma de mirar que tengas puesta en tu estantería: es tuya, no de
   // cada estantería (ver platform/preferencias).
-  const { vista, vistaPedida, cambiando, cambiarVista } = usarCambioDeVista()
-  const [variante] = usarSeparacion()
-  // La misma cabecera que tengas puesta en tu Luniteca (prueba, ver panel.jsx).
-  // `true` desde el principio: mientras carga se pinta la misma cabecera.
-  const panel = usarPanel(true)
+  const { vista, vistaPedida, cambiarVista } = usarCambioDeVista()
   // Filtrar, ordenar y buscar aquí es cosa del momento: vive en la pantalla y
   // se deshace al salir, igual que en la estantería de otra persona.
   const [query, setQuery] = useState('')
@@ -62,9 +56,6 @@ export default function Club() {
   const [filters, setFilters] = useState(EMPTY_FILTERS)
   const hojaFiltros = useHoja()
   const hojaProponer = useHoja()
-  const [plegadas, setPlegadas] = useState({ propuestos: false, leidos: false })
-  const [anosPlegados, setAnosPlegados] = useState(() => new Set())
-
   const ficha = useCapa(null)
   const abierto = ficha.abierta
   // Igual que en la Luniteca: la ficha se queda montada con el último libro,
@@ -72,7 +63,7 @@ export default function Club() {
   const ultimaFicha = useRef(null)
   if (abierto) ultimaFicha.current = abierto
   const enFicha = abierto || ultimaFicha.current
-  const { vuelo, abrirLibro, cerrarFicha, enVuelo, fueraId } = usarVuelo(ficha)
+  const { vuelo, abrirLibro, cerrarFicha } = usarVuelo(ficha)
 
   const cargar = useCallback(async () => {
     try {
@@ -97,9 +88,10 @@ export default function Club() {
   // media que sale sobre la portada— y una sesión, que mueve su cuenta.
   useLiveUpdates(['club', 'books', 'votes', 'sessions'], cargar)
 
+  const buscado = useDeferredValue(query.trim())
   const grupos = useMemo(
-    () => agruparClub(entradas, { filters, query, sort }),
-    [entradas, filters, query, sort],
+    () => agruparClub(entradas, { filters, query: buscado, sort }),
+    [entradas, filters, buscado, sort],
   )
   const opciones = useMemo(() => opcionesDeFiltro(entradas), [entradas])
   const generosDeAutor = useMemo(() => generosDeAutores(entradas || []), [entradas])
@@ -112,13 +104,6 @@ export default function Club() {
     return precargarColores(entradas.map(e => e.book?.cover_url))
   }, [entradas])
 
-  const alternar = clave => setPlegadas(p => ({ ...p, [clave]: !p[clave] }))
-  const alternarAno = useCallback(year => setAnosPlegados(prev => {
-    const s = new Set(prev)
-    s.has(year) ? s.delete(year) : s.add(year)
-    return s
-  }), [])
-
   const propuesto = useCallback(() => { hojaProponer.cerrar(); cargar() }, [cargar, hojaProponer])
 
   if (!player?.club_member) return <SinAcceso />
@@ -129,145 +114,56 @@ export default function Club() {
   const cargando = entradas === null
 
   return (
-    <div ref={panel.raiz} className={panel.claseRaiz}>
-      <header className={panel.claseCabecera}>
-        <LunaDelPanel conPanel={panel.conPanel} />
-        <h2 className="relative font-display text-[1.75rem] font-bold tracking-[-0.02em]">Club de lectura</h2>
-        <p className="relative mt-1 text-sm text-ink-dim">
-          {cargando
-            ? '\u00a0'
-            : grupos.vacia
-              ? 'Todavía no hay ningún libro en el club'
-              : resumen(grupos)}
-        </p>
-      </header>
+    <div className="pb-6">
+      <Techo titulo="Club de lectura" nota={cargando ? '\u00a0' : grupos.vacia ? 'Todavía no hay ningún libro en el club' : resumen(grupos)} />
 
-      {/* Las MISMAS herramientas que en tu estantería. Lo que aquí añade el
-          botón no es un libro tuyo: es una propuesta para el club, y lo puede
-          hacer cualquier miembro, no solo el admin. */}
-      <Herramientas
-        panel={panel.barra}
-        vista={vistaPedida}
-        onVista={cambiarVista}
-        query={query}
-        onQuery={setQuery}
+      <Mandos
+        vista={vistaPedida} onVista={cambiarVista}
+        query={query} onQuery={setQuery}
         onAbrirHoja={hojaFiltros.abrir}
-        onAnadir={hojaProponer.abrir}
-        etiquetaAnadir="Proponer un libro"
-        ordenActivo={!!sort.field}
-        filtrosActivos={filtrosActivos}
+        filtrado={filtrosActivos || !!sort.field}
+        etiqueta="Buscar en el club"
       />
 
-      {error && <p className="mt-4 text-sm text-danger">{error}</p>}
-
-      {!cargando && grupos.vacia && !error && (
-        <Aviso
-          titulo="El club está por estrenar"
-          texto="Toca el + de arriba para proponer el primer libro. Cualquiera del club puede proponer; el admin decide cuál se lee."
-        />
-      )}
-
-      {!cargando && grupos.ningunoVisible && (
-        <Aviso titulo="Ningún libro coincide" texto="Prueba a quitar algún filtro o a cambiar la búsqueda." />
-      )}
-
-      <ZonaDeVista vista={vista} cambiando={cambiando}>
-      {cargando ? (
-        <div className={`mt-5 ${huecoEntreSecciones(variante)}`}>
-          <CajaSeccion variante={variante} estado="reading">
-            <TituloSeccion variante={variante} desde={panel.desdeTitulos} label="Lectura actual" cuenta={'\u00a0'} estado="reading" />
-            {/* El alto de una TarjetaLecturaActual (medido). */}
-            <div className="mt-3 h-[128px] rounded-xl2 bg-surface-2/60" aria-hidden />
-          </CajaSeccion>
-        </div>
-      ) : (
-      <div
-        className={`mt-5 ${huecoEntreSecciones(variante)} ${huboEspera.current ? 'entra' : ''}`}
+      <Listados
+        clave={JSON.stringify([vista, buscado, sort, filters])}
+        dura={buscado ? 300 : 480}
+        className={!cargando && huboEspera.current ? 'entra' : ''}
         style={{ '--entra-desde': 'none', '--entra-dura': '220ms' }}
       >
+        {error && <p className="mt-4 text-sm text-danger">{error}</p>}
+        {cargando && <ListadosCargando />}
+        {!cargando && grupos.vacia && !error && (
+          <Aviso titulo="El club está por estrenar" texto="Cualquiera del club puede proponer el primer libro; el admin decide cuál se lee." />
+        )}
+        {!cargando && grupos.ningunoVisible && (
+          <Aviso titulo="Ningún libro coincide" texto="Prueba a quitar algún filtro o a cambiar la búsqueda." />
+        )}
+
         {grupos.actual.length > 0 && (
-          <CajaSeccion variante={variante} estado="reading">
-            <TituloSeccion variante={variante} desde={panel.desdeTitulos} label="Lectura actual" cuenta={grupos.actual.length} estado="reading" />
-            <div className="mt-3 space-y-2">
-              {grupos.actual.map(e => (
-                <TarjetaLecturaActual
-                  key={e.id}
-                  entrada={e}
-                  esAdmin={admin}
-                  onAbrir={abrirLibro}
-                  onCambiado={cargar}
-                  fuera={e.id === fueraId}
-                />
-              ))}
+          <section className="seccion">
+            <Titulo estado="reading">Lectura actual</Titulo>
+            <div className="space-y-2">
+              {grupos.actual.map(e => <TarjetaLecturaActual key={e.id} entrada={e} esAdmin={admin} onAbrir={abrirLibro} onCambiado={cargar} />)}
             </div>
-          </CajaSeccion>
+          </section>
+        )}
+
+        {/* Proponer lo puede hacer cualquiera del club, no solo el admin. */}
+        {!cargando && !buscado && (
+          <button onClick={() => hojaProponer.abrir()} data-pulsa="0.98" className="relative mt-5 flex h-14 w-full items-center justify-center gap-2 rounded-xl2 bg-surface text-base font-semibold text-accent">
+            <IconPlus className="h-5 w-5" />
+            Proponer un libro
+          </button>
         )}
 
         {grupos.propuestos.length > 0 && (
-          <CajaSeccion variante={variante} estado="want">
-            <TituloSeccion
-              variante={variante}
-              desde={panel.desdeTitulos}
-              label="Propuestos"
-              cuenta={grupos.propuestos.length}
-              estado="want"
-              plegada={plegadas.propuestos}
-              onAlternar={() => alternar('propuestos')}
-            />
-            <Plegable abierta={!plegadas.propuestos}>
-              <div className="pt-3">
-                <Coleccion entries={grupos.propuestos} vista={vista} onAbrir={abrirLibro} fueraId={fueraId} generosDeAutor={generosDeAutor} />
-              </div>
-            </Plegable>
-          </CajaSeccion>
+          <Seccion titulo="Propuestos" estado="want" entries={grupos.propuestos} vista={vista} fila={!buscado && !filtrosActivos} onAbrir={abrirLibro} generosDeAutor={generosDeAutor} />
         )}
-
-        {grupos.leidosPorAno.length > 0 && (
-          <CajaSeccion variante={variante} estado="read">
-            <TituloSeccion
-              variante={variante}
-              desde={panel.desdeTitulos}
-              label="Leídos"
-              estado="read"
-              cuenta={grupos.leidosPorAno.reduce((n, g) => n + g.items.length, 0)}
-              plegada={plegadas.leidos}
-              onAlternar={() => alternar('leidos')}
-              accion={!plegadas.leidos && grupos.years.length > 1 && (
-                <BotonPlegarAnos
-                  todosPlegados={grupos.years.every(y => anosPlegados.has(y))}
-                  onAlternar={() => setAnosPlegados(prev => (
-                    grupos.years.every(y => prev.has(y)) ? new Set() : new Set(grupos.years)
-                  ))}
-                />
-              )}
-            />
-            <Plegable abierta={!plegadas.leidos}>
-              <div className="space-y-5 pt-3">
-                {grupos.leidosPorAno.map(({ year, items }) => (
-                  <div key={year}>
-                    <TituloSeccion
-                      variante={variante}
-                      anidado
-                      estado="read"
-                      label={year === 'sin-fecha' ? 'Sin fecha' : year}
-                      cuenta={items.length}
-                      plegada={anosPlegados.has(year)}
-                      onAlternar={() => alternarAno(year)}
-                    />
-                    <Plegable abierta={!anosPlegados.has(year)}>
-                      <div className="pt-2">
-                        <Coleccion entries={items} vista={vista} onAbrir={abrirLibro} fueraId={fueraId} generosDeAutor={generosDeAutor} />
-                      </div>
-                    </Plegable>
-                  </div>
-                ))}
-              </div>
-            </Plegable>
-          </CajaSeccion>
-        )}
-      </div>
-      )}
-      </ZonaDeVista>
+        {grupos.leidosPorAno.length > 0 && (buscado
+          ? <Seccion titulo="Leídos" estado="read" entries={grupos.leidosPorAno.flatMap(g => g.items)} vista={vista} conNota onAbrir={abrirLibro} generosDeAutor={generosDeAutor} />
+          : <Leidos anos={grupos.leidosPorAno} vista={vista} onAbrir={abrirLibro} generosDeAutor={generosDeAutor} />)}
+      </Listados>
 
       <AnimatePresence>
         {hojaProponer.abierta && (
@@ -296,7 +192,6 @@ export default function Club() {
         />
       )}
 
-      {enVuelo}
     </div>
   )
 }
@@ -311,7 +206,7 @@ export default function Club() {
 // Lo de "hasta dónde" va DENTRO de la tarjeta y no solo en la ficha porque es
 // justo lo que se viene a mirar entre quedada y quedada, y bajar a la ficha
 // para leer un número es un toque de más en la única pregunta que se repite.
-function TarjetaLecturaActual({ entrada, esAdmin, onAbrir, onCambiado, fuera = false }) {
+function TarjetaLecturaActual({ entrada, esAdmin, onAbrir, onCambiado }) {
   const club = entrada.club
   const libro = entrada.book
   // Se tiñe del color de su propia portada, igual que las tarjetas de
@@ -323,17 +218,14 @@ function TarjetaLecturaActual({ entrada, esAdmin, onAbrir, onCambiado, fuera = f
   const desde = fechaCorta(club.activated_at)
   const sesiones = textoSesiones(club.session_count)
 
-  // Sin nodo en onAbrir a propósito: el vuelo saca un LOMO de la balda y lo
-  // pone de cara, y aquí lo que hay es una tarjeta ancha con la portada ya de
-  // frente. La ficha sube como siempre, igual que al abrir desde la tarjeta de
-  // "Leyendo" de tu estantería.
   return (
     <button
-      onClick={() => onAbrir(entrada)}
-      className={`relative isolate flex w-full items-stretch gap-3 rounded-xl2 border border-line bg-surface p-3 text-left transition-transform duration-300 active:scale-[0.985] ${fuera ? 'invisible' : ''}`}
+      data-libro={entrada.id}
+      onClick={ev => onAbrir(entrada, ev.currentTarget)}
+      className={`relative isolate flex w-full items-stretch gap-3 rounded-xl2 bg-surface p-4 text-left transition-transform duration-300 active:scale-[0.985]`}
     >
       <TinteDePortada url={libro.cover_url} />
-      <div className="w-16 shrink-0">
+      <div data-tapa className="w-16 shrink-0">
         <Cover url={libro.cover_url} title={libro.title} priority />
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-between">
@@ -402,15 +294,6 @@ function resumen(grupos) {
   if (leidos) partes.push(`${leidos} ${leidos === 1 ? 'libro leído' : 'libros leídos'}`)
   if (grupos.propuestos.length) partes.push(`${grupos.propuestos.length} propuesto${grupos.propuestos.length === 1 ? '' : 's'}`)
   return partes.join(' · ') || 'Sin libros que enseñar con estos filtros'
-}
-
-function Aviso({ titulo, texto }) {
-  return (
-    <div className="mt-5 rounded-xl2 border border-line bg-surface px-4 py-5">
-      <p className="font-display text-lg font-semibold">{titulo}</p>
-      <p className="mt-1 text-sm leading-relaxed text-ink-dim">{texto}</p>
-    </div>
-  )
 }
 
 // Quien no es del club no debería ni ver la entrada en el menú, pero la URL se

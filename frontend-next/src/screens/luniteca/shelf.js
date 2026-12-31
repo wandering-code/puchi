@@ -126,12 +126,15 @@ export function matchesFilters(e, filters, conAudio = null) {
   return true
 }
 
-// Busca dentro de la estantería propia (título o autor). No es el buscador de
-// "Añadir libro", que va contra Open Library y todavía no está portado.
-export function matchesQuery(e, query) {
-  if (!query.trim()) return true
-  const q = query.trim().toLowerCase()
-  return (e.book.title || '').toLowerCase().includes(q) || (e.book.author || '').toLowerCase().includes(q)
+// Busca dentro de una estantería, por título o autor y sin tildes. Si alguna
+// palabra de sus libros empieza así, solo esos; si no, los que lo llevan dentro.
+const sinTildes = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+export function buscarEn(lista, query) {
+  const q = sinTildes(query).trim()
+  if (!q) return lista
+  const texto = new Map(lista.map(e => [e, ` ${sinTildes(`${e.book.title} ${e.book.author}`).replace(/[^\p{L}\p{N}]+/gu, ' ')}`]))
+  const empiezan = lista.filter(e => texto.get(e).includes(` ${q}`))
+  return empiezan.length ? empiezan : lista.filter(e => texto.get(e).includes(q))
 }
 
 export const SORT_FIELDS = [
@@ -229,7 +232,7 @@ export function statusPatch(newStatus, entry) {
 // nuevos en cada render y se reconcilian cientos de portadas por nada.
 export function agruparEstanteria(shelf, { filters, query, sort, conAudio = null }) {
   const s = shelf || []
-  const visible = s.filter(e => matchesFilters(e, filters, conAudio) && matchesQuery(e, query))
+  const visible = buscarEn(s.filter(e => matchesFilters(e, filters, conAudio)), query)
 
   const reading = visible.filter(e => e.status === 'reading' || e.status === 'rereading')
   const read    = visible.filter(e => e.status === 'read')

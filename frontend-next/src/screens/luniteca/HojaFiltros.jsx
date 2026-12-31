@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { EMPTY_FILTERS, MAX_PAGES_OPTIONS, MIN_RATING_OPTIONS, SORT_FIELDS } from './shelf'
 import { IconAuriculares, IconChevron } from '../../ui/icons'
 import HojaInferior from './HojaInferior'
+import { Segmentos } from './editores'
 
 // Filtros y orden en la hoja que sube desde abajo. Antes eran dos paneles que
 // se desplegaban dentro de la barra de herramientas y empujaban la estantería
@@ -13,6 +14,8 @@ export default function HojaFiltros({
   // Cuántos de tus libros tienen audiolibro. Solo /kokito lo pasa; sin él no
   // sale el filtro.
   conAudio = null,
+  // Qué sección va antes, la de por leer o la de leídos. Solo en la tuya.
+  primero = null, onPrimero,
 }) {
   const hayFiltros = Object.keys(EMPTY_FILTERS).some(k => filters[k] !== EMPTY_FILTERS[k])
   const hayAlgo = hayFiltros || !!sort.field
@@ -27,20 +30,26 @@ export default function HojaFiltros({
           {hayAlgo && (
             <button
               onClick={() => { onFilters(EMPTY_FILTERS); onSort({ field: '', dir: 'asc' }) }}
-              className="h-12 flex-1 rounded-xl2 border border-line text-[15px] text-ink-dim transition-colors active:bg-surface-2"
+              className="h-14 flex-1 rounded-xl2 bg-surface text-[17px] font-bold text-ink"
             >
               Limpiar
             </button>
           )}
           <button
             onClick={() => onCerrar()}
-            className="h-12 flex-[2] rounded-xl2 bg-accent text-[15px] font-semibold text-on-accent transition-transform active:scale-[0.98]"
+            className="h-14 flex-[2] rounded-xl2 bg-accent text-[17px] font-bold text-on-accent transition-transform active:scale-[0.98]"
           >
             Ver {visibles} {visibles === 1 ? 'libro' : 'libros'}
           </button>
         </>
       }
     >
+      {primero && (
+        <Apartado titulo="Ver primero">
+          <Segmentos etiqueta="Ver primero" opciones={[['want', 'Por leer'], ['read', 'Leídos']]} elegida={primero} onElegir={onPrimero} />
+        </Apartado>
+      )}
+
       <Apartado titulo="Ordenar por">
         <div className="flex flex-wrap gap-2">
           {SORT_FIELDS.map(({ field, label }) => {
@@ -53,8 +62,8 @@ export default function HojaFiltros({
                   // tercer toque lo quita: sin botón aparte.
                   ? (sort.dir === 'asc' ? { field, dir: 'desc' } : { field: '', dir: 'asc' })
                   : { field, dir: 'asc' })}
-                className={`flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm transition-colors ${
-                  activo ? 'border-accent-line bg-accent-soft text-accent' : 'border-line text-ink-dim'
+                className={`flex items-center gap-1.5 h-11 rounded-full px-[18px] text-[15px] font-semibold transition-colors ${
+                  activo ? 'bg-accent text-on-accent' : 'bg-surface text-ink'
                 }`}
               >
                 {label}
@@ -72,8 +81,8 @@ export default function HojaFiltros({
           <button
             onClick={() => onFilters({ ...filters, audio: filters.audio ? '' : 'si' })}
             aria-pressed={!!filters.audio}
-            className={`flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm transition-colors ${
-              filters.audio ? 'border-accent-line bg-accent-soft text-accent' : 'border-line text-ink-dim'
+            className={`flex items-center gap-2 h-11 rounded-full px-[18px] text-[15px] font-semibold transition-colors ${
+              filters.audio ? 'bg-accent text-on-accent' : 'bg-surface text-ink'
             }`}
           >
             <IconAuriculares className="h-4 w-4" />
@@ -109,8 +118,8 @@ export default function HojaFiltros({
 
 function Apartado({ titulo, children }) {
   return (
-    <section className="mb-5">
-      <h4 className="mb-2.5 font-display text-lg font-bold tracking-[-0.02em] text-ink">{titulo}</h4>
+    <section className="mb-7">
+      <h4 className="mb-3 font-display text-xl font-bold tracking-[-0.02em] text-ink">{titulo}</h4>
       {children}
     </section>
   )
@@ -128,8 +137,8 @@ function Desplegable({ label, value, onChange, options, formato = v => v }) {
         <select
           value={value}
           onChange={e => onChange(e.target.value)}
-          className={`h-12 w-full appearance-none rounded-xl2 border bg-bg px-3.5 pr-10 text-[15px] outline-none transition-colors ${
-            value ? 'border-accent-line text-accent' : 'border-line text-ink'
+          className={`h-12 w-full appearance-none rounded-xl2 bg-surface px-4 pr-10 text-base outline-none transition-colors ${
+            value ? 'font-semibold text-accent' : 'text-ink'
           }`}
         >
           <option value="">Cualquiera</option>

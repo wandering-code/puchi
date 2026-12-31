@@ -45,7 +45,7 @@ function Fondo() {
 }
 
 // ── Guirnalda ───────────────────────────────────────────────────────────
-// Sitio `cabecera`: un cable de lado a lado colgando bajo la barra de arriba,
+// Sitio `cabecera`: un cable de lado a lado colgando del borde de arriba,
 // en varios tramos vencidos, con bombillas de colores que titilan. Los tramos
 // salen del ancho de la pantalla (uno cada ~130px), para que en el ordenador
 // no queden cuatro bombillas sueltas.
@@ -98,7 +98,7 @@ function Cabecera() {
     <div
       aria-hidden
       className="pointer-events-none absolute inset-x-0"
-      style={{ top: 'calc(env(safe-area-inset-top, 0px) + 3.5rem - 1px)', height: COMBA + 16 }}
+      style={{ top: 'env(safe-area-inset-top, 0px)', height: COMBA + 16 }}
     >
       <svg viewBox={`0 0 100 ${COMBA + 2}`} preserveAspectRatio="none" className="absolute inset-x-0 top-0 w-full" style={{ height: COMBA + 2 }}>
         <path d={cable} fill="none" stroke="var(--nv-cable)" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
@@ -405,6 +405,6 @@ export default {
   // Lo que se cuenta en Ajustes junto al interruptor.
   descripcion: 'Nieve, luces y regalos por toda la app, en rojo y verde. Se adapta al tema claro y al oscuro.',
   // La barra de estado de iOS, a juego con --color-bg de cada tema.
-  barra: { claro: '#f3efe7', oscuro: '#0d1517' },
+  barra: { claro: '#fcfbf8', oscuro: '#0d1517' },
   adornos: { fondo: Fondo, cabecera: Cabecera, logo: Logo, menu: Menu, menuFondo: MenuFondo, inicio: Inicio, balda: Balda, entreLibros: EntreLibros },
 }

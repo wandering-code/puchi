@@ -1,228 +1,235 @@
-import { useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { api } from '../../platform/api'
+import { recordado, recordar } from '../../platform/memoria'
+import { enfocar } from '../../platform/viewport'
 import { Cover } from './piezas'
-import { TARJETA_TENIDA } from './colorPortada'
 import PantallaInferior from './PantallaInferior'
+import HojaInferior, { useHoja } from './HojaInferior'
 import AltaManual from './AltaManual'
+import AltaPorPasos from './AltaPorPasos'
 import EscanerISBN from './EscanerISBN'
 import ImportarLibros from './ImportarLibros'
 import { useDeshacerAlta } from './deshacerAlta'
-import { IconCheck, IconPlus, IconSearch, IconX } from '../../ui/icons'
-import { LLEGADA, enCss } from '../../ui/curvas'
-import { LunaDelPanel, TINTE, usarCabeceraConPanel } from './panel'
-import TinteDePortada from './TinteDePortada'
+import { IconArrowLeft, IconCheck, IconCodigo, IconImportar, IconPencil, IconPlus, IconSearch, IconX } from '../../ui/icons'
 
-// Añadir un libro: buscándolo (en lo que ya tiene el club y en Open Library) o
-// escribiéndolo a mano cuando la búsqueda no lo encuentra.
+// Añadir un libro. Se empieza siempre buscando (en lo que ya tiene la gente y
+// en Open Library), y desde ahí se va a lo demás: el escáner, apuntarlo a mano
+// o traer una lista entera.
 //
-// `destino` dice dónde va. 'personal' es tu estantería, lo de siempre. 'club'
-// es la estantería del club, donde un libro no se añade sino que se PROPONE:
-// entra como propuesta y es el admin quien decide cuál se lee. Es la misma
-// búsqueda, la misma alta a mano y la misma pantalla — solo cambia a qué
-// endpoint se manda y cómo se llama la acción—, así que no hay dos altas de
-// libro que mantener en paralelo.
-//
-// Además de una a una, los libros pueden entrar en bloque: pasando códigos de
-// barras por la cámara (Escanear) o desde un archivo, sea el export de
-// Goodreads o una hoja de cálculo propia (Importar). Esas dos formas son solo
-// para tu estantería: al club los libros se proponen de uno en uno, que es lo
-// que significa proponer.
-const MODOS_PERSONAL = [
-  ['buscar', 'Buscar'], ['escanear', 'Escanear'], ['importar', 'Importar'], ['manual', 'A mano'],
-]
-const MODOS_CLUB = [['buscar', 'Buscar'], ['manual', 'A mano']]
+// `destino` dice dónde va. 'personal' es tu estantería. 'club' es la del club,
+// donde un libro no se añade sino que se PROPONE, y de uno en uno: por eso ahí
+// no hay ni escáner ni importación.
+const TITULOS = { escanear: 'Escanear', importar: 'Traer una lista', completo: 'Todos los datos' }
 
 export default function AnadirLibro({ onCerrar, onAnadido, onImportado, estanteria, destino = 'personal' }) {
   const alClub = destino === 'club'
   const [modo, setModo] = useState('buscar')
-  const modos = alClub ? MODOS_CLUB : MODOS_PERSONAL
-  // El contenido entra por el lado del que viene: la pestaña de la derecha
-  // llega desde la derecha. Con cuatro pestañas hay que mirar el orden, no
-  // basta con comparar contra "buscar" como cuando eran dos.
-  const indice = modos.findIndex(([id]) => id === modo)
-  const previo = useRef(indice)
-  const sentido = indice >= previo.current ? 1 : -1
-  // La primera pestaña no entra de lado: llega con la pantalla.
-  const cambiada = useRef(false)
-  if (indice !== previo.current) cambiada.current = true
-  previo.current = indice
-  // La cabecera como la de la Luniteca con el panel de la prueba #79: teñida
-  // del color de la app, con la luna, acabando en esquinas redondeadas (#85).
-  // Va con el mismo ajuste, para que las dos se vean igual.
-  const [conPanel] = usarCabeceraConPanel()
+  const [consulta, setConsulta] = useState('')
+  // Lo que ya se haya escrito en los pasos, al pasar al formulario entero.
+  const [borrador, setBorrador] = useState(null)
+  const campo = useRef(null)
+  const ir = a => setModo(a)
+
+  // El primer paso pide el teclado, y en el iPhone solo sale si el foco se da
+  // dentro del mismo toque: por eso se pinta ya, sin esperar.
+  function apuntar() {
+    flushSync(() => setModo('pasos'))
+    const c = document.getElementById('alta-paso')
+    if (c) enfocar(c)
+  }
+
+  const cerrar = <button onClick={onCerrar} aria-label="Cerrar" data-pulsa="0.9" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface"><IconX className="h-5 w-5" /></button>
+
+  if (modo === 'pasos') {
+    return (
+      <PantallaInferior onCerrar={onCerrar} abierta>
+        <AltaPorPasos
+          titulo={consulta.trim()}
+          alClub={alClub}
+          onAnadido={onAnadido}
+          onHecho={onCerrar}
+          onAtras={() => ir('buscar')}
+          onCompleto={datos => { setBorrador(datos); ir('completo') }}
+          cerrar={cerrar}
+        />
+      </PantallaInferior>
+    )
+  }
 
   return (
     <PantallaInferior
       onCerrar={onCerrar}
-      cabeceraTenida={conPanel}
       cabecera={
-        <div className={conPanel
-          ? `relative mb-5 overflow-hidden rounded-b-[26px] shadow-[0_10px_24px_-14px_rgb(var(--color-sombra)/.45)] ${TINTE}`
-          : ''}
-        >
-        <LunaDelPanel conPanel={conPanel} />
-        <div className="relative mx-auto w-full max-w-md px-6">
-          <div className="flex items-center gap-3 py-3">
-            <h2 className="flex-1 font-display text-xl font-bold tracking-[-0.01em]">
-              {alClub ? 'Proponer al club' : 'Añadir libro'}
+        <div className="mx-auto w-full max-w-xl px-5 pb-3">
+          <div className="flex items-center gap-3 py-2">
+            {modo !== 'buscar' && (
+              <button onClick={() => ir('buscar')} aria-label="Volver a buscar" data-pulsa="0.9" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface"><IconArrowLeft className="h-5 w-5" /></button>
+            )}
+            <h2 className="min-w-0 flex-1 truncate font-display text-[1.875rem] font-bold leading-tight tracking-[-0.02em]">
+              {TITULOS[modo] || (alClub ? 'Proponer un libro' : 'Añadir libro')}
             </h2>
-            <button
-              onClick={onCerrar}
-              aria-label="Cerrar"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-ink-mute transition-colors active:bg-surface-2"
-            >
-              <IconX className="h-4 w-4" />
-            </button>
+            {cerrar}
           </div>
-
-          {/* Con el panel, las pestañas van sobre su propia superficie, como
-              los botones de la barra de la Luniteca. El relleno va fuera: la
-              pastilla mide su ancho y su sitio contra la caja de dentro. */}
-          <div className={conPanel ? 'mb-4 rounded-[18px] bg-surface/70 p-1' : 'mb-4'}>
-          <div className="relative flex gap-1">
-            {/* Una sola pastilla que se desliza con una transición CSS, en la
-                GPU (con layoutId Motion la movía desde JavaScript, a 60
-                fotogramas en Safari). Las pestañas miden lo mismo (flex-1), así
-                que se corre un ancho más el hueco de 4px por posición. */}
-            <span
-              aria-hidden
-              className="absolute inset-y-0 left-0 rounded-xl2 bg-accent-soft"
-              style={{
-                width: `calc((100% - ${(modos.length - 1) * 4}px) / ${modos.length})`,
-                transform: `translateX(calc(${indice} * (100% + 4px)))`,
-                transition: `transform ${enCss(LLEGADA)}`,
-              }}
-            />
-            {modos.map(([id, texto]) => (
-              <button
-                key={id}
-                onClick={() => setModo(id)}
-                className={`relative flex-1 rounded-xl2 py-2.5 text-[13px] font-semibold transition-colors ${
-                  modo === id ? 'text-accent' : 'text-ink-dim'
-                }`}
-              >
-                <span className="relative">{texto}</span>
-              </button>
-            ))}
-          </div>
-          </div>
-        </div>
+          {modo === 'buscar' && (
+            <div className="mt-2 flex gap-2.5">
+              <label className="mandos-campo">
+                <IconSearch className="h-[22px] w-[22px] shrink-0" />
+                <input
+                  ref={campo}
+                  value={consulta}
+                  onChange={e => setConsulta(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }}
+                  type="search"
+                  enterKeyHint="search"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  placeholder="Título, autor o ISBN"
+                  aria-label="Buscar un libro para añadirlo"
+                  className="h-full w-full min-w-0 bg-transparent text-[17px] text-ink outline-none placeholder:text-ink-mute"
+                />
+                {consulta && <button type="button" onClick={() => setConsulta('')} aria-label="Borrar" className="mandos-boton"><IconX className="h-5 w-5" /></button>}
+              </label>
+              {!alClub && (
+                <button onClick={() => ir('escanear')} data-pulsa="0.92" aria-label="Escanear el código de barras" className="flex h-[54px] w-[58px] shrink-0 items-center justify-center rounded-xl2 bg-accent text-on-accent">
+                  <IconCodigo className="h-6 w-6" />
+                </button>
+              )}
+            </div>
+          )}
         </div>
       }
     >
-      {/* A pantalla completa, el alto ya no cambia al pasar de una pestaña a
-          otra: solo se cruzan los contenidos. Antes era una hoja que crecía y
-          encogía según lo que hubiera dentro, y ese salto se notaba. */}
-      <div className="mx-auto w-full max-w-md px-6 pb-kb">
-        <AnimatePresence mode="wait" initial={false}>
-          {/* Entra por CSS (.entra, en index.css) y sale por Motion con
-              `transform` entero: las dos en la GPU. Con x Motion la movía
-              desde JavaScript, a 60 fotogramas en Safari. */}
-          <motion.div
-            key={modo}
-            className={cambiada.current ? 'entra' : undefined}
-            style={{ '--entra-desde': `translateX(${16 * sentido}px)`, '--entra-dura': '200ms' }}
-            exit={{ opacity: 0, transform: `translateX(${-16 * sentido}px)` }}
-            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-          >
-            {modo === 'buscar' && <Buscador onAnadido={onAnadido} alClub={alClub} />}
-            {modo === 'escanear' && <EscanerISBN estanteria={estanteria} onImportado={onImportado} />}
-            {modo === 'importar' && <ImportarLibros estanteria={estanteria} onImportado={onImportado} />}
-            {modo === 'manual' && <AltaManual onAnadido={onAnadido} onHecho={onCerrar} alClub={alClub} estanteria={estanteria} />}
-          </motion.div>
-        </AnimatePresence>
+      <div key={modo} className={`mx-auto w-full max-w-xl px-5 pb-kb ${modo === 'buscar' ? '' : 'entra'}`} style={{ '--entra-desde': 'translateX(28px)', '--entra-dura': '280ms' }}>
+        {modo === 'buscar' && <Buscador consulta={consulta.trim()} onAnadido={onAnadido} alClub={alClub} estanteria={estanteria} onMano={apuntar} onImportar={() => ir('importar')} />}
+        {modo === 'escanear' && <EscanerISBN estanteria={estanteria} onImportado={onImportado} />}
+        {modo === 'importar' && <ImportarLibros estanteria={estanteria} onImportado={onImportado} />}
+        {modo === 'completo' && <AltaManual inicial={borrador} onAnadido={onAnadido} onHecho={onCerrar} alClub={alClub} estanteria={estanteria} />}
       </div>
     </PantallaInferior>
   )
 }
 
 // ─── Buscar ────────────────────────────────────────────────────────────────
-function Buscador({ onAnadido, alClub }) {
-  const [consulta, setConsulta] = useState('')
-  const [resultados, setResultados] = useState(null)   // null = sin buscar todavía
-  const [buscando, setBuscando] = useState(false)
-  const [error, setError] = useState(null)
+// Busca solo, mientras se escribe. Lo que hubiera en pantalla se queda hasta
+// que llega lo nuevo: sin huecos entre letra y letra.
+function usarBusqueda(q) {
+  const [estado, setEstado] = useState({ q: '', libros: null, error: null })
+  const isbn = /^[\d\s-]{9,17}[\dxX]$/.test(q) ? q.replace(/[\s-]/g, '') : null
+  const vale = isbn ? [10, 13].includes(isbn.length) : q.length >= 3
+  useEffect(() => {
+    if (!vale) return
+    let vigente = true
+    const reloj = setTimeout(async () => {
+      try {
+        const libros = isbn
+          ? [await api(`/books/isbn/${isbn}`)].filter(Boolean)
+          : await api(`/books/search?q=${encodeURIComponent(q)}`)
+        if (vigente) setEstado({ q, libros, error: null })
+      } catch (err) {
+        if (vigente) setEstado({ q, libros: [], error: err?.status === 404 ? null : (err?.message || 'No se ha podido buscar') })
+      }
+    }, isbn ? 0 : 380)
+    return () => { vigente = false; clearTimeout(reloj) }
+  }, [q, isbn, vale])
+  return { ...estado, vale, buscando: vale && estado.q !== q }
+}
 
-  async function buscar(ev) {
-    ev?.preventDefault()
-    const q = consulta.trim()
-    // El servidor pide tres caracteres como mínimo; se avisa aquí en vez de
-    // mandar una petición que ya se sabe que va a fallar.
-    if (q.length < 3) { setError('Escribe al menos 3 letras'); return }
-    setBuscando(true); setError(null)
-    try {
-      const datos = await api(`/books/search?q=${encodeURIComponent(q)}`)
-      setResultados(datos)
-      if (datos.length === 0) setError(`Sin resultados para "${q}"`)
-    } catch (err) {
-      setResultados(null)
-      setError(err.message || 'No se ha podido buscar')
-    } finally {
-      setBuscando(false)
-    }
-  }
-
+function Buscador({ consulta, onAnadido, alClub, estanteria, onMano, onImportar }) {
+  const { libros, error, vale, buscando } = usarBusqueda(consulta)
+  if (!consulta || !vale) return <Inicio alClub={alClub} estanteria={estanteria} onAnadido={onAnadido} onMano={onMano} onImportar={onImportar} />
   return (
-    <div>
-      <form onSubmit={buscar} className="flex gap-2">
-        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl2 border border-line bg-surface px-3">
-          <IconSearch className="h-4 w-4 shrink-0 text-ink-mute" />
-          <input
-            value={consulta}
-            onChange={e => { setConsulta(e.target.value); setError(null) }}
-            placeholder="Título o autor"
-            // search: en el móvil el teclado enseña "buscar" en vez de "intro"
-            enterKeyHint="search"
-            className="h-12 w-full min-w-0 bg-transparent text-[15px] outline-none placeholder:text-ink-mute"
-          />
-          {consulta && (
-            <button type="button" onClick={() => { setConsulta(''); setResultados(null); setError(null) }} aria-label="Limpiar" className="p-1 text-ink-mute">
-              <IconX className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-        <button
-          type="submit"
-          disabled={buscando}
-          className="h-12 shrink-0 rounded-xl2 bg-accent px-4 text-sm font-semibold text-on-accent disabled:opacity-60"
-        >
-          {buscando ? '…' : 'Buscar'}
-        </button>
-      </form>
-
-      {error && <p className="mt-3 text-sm text-danger">{error}</p>}
-
-      {buscando && (
-        <div className="mt-4 space-y-2">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className={`${TARJETA_TENIDA} flex gap-3 p-3`}>
-              <div className="h-[72px] w-12 animate-pulse rounded-md bg-surface-2" />
-              <div className="flex-1 space-y-2 py-1">
-                <div className="h-4 w-3/4 animate-pulse rounded bg-surface-2" />
-                <div className="h-3 w-1/2 animate-pulse rounded bg-surface-2" />
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {resultados && !buscando && (
-        <div className="mt-4 space-y-2">
-          {resultados.map((libro, i) => (
-            <Resultado key={libro.book_id ?? libro.open_lib_key ?? i} libro={libro} onAnadido={onAnadido} alClub={alClub} />
-          ))}
-        </div>
-      )}
-
-      {resultados === null && !buscando && !error && (
-        <p className="mt-4 text-sm leading-relaxed text-ink-mute">
-          Busca por título o por autor. Salen primero los libros que ya tiene alguien del
-          club, que vienen con su portada y sus datos puestos.
-          {alClub && ' Lo que elijas entra como propuesta: el admin decide cuál se lee.'}
-        </p>
-      )}
+    <div aria-busy={buscando}>
+      {libros === null
+        ? Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="flex items-center gap-4 py-[11px]" aria-hidden>
+            <div className="aspect-[2/3] w-[62px] shrink-0 animate-pulse rounded-tapa bg-surface-2" />
+            <div className="flex-1 space-y-2.5"><div className="h-4 w-3/4 animate-pulse rounded bg-surface-2" /><div className="h-3.5 w-1/2 animate-pulse rounded bg-surface-2" /></div>
+          </div>
+        ))
+        : libros.map((libro, i) => (
+          <div key={libro.book_id ?? libro.open_lib_key ?? `${libro.title}-${i}`} className="entra" style={{ '--entra-desde': 'translateY(16px)', '--entra-dura': '360ms', '--entra-espera': `${Math.min(i, 7) * 26}ms` }}>
+            <Resultado libro={libro} onAnadido={onAnadido} alClub={alClub} />
+          </div>
+        ))}
+      {error && <p className="py-3 text-[15px] text-danger">{error}</p>}
+      {/* Mientras se busca no se dice que no está. */}
+      <Fila
+        Icono={IconPencil}
+        titulo={`Apuntar «${consulta}» a mano`}
+        nota={buscando ? 'Buscando…' : libros?.length ? 'Si no es ninguno de estos' : 'No lo hemos encontrado'}
+        onClick={onMano}
+      />
     </div>
+  )
+}
+
+// Sin nada escrito: lo que la gente ha ido añadiendo, para coger de ahí.
+const MURO = 'alta:muro'
+function Inicio({ alClub, estanteria, onAnadido, onMano, onImportar }) {
+  const [todos, setTodos] = useState(() => recordado(MURO) ?? null)
+  const hoja = useHoja()
+  const [elegido, setElegido] = useState(null)
+  useEffect(() => {
+    let vigente = true
+    api('/activity/feed?limit=120').then(r => {
+      const vistos = new Set(), libros = []
+      for (const a of r.items || []) {
+        if (!a.book?.cover_url || vistos.has(a.book.id)) continue
+        vistos.add(a.book.id)
+        libros.push({ ...a.book, book_id: a.book.id })
+      }
+      if (!vigente) return
+      recordar(MURO, libros)
+      setTodos(libros)
+    }).catch(() => {})
+    return () => { vigente = false }
+  }, [])
+  // Lo que ya tenías al llegar aquí no sale; lo que añadas ahora se queda en su
+  // sitio, que si no se recolocaría el muro entero en cada toque.
+  const [mios, setMios] = useState(() => new Set(estanteria.map(e => e.book?.id)))
+  const conTuyos = useRef(estanteria.length > 0)
+  if (!conTuyos.current && estanteria.length) { conTuyos.current = true; setMios(new Set(estanteria.map(e => e.book?.id))) }
+  const libros = useMemo(() => (todos || []).filter(b => !mios.has(b.id)).slice(0, 18), [todos, mios])
+  return (
+    <>
+      {libros.length > 0 && (
+        <>
+          <h3 className="mb-3 mt-3 font-display text-xl font-bold tracking-[-0.02em]">Lo último que ha pasado por aquí</h3>
+          <div className="columns-3 gap-3">
+            {libros.map((b, i) => (
+              <button
+                key={b.id}
+                onClick={() => { setElegido(b); hoja.abrir() }}
+                aria-label={`${b.title}, ver y añadir`}
+                className="entra libro-pulsa mb-3 block w-full break-inside-avoid"
+                style={{ '--entra-desde': 'translateY(22px) scale(.94)', '--entra-dura': '500ms', '--entra-espera': `${80 + i * 22}ms` }}
+              >
+                <Cover url={b.cover_url} title={b.title} priority ajustar />
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <Fila Icono={IconPencil} titulo="Apuntarlo a mano" nota="Para lo que no salga en la búsqueda" onClick={onMano} />
+      {!alClub && <Fila Icono={IconImportar} titulo="Traer una lista entera" nota="De Goodreads o de una hoja de cálculo" onClick={onImportar} />}
+      <HojaInferior abierta={hoja.abierta} titulo={alClub ? 'Proponer este libro' : 'Añadir este libro'} onCerrar={hoja.cerrar}>
+        {elegido && <div className="pb-3"><Resultado key={elegido.id} libro={elegido} onAnadido={onAnadido} alClub={alClub} /></div>}
+      </HojaInferior>
+    </>
+  )
+}
+
+function Fila({ Icono, titulo, nota, onClick }) {
+  return (
+    <button onClick={onClick} data-pulsa="0.98" className="mt-3.5 flex w-full items-center gap-4 rounded-xl2 bg-surface px-[18px] py-4 text-left">
+      <Icono className="h-6 w-6 shrink-0 text-accent" />
+      <span className="min-w-0">
+        <b className="block font-semibold leading-tight [overflow-wrap:anywhere]">{titulo}</b>
+        <span className="mt-0.5 block text-sm text-ink-dim">{nota}</span>
+      </span>
+    </button>
   )
 }
 
@@ -230,7 +237,7 @@ function Resultado({ libro, onAnadido, alClub }) {
   // "Ya lo tienes" es de TU estantería: en el club no dice nada, porque lo que
   // importa ahí es si el libro ya está propuesto, y eso no lo trae la búsqueda
   // — lo contesta el servidor con un 409 al intentarlo.
-  const [estado, setEstado] = useState(!alClub && libro.added_by_me ? 'hecho' : 'quieto')
+  const [estado, setEstado] = useState(!alClub && libro.added_by_me ? 'ya' : 'quieto')
   const avisarAlta = useDeshacerAlta()
 
   async function anadir() {
@@ -243,8 +250,7 @@ function Resultado({ libro, onAnadido, alClub }) {
       setEstado('hecho')
       if (!alClub) avisarAlta(entrada, { onDeshecho: () => setEstado('quieto') })
     } catch (err) {
-      // 409 no es un fallo, es la respuesta: el libro ya estaba. Se queda
-      // dicho en el sitio en vez de parpadear en rojo y volver a ofrecerse.
+      // 409 no es un fallo, es la respuesta: el libro ya estaba.
       if (err?.status === 409) { setEstado('ya'); return }
       setEstado('error')
       setTimeout(() => setEstado('quieto'), 2000)
@@ -252,67 +258,41 @@ function Resultado({ libro, onAnadido, alClub }) {
   }
 
   // Que otro lo tenga no impide añadirlo; solo tenerlo ya tú.
-  const nota = libro.added_by_me
-    ? 'ya lo tienes'
-    : libro.added_by?.length
-      ? `lo tiene ${libro.added_by.slice(0, 2).join(', ')}${libro.added_by.length > 2 ? ` y ${libro.added_by.length - 2} más` : ''}`
-      : null
-
-  // Cada resultado con el color de su portada, como las tarjetas de
-  // «Leyendo» de la estantería (#85).
-
+  const quienes = !libro.added_by_me && libro.added_by?.length
+    ? `Lo tiene ${libro.added_by.slice(0, 2).join(', ')}${libro.added_by.length > 2 ? ` y ${libro.added_by.length - 2} más` : ''}`
+    : null
+  const datos = [libro.year, libro.num_pages && `${libro.num_pages} páginas`].filter(Boolean).join(' · ')
   return (
-    <div className={`${TARJETA_TENIDA} flex items-center gap-3 p-3`}>
-      <TinteDePortada url={libro.cover_url} />
-      <div className="w-12 shrink-0">
-        <Cover url={libro.cover_url} title={libro.title} />
-      </div>
+    <div className="flex items-center gap-4 py-[11px]">
+      <div className="w-[62px] shrink-0"><Cover url={libro.cover_url} title={libro.title} /></div>
       <div className="min-w-0 flex-1">
-        <p className="font-display text-[15px] font-semibold leading-tight">{libro.title}</p>
-        <p className="mt-0.5 truncate text-xs text-ink-mute">{libro.author || 'Sin autor'}</p>
-        {nota && <p className="mt-0.5 truncate text-[11px] text-ink-mute/80">{nota}</p>}
+        <p className="line-clamp-3 text-base font-semibold leading-tight">{libro.title}</p>
+        <p className="mt-0.5 truncate text-sm text-ink-dim">{libro.author || 'Sin autor'}</p>
+        {(quienes || datos) && <p className="mt-0.5 truncate text-sm text-ink-mute">{quienes || datos}</p>}
       </div>
-      <BotonAnadir
-        estado={estado}
-        onAnadir={anadir}
-        etiqueta={alClub ? 'Proponer al club' : 'Añadir a mi estantería'}
-      />
+      {estado === 'ya'
+        ? <span className="shrink-0 text-[13px] font-semibold text-ink-dim">{alClub ? 'Ya está' : 'Ya lo tienes'}</span>
+        : <BotonAnadir estado={estado} onAnadir={anadir} etiqueta={alClub ? 'Proponer al club' : 'Añadir a mi estantería'} />}
     </div>
   )
 }
 
 function BotonAnadir({ estado, onAnadir, etiqueta }) {
-  // Puesto ahora ('hecho') y puesto de antes ('ya') se ven distinto: el
-  // primero es algo que acabas de hacer y se celebra en verde; el segundo solo
-  // informa, y en verde parecería que ha pasado algo cuando no ha pasado nada.
-  if (estado === 'hecho' || estado === 'ya') {
-    return (
-      <motion.span
-        initial={{ transform: 'scale(0.6)', opacity: 0 }}
-        animate={{ transform: 'scale(1)', opacity: 1 }}
-        transition={{ type: 'spring', stiffness: 480, damping: 26 }}
-        title={estado === 'ya' ? 'Ya estaba' : 'Hecho'}
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
-          estado === 'ya' ? 'bg-surface-2 text-ink-mute' : 'bg-read/15 text-read'
-        }`}
-      >
-        <IconCheck className="h-5 w-5" />
-      </motion.span>
-    )
-  }
+  const nodo = useRef(null)
+  const hecho = estado === 'hecho'
+  useEffect(() => {
+    if (hecho) nodo.current?.animate([{ transform: 'scale(.7)' }, { transform: 'scale(1.18)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,1,.3,1)' })
+  }, [hecho])
   return (
-    <motion.button
+    <button
+      ref={nodo}
       onClick={onAnadir}
-      disabled={estado === 'anadiendo'}
+      disabled={estado === 'anadiendo' || hecho}
       data-pulsa="0.92"
-      aria-label={etiqueta}
-      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors ${
-        estado === 'error' ? 'border-danger bg-surface text-danger' : 'border-accent-line bg-surface text-accent'
-      }`}
+      aria-label={hecho ? 'Añadido' : etiqueta}
+      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${hecho ? 'bg-read/20 text-read' : estado === 'error' ? 'bg-danger text-bg' : 'bg-accent text-on-accent'}`}
     >
-      {estado === 'anadiendo'
-        ? <motion.span initial={{ transform: 'rotate(0deg)' }} animate={{ transform: 'rotate(360deg)' }} transition={{ repeat: Infinity, duration: 0.8, ease: 'linear' }} className="flex"><IconPlus className="h-5 w-5" /></motion.span>
-        : <IconPlus className="h-5 w-5" />}
-    </motion.button>
+      {hecho ? <IconCheck className="h-6 w-6" /> : <IconPlus className={`h-6 w-6 ${estado === 'anadiendo' ? 'animate-spin' : ''}`} />}
+    </button>
   )
 }

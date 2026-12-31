@@ -16,7 +16,7 @@ export default function Techo({ titulo, nota = null, sobreColor = false }) {
   const abrirPerfil = useContext(AbrirPerfil)
   const { cuantas } = usePendientes()
   return (
-    <header className={`relative z-[3] pb-2.5 pt-[calc(env(safe-area-inset-top,0px)+12px)] nav:pt-6 ${sobreColor ? 'sobre-color text-white' : ''}`}>
+    <header className={`relative z-[3] pb-2.5 pt-[calc(env(safe-area-inset-top,0px)+var(--aire-techo,0px)+12px)] nav:pt-6 ${sobreColor ? 'sobre-color text-white' : ''}`}>
       <div className="flex min-h-11 items-center gap-1.5">
         <div className="min-w-0 flex-1">
           {/* En /kokito, a la vista siempre: es la misma app que la normal y

@@ -287,7 +287,7 @@ export function usarPaletaDePortada(url) {
   if (actual !== estado) setEstado(actual)
   useEffect(() => {
     let vigente = true
-    colorDePortada(url).then(p => { if (vigente) setEstado({ url, paleta: p || null }) })
+    colorDePortada(url, { urgente: true }).then(p => { if (vigente) setEstado({ url, paleta: p || null }) })
     return () => { vigente = false }
   }, [url])
   return actual.paleta

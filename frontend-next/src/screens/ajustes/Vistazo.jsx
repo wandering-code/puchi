@@ -1,11 +1,10 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../../platform/auth'
 import { api } from '../../platform/api'
 import { recordado, recordar } from '../../platform/memoria'
 import { usarPreferencia } from '../../platform/preferencias'
-import { Cifras, Coleccion, Herramientas, LibrosLeyendo } from '../luniteca/Luniteca'
-import { LunaDelPanel, usarPanel } from '../luniteca/panel'
-import { CajaSeccion, SECCIONES_ESTANTERIA, TituloSeccion, huecoEntreSecciones, usarOrdenDeSecciones, usarSeparacion } from '../luniteca/separacion'
+import { CabeceraLeyendo, Mandos, SeccionesDeEstanteria } from '../luniteca/estanteria'
+import { usarOrdenDeSecciones } from '../luniteca/secciones'
 import { generosDeAutores } from '../luniteca/shelf'
 
 // La vista previa de Ajustes: un trozo de TU Luniteca, con tus libros, pintado
@@ -17,8 +16,8 @@ import { generosDeAutores } from '../luniteca/shelf'
 // Va a escala y sin poder tocarse (inert): se pinta a un ancho de pantalla
 // más grande y se encoge, para que quepan la cabecera y una sección y media
 // en el hueco. Fija arriba mientras se recorren las opciones de debajo.
-const ESCALA = 0.6
-const ALTO = 300
+const ESCALA = 0.52
+const ALTO = 310
 const nada = () => {}
 
 export default function Vistazo() {
@@ -48,7 +47,7 @@ export default function Vistazo() {
   }, [])
 
   return (
-    <div className="sticky top-0 z-20 -mx-5 bg-bg px-5 pb-3 pt-3">
+    <div className="sticky top-0 z-20 -mx-5 bg-bg px-5 pb-3 pt-[calc(env(safe-area-inset-top,0px)+var(--aire-techo,0px)+8px)]">
       <div ref={caja} className="relative overflow-hidden rounded-xl3 border border-line bg-bg sombra-pastilla" style={{ height: ALTO }}>
         {ancho > 0 && shelf && (
           <div
@@ -71,64 +70,30 @@ export default function Vistazo() {
 }
 
 function MiniLuniteca({ shelf }) {
-  // usarPanel sin colgarle la raíz (raiz): así no le cambia el fondo a la
-  // pantalla de Ajustes, que es lo que hace en la Luniteca de verdad.
-  const panel = usarPanel(true)
-  const [separacion] = usarSeparacion()
   const [vista] = usarPreferencia('vista', 'grid')
   const generos = useMemo(() => generosDeAutores(shelf), [shelf])
   const [secciones] = usarOrdenDeSecciones()
   // Una muestra de cada sección, en el orden y con las que se vean.
-  const muestra = useMemo(() => {
+  const { leyendo, grupos } = useMemo(() => {
     const de = (...estados) => shelf.filter(e => estados.includes(e.status))
+    const leidos = de('read').sort((a, b) => String(b.finished_at || '').localeCompare(String(a.finished_at || '')))
+    const ano = leidos[0]?.finished_at?.slice(0, 4) || 'sin-fecha'
     return {
-      reading: de('reading', 'rereading').slice(0, 6),
-      read: de('read').sort((a, b) => String(b.finished_at || '').localeCompare(String(a.finished_at || ''))).slice(0, 10),
-      want: de('want_to_read').slice(0, 10),
-      dropped: de('dropped').slice(0, 8),
+      leyendo: de('reading', 'rereading').slice(0, 4),
+      grupos: {
+        want: de('want_to_read').slice(0, 9),
+        dropped: de('dropped').slice(0, 6),
+        readYearGroups: leidos.length ? [{ year: ano, items: leidos.filter(e => (e.finished_at?.slice(0, 4) || 'sin-fecha') === ano).slice(0, 9) }] : [],
+      },
     }
   }, [shelf])
+  const titulo = <p className="pb-2 pt-4 font-display text-[1.625rem] font-bold tracking-[-0.02em]">Luniteca</p>
 
   return (
-    <div className={panel.claseRaiz}>
-      <header className={panel.claseCabecera}>
-        <LunaDelPanel conPanel={panel.conPanel} />
-        <h2 className="relative font-display text-[1.75rem] font-bold tracking-[-0.02em]">Luniteca</h2>
-        <p className="relative mt-1 text-sm text-ink-dim">
-          {shelf.length} {shelf.length === 1 ? 'libro' : 'libros'} en tu estantería
-        </p>
-        {shelf.length > 0 && <Cifras shelf={shelf} onIr={nada} ocultas={secciones.ocultas} />}
-      </header>
-      <Herramientas
-        panel={panel.barra}
-        vista={vista} onVista={nada}
-        query="" onQuery={nada}
-        onAbrirHoja={nada} onAnadir={nada}
-        ordenActivo={false} filtrosActivos={false}
-      />
-      <div className={`mt-5 ${huecoEntreSecciones(separacion)}`}>
-        {secciones.visibles.filter(id => muestra[id].length > 0).map(id => (
-          <Fragment key={id}>
-            <CajaSeccion variante={separacion} estado={id}>
-              <TituloSeccion
-                variante={separacion}
-                desde={panel.desdeTitulos}
-                label={SECCIONES_ESTANTERIA.find(x => x.id === id).nombre}
-                cuenta={muestra[id].length}
-                estado={id}
-                {...(id === 'reading' ? {} : { plegada: false, onAlternar: nada })}
-              />
-              {id === 'reading'
-                ? <LibrosLeyendo entries={muestra.reading} vista={vista} onAbrir={nada} generosDeAutor={generos} />
-                : (
-                  <div className="pt-3">
-                    <Coleccion entries={muestra[id]} vista={vista} onAbrir={nada} generosDeAutor={generos} />
-                  </div>
-                )}
-            </CajaSeccion>
-          </Fragment>
-        ))}
-      </div>
+    <div>
+      {secciones.ocultas.includes('reading') ? titulo : <CabeceraLeyendo muestra entries={leyendo} onAbrir={nada}>{titulo}</CabeceraLeyendo>}
+      <Mandos vista={vista} onVista={nada} query="" onQuery={nada} onAbrirHoja={nada} filtrado={false} />
+      <SeccionesDeEstanteria grupos={grupos} orden={secciones.visibles.filter(id => id !== 'reading')} vista={vista} onAbrir={nada} generosDeAutor={generos} />
     </div>
   )
 }

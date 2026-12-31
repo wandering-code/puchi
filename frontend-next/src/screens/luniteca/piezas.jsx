@@ -55,7 +55,7 @@ export const RELIEVE_LIBRO = relieveLibro()
 // alargada que 2/3, perdía título y pie por el recorte). Con `ajustar` la
 // caja adopta la proporción REAL de la portada en cuanto se conoce (antes de
 // eso, mientras carga, se usa 2/3 como reserva) y no se recorta nada.
-export function Cover({ url, title, className = '', priority = false, relieve = false, realce = true, ajustar = false }) {
+export function Cover({ url, title, className = '', priority = false, urgente = false, relieve = false, realce = true, ajustar = false }) {
   const [roto, setRoto] = useState(false)
   const [cargada, setCargada] = useState(() => yaVista(url))
   // Con `ajustar`, la proporción real se toma de la caché si ya se conoce, en
@@ -96,7 +96,10 @@ export function Cover({ url, title, className = '', priority = false, relieve = 
             src={url}
             alt=""
             loading={priority ? 'eager' : 'lazy'}
-            decoding="async"
+            // Si ya se ha visto en esta sesión está en memoria: que salga en el
+            // mismo fotograma, o al cambiar de vista vuelan huecos en blanco.
+            decoding={cargada ? 'sync' : 'async'}
+            fetchPriority={urgente ? 'high' : undefined}
             onError={() => setRoto(true)}
             onLoad={e => {
               portadasVistas.add(url)

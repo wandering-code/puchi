@@ -11,6 +11,10 @@
          sobre el teclado y tardaba en recuperar la página al cerrarlo
          (comprobado en dispositivo, issue #134). -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+    <!-- Con font-display: optional solo se usan si llegan a tiempo: pedidas ya,
+         llegan. -->
+    <link rel="preload" href="/fonts/gabarito-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin />
     <meta name="theme-color" content="#ffffff" />
     <!-- iOS 17.4+ ya respeta el manifest, pero las versiones anteriores solo
          miran estas dos metas para abrir sin barra de navegador. -->

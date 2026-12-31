@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useAnimate } from 'motion/react'
 import { api } from '../../platform/api'
 import { useAuth } from '../../platform/auth'
 import {
-  FORMATO_LABEL, etiquetaFormato, paginaDesdeLado, paginaEnLado, readingDatesLabel, statusPatch,
+  etiquetaFormato, paginaDesdeLado, paginaEnLado, readingDatesLabel, statusPatch,
   totalEreader, totalFisico, totalPages,
 } from './shelf'
 import { Chip, Cover, EditableRating, StarRating, StatusChip } from './piezas'

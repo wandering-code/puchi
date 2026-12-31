@@ -17,7 +17,7 @@
 // (quién lo propuso, las notas, cuántas sesiones lleva, la media) no cabe en
 // la forma de una entrada personal y no hay que perderlo.
 
-import { compareEntries, matchesFilters, matchesQuery } from '../luniteca/shelf'
+import { compareEntries, matchesFilters, buscarEn } from '../luniteca/shelf'
 
 export const CLUB_STATUS_LABEL = {
   proposed: 'Propuesto',
@@ -73,7 +73,7 @@ export function comoEntrada(e) {
 // no una lista alfabética para elegir.
 export function agruparClub(lista, { filters, query, sort }) {
   const s = lista || []
-  const visible = s.filter(e => matchesFilters(e, filters) && matchesQuery(e, query))
+  const visible = buscarEn(s.filter(e => matchesFilters(e, filters)), query)
 
   const deEstado = estado => visible.filter(e => e.club.status === estado)
 

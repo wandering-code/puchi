@@ -648,7 +648,7 @@ export function usarLomosTorcidos() {
   return [torcidos !== false, poner]
 }
 
-export default function Lomos({ entries, onAbrir, fueraId = null, generosDeAutor = null, progreso = null }) {
+export default function Lomos({ entries, onAbrir, generosDeAutor = null, progreso = null }) {
   const [torcidos] = usarLomosTorcidos()
   const EntreLibros = usarPiezaDeAdorno('entreLibros')
   // Las medidas del texto dependen de la fuente, y las fuentes propias llegan
@@ -747,7 +747,6 @@ export default function Lomos({ entries, onAbrir, fueraId = null, generosDeAutor
           entry={e}
           onAbrir={onAbrir}
           revision={revision}
-          volando={e.id === fueraId}
           sinPrisa={seAcabaLaEspera}
           generoDelAutor={generosDeAutor?.get(claveAutor(e.book.author)) || null}
           // Los que todavía no toca se montan VACÍOS: ocupan su sitio exacto
@@ -877,7 +876,7 @@ function capasDeFondo({ libro, paleta, claro, alto, conNervios, tapaDura }) {
   }
 }
 
-const Lomo = memo(function Lomo({ entry, onAbrir, volando = false, sinPrisa = false, generoDelAutor = null, conContenido = true, torcidos = true, progreso = null }) {
+const Lomo = memo(function Lomo({ entry, onAbrir, sinPrisa = false, generoDelAutor = null, conContenido = true, torcidos = true, progreso = null }) {
   // Una sola vez: antes se medía aquí y otra vez dentro de argumentosDeTexto,
   // y con la balda entera montada eso era el doble de trabajo por lomo.
   const medido = medidas(entry, generoDelAutor)
@@ -994,6 +993,9 @@ const Lomo = memo(function Lomo({ entry, onAbrir, volando = false, sinPrisa = fa
     >
       <button
         ref={boton}
+        data-libro={entry.id}
+        data-tapa
+        data-canto
         // Se pasa el nodo: la animación de abrir clona este mismo lomo para
         // que el que sale volando sea idéntico al que estaba en la balda.
         onClick={ev => onAbrir(entry, ev.currentTarget)}
@@ -1002,7 +1004,7 @@ const Lomo = memo(function Lomo({ entry, onAbrir, volando = false, sinPrisa = fa
         onPointerDown={() => precargarImagen(libro.cover_url, { urgente: true })}
         aria-label={libro.title}
         title={`${libro.title}${libro.author ? ` — ${libro.author}` : ''}`}
-        className={`relative overflow-hidden transition-[background-color,transform] duration-300 active:translate-y-[-4px] ${volando ? 'invisible' : ''} ${llegando ? 'lomo-llega' : ''}`}
+        className={`relative overflow-hidden transition-[background-color,transform] duration-300 active:translate-y-[-4px] ${llegando ? 'lomo-llega' : ''}`}
         onAnimationEnd={() => setLlegando(false)}
         style={{
           width: anchoEfectivo,

@@ -6,13 +6,13 @@
    solos. Dos atributos en el selector para ganar por especificidad. */
 
 :root[data-evento="navidad"]:not([data-tema="oscuro"]) {
-  --color-bg:        #f3efe7;
-  --color-surface:   #fffdf9;
-  --color-surface-2: #e5ddd0;
-  --color-line:      #d8cebd;
+  --color-bg:        #fcfbf8;
+  --color-surface:   #f2f0ea;
+  --color-surface-2: #e5e2d9;
+  --color-line:      #dfdbd0;
   --color-ink:       #1f2420;   /* tinta con un punto de abeto */
   --color-ink-dim:   #5f6962;
-  --color-ink-mute:  #7d8680;
+  --color-ink-mute:  #6c756f;
   --color-accent:    #b02a2f;   /* rojo de lazo */
   --color-accent-soft: rgba(176,42,47,0.11);
   --color-accent-line: rgba(176,42,47,0.34);
@@ -176,3 +176,7 @@
   .nv-titila { animation: none !important; }
   .nv-cae { display: none; }
 }
+
+/* La guirnalda cuelga del borde de arriba: la cabecera de cada pantalla le
+   deja el sitio. */
+:root[data-evento="navidad"] { --aire-techo: 18px; }
