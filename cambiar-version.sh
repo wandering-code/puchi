@@ -10,7 +10,8 @@
 #
 # La anterior está ya compilada en /home/wander/apps/puchi-antes-aspecto, así que
 # el cambio es instantáneo: no compila nada. Por si hiciera falta también:
-#   - Servidor de antes: imagen puchi_backend:antes-aspecto-nuevo.
+#   - Servidor de antes (el código va montado y se recarga solo):
+#     git checkout produccion-antes-aspecto-nuevo -- backend/main.py backend/novedades.py
 #   - Datos de antes: /mnt/backups/puchi/puchi_antes_aspecto_nuevo_20261231.dump y
 #     puchi_uploads_antes_aspecto_nuevo_20261231.tar.gz (para restaurarlos, ver la
 #     cabecera de backup.sh).
