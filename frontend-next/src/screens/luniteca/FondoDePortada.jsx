@@ -22,25 +22,58 @@ function difuminar(img) {
   return de
 }
 
+// La portada a dos tintas, para «Cantos»: en gris y estampada sobre el color del
+// libro. Se dibuja una vez y queda quieta; sin leer píxeles, que con las portadas
+// de otros sitios no se puede.
+function estampar(img, color) {
+  const w = 720, h = 960, gris = lienzo(w, h), g = gris.getContext('2d')
+  g.imageSmoothingQuality = 'high'
+  // A lo ancho y algo más, y desde arriba: es donde suele estar el dibujo.
+  const k = Math.max(w / img.naturalWidth, h / img.naturalHeight) * 1.18
+  g.drawImage(img, (w - img.naturalWidth * k) / 2, -img.naturalHeight * k * 0.03, img.naturalWidth * k, img.naturalHeight * k)
+  g.globalCompositeOperation = 'saturation'
+  g.fillStyle = '#808080'
+  g.fillRect(0, 0, w, h)
+  const c = lienzo(w, h), x = c.getContext('2d')
+  x.fillStyle = color
+  x.fillRect(0, 0, w, h)
+  x.globalCompositeOperation = 'hard-light'
+  x.globalAlpha = 0.5
+  x.drawImage(gris, 0, 0)
+  x.globalCompositeOperation = 'multiply'
+  x.globalAlpha = 0.55
+  x.fillStyle = color
+  x.fillRect(0, 0, w, h)
+  return c
+}
+
+export function EstampaDePortada({ url, color }) {
+  return <Dibujo url={url} clave={`${color}|${url}`} hacer={(img, nodo) => estampar(img, getComputedStyle(nodo).backgroundColor)} />
+}
+
 export default function FondoDePortada({ url }) {
+  return <Dibujo url={url} clave={url} hacer={difuminar} />
+}
+
+function Dibujo({ url, clave, hacer }) {
   const ref = useRef(null)
   useLayoutEffect(() => {
     const destino = ref.current
     let vigente = true
     const pintar = () => {
-      const de = hechas.get(url)
+      const de = hechas.get(clave)
       destino.width = de.width; destino.height = de.height
       destino.getContext('2d').drawImage(de, 0, 0)
       destino.dataset.lista = ''
     }
     delete destino.dataset.lista // que no asome la del libro anterior
     if (!url) return
-    if (hechas.has(url)) { pintar(); return }
+    if (hechas.has(clave)) { pintar(); return }
     const img = new Image()
     const lista = () => {
       if (!vigente || !img.naturalWidth) return
-      if (hechas.size > 40) hechas.delete(hechas.keys().next().value)
-      hechas.set(url, difuminar(img))
+      if (hechas.size > 24) hechas.delete(hechas.keys().next().value)
+      hechas.set(clave, hacer(img, destino))
       pintar()
     }
     img.src = url
@@ -51,6 +84,7 @@ export default function FondoDePortada({ url }) {
       destino.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: 'ease-out' })
     }
     return () => { vigente = false }
-  }, [url])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clave])
   return <canvas ref={ref} aria-hidden />
 }

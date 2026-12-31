@@ -107,10 +107,13 @@
   .nota-tapa { top: 0; right: 0; border-radius: 0; }
 
   /* La ficha: el título encima, en grande, y la portada apoyada abajo. */
-  .ficha-cartel { --ancha: min(40vw, 190px); display: grid; grid-template-columns: minmax(0, 1fr); padding: calc(env(safe-area-inset-top, 0px) + 88px) 20px 22px; }
+  .ficha-cartel { --ancha: min(40vw, 190px); display: grid; grid-template-columns: minmax(0, 1fr); --arriba: calc(env(safe-area-inset-top, 0px) + 88px); --lados: 20px; --abajo: 22px; padding: var(--arriba) var(--lados) var(--abajo); }
   .ficha-cartel:not(:has(> .ficha-cabeza)) { justify-items: center; }
   .ficha-fondo::before, .ficha-tinte { background: oklch(from var(--c) clamp(.3, l, .5) c h); }
-  .ficha-cabeza { position: relative; grid-area: 1 / 1; color: #fff; }
+  .ficha-cabeza { position: relative; isolation: isolate; grid-area: 1 / 1; color: #fff; }
+  /* La portada a dos tintas, hasta los bordes del color. */
+  .ficha-cabeza > canvas { position: absolute; z-index: -1; left: calc(var(--lados) * -1); top: calc(var(--arriba) * -1); width: calc(100% + var(--lados) * 2); height: calc(100% + var(--arriba) + var(--abajo)); object-fit: cover; background: oklch(from var(--c) clamp(.3, l, .5) c h); }
+  .ficha-cabeza > canvas:not([data-lista]) { visibility: hidden; }
   .ficha-cabeza + .ficha-portada { grid-area: 1 / 1; place-self: end start; }
   .ficha-portada { width: var(--ancha); }
   .ficha-portada .sombra-portada { box-shadow: 0 10px 24px -10px rgb(0 0 0 / .5); }
@@ -237,7 +240,7 @@
     .lateral-lista > a { padding-inline: 31px; }
     .lateral-lista > i { background: linear-gradient(var(--color-accent) 0 0) 0 0 / 6px 100% no-repeat, var(--color-surface); right: 2px; }
     .lateral-lista > a[aria-current] { color: var(--color-ink); }
-    .ficha-cartel { --ancha: calc(var(--ancho-cartel) * .56); grid-template-rows: minmax(0, 1fr); align-content: stretch; align-items: stretch; padding: 34px 28px; }
+    .ficha-cartel { --ancha: calc(var(--ancho-cartel) * .56); grid-template-rows: minmax(0, 1fr); align-content: stretch; align-items: stretch; --arriba: 34px; --lados: 28px; --abajo: 34px; }
     .ficha-portada { width: var(--ancha); }
     .titular { height: 100%; grid-template-rows: auto auto minmax(0, 1fr) auto; }
     .titular > div { display: contents; }

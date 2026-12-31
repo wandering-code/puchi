@@ -83,6 +83,13 @@ function sacar(cartel, destino, origen, a, b, abriendo) {
   Object.assign(lomo.style, { position: 'absolute', right: '100%', top: `${(b.height - alto) / 2}px`, width: `${ancho}px`, height: `${alto}px`, opacity: 1, transition: 'none', transform: 'none', transformOrigin: '100% 50%' })
   if (tumbado) {
     const franja = origen.cloneNode(true)
+    // Suelta pierde lo que le daba la lista donde estaba (márgenes, tamaño de
+    // letra): se le deja puesto, o el título daría un tirón en el relevo.
+    const suyos = [origen, ...origen.querySelectorAll('*')]
+    ;[franja, ...franja.querySelectorAll('*')].forEach((e, i) => {
+      const de = getComputedStyle(suyos[i])
+      for (const p of ['padding', 'gap', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing']) e.style[p] = de[p]
+    })
     Object.assign(franja.style, { position: 'absolute', left: `${(ancho - alto) / 2}px`, top: `${(alto - ancho) / 2}px`, width: `${alto}px`, height: `${ancho}px`, opacity: 1, transform: 'rotate(90deg)' })
     lomo.append(franja)
   }
@@ -94,9 +101,17 @@ function sacar(cartel, destino, origen, a, b, abriendo) {
     const dentro = pose(x, y, s, 90, torcido), fuera = tumbado ? pose(x + 34, y, s, 90, -90) : pose(x, y - 38, s * 1.03, 90), frente = pose(0, 0, 1, 0)
     return cual.animate(abriendo
       ? [{ ...dentro, easing: 'cubic-bezier(.3, 0, .3, 1)' }, { ...fuera, offset: 0.27, easing: 'cubic-bezier(.4, .1, .15, 1)' }, frente]
-      : [{ ...frente, easing: 'cubic-bezier(.45, .05, .25, 1)' }, { ...fuera, offset: 0.7, easing: 'cubic-bezier(.5, 0, .4, 1)' }, dentro], { duration: abriendo ? 780 : 700, fill: 'both' })
+      // Tumbado vuelve derecho a su sitio, de una vez: pasarse y encajar de lado
+      // se veía como un tirón al final.
+      : tumbado ? [{ ...frente, easing: 'cubic-bezier(.4, .05, .15, 1)' }, dentro]
+        : [{ ...frente, easing: 'cubic-bezier(.45, .05, .25, 1)' }, { ...fuera, offset: 0.7, easing: 'cubic-bezier(.5, 0, .4, 1)' }, dentro], { duration: abriendo ? 780 : tumbado ? 620 : 700, fill: 'both' })
   }
-  return { anima: [girar(cara, 0, 1), girar(lomo, 90, 1 / s)], quitar: () => caja.remove() }
+  // De perfil no se ve portada, pero Safari pinta un pico de ella al lado de la
+  // franja: mientras está de canto, fuera.
+  const perfil = tumbado ? [cara.animate(abriendo
+    ? [{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 1, offset: 0.36 }, { opacity: 1 }]
+    : [{ opacity: 1 }, { opacity: 1, offset: 0.66 }, { opacity: 0, offset: 0.76 }, { opacity: 0 }], { duration: abriendo ? 780 : 620, fill: 'both' })] : []
+  return { anima: [girar(cara, 0, 1), girar(lomo, 90, 1 / s), ...perfil], quitar: () => caja.remove() }
 }
 
 // La portada de la ficha, copiada y suelta por encima de ella.
@@ -136,6 +151,10 @@ function crecer({ tinte, cabeza, fondo }, a) {
   return [
     [tinte, [{ transform: `translate(${a.left - t.left}px, ${a.top - t.top}px) scale(${a.width / t.width}, ${a.height / t.height})` }, { transform: 'none' }]],
     [cabeza, [{ clipPath: ventana(a) }, { clipPath: ventana(t) }]],
+    // La estampa llega según se abre: en la franja solo hay color.
+    ...[...cabeza.querySelectorAll(':scope > canvas')].map(e => [e, [{ opacity: 0 }, { opacity: 1 }]]),
+    // Con la ventana casi del tamaño de la franja, asomarían trozos del título.
+    ...[...cabeza.querySelectorAll(':scope > .titular')].map(e => [e, [{ opacity: 0 }, { opacity: 0, offset: 0.12 }, { opacity: 1, offset: 0.4 }, { opacity: 1 }]]),
     // Lo que hay detrás solo hace falta al tirar de la ficha, ya abierta.
     [fondo, [{ opacity: 0 }, { opacity: 0 }]],
   ]
@@ -257,7 +276,7 @@ export function crearVuelo(buscar, piezas) {
     }
     else {
       buscadorDelante(a, [{ opacity: arrastrada ? 1 : 0 }, { opacity: 0, offset: 0.25 }, { opacity: 0, offset: 0.45 }, { opacity: 1, offset: 0.7 }, { opacity: 1 }], canto ? 740 : 460)
-      if (creciendo(nodos)) for (const [e, [de, hasta]] of crecer(nodos, a)) mover(e, [hasta, de], { duration: 420, easing: 'cubic-bezier(.45, 0, .2, 1)' })
+      if (creciendo(nodos)) for (const [e, kf] of crecer(nodos, a)) mover(e, kf.map(k => (k.offset ? { ...k, offset: 1 - k.offset } : k)).reverse(), { duration: 420, easing: 'cubic-bezier(.45, 0, .2, 1)' })
       else for (const e of fondos) mover(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out' })
       const hueco = Math.max(0, innerHeight - papel.getBoundingClientRect().top)
       mover(papel, [{ transform: 'none' }, { transform: `translateY(${hueco}px)` }], arrastrada ? caida(hueco, v) : { duration: 340, easing: 'cubic-bezier(.45, 0, .7, .5)' })

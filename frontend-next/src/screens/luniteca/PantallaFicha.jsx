@@ -8,7 +8,7 @@ import { ponerBarraDeFicha } from '../../platform/tema'
 import { usarPaletaDePortada } from './colorPortada'
 import { proporcionConocida, proporcionFoto } from './proporcionLomo'
 import { caida, crearVuelo } from './vuelo'
-import FondoDePortada from './FondoDePortada'
+import FondoDePortada, { EstampaDePortada } from './FondoDePortada'
 
 // La ficha de un libro, a pantalla completa: arriba el color de la portada con
 // la portada en grande, y debajo un papel que sube con todo lo demás. La usan
@@ -232,7 +232,7 @@ export default function PantallaFicha({
           <div ref={poner('cartel')} className="ficha-cartel">
             <i ref={poner('tinte')} className="ficha-tinte" aria-hidden>{!cabeza && <FondoDePortada url={portadaUrl} />}</i>
             {/* En «Cantos» el título va arriba, sobre el color. */}
-            {cabeza && <div ref={poner('cabeza')} className="ficha-cabeza">{cabeza}</div>}
+            {cabeza && <div ref={poner('cabeza')} className="ficha-cabeza">{paleta && <EstampaDePortada url={portadaUrl} color={color} />}{cabeza}</div>}
             <div ref={poner('destino')} key={clave} data-portada-ficha className="ficha-portada">{portada}</div>
           </div>
           <div ref={poner('papel')} className="ficha-papel">
