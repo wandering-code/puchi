@@ -268,7 +268,7 @@ export class Listados extends Component {
   }
 
   secciones() {
-    return [...this.raiz.querySelectorAll('.seccion[data-seccion]')].map(e => [e, e.getBoundingClientRect()])
+    return [...this.raiz.querySelectorAll('[data-seccion]')].map(e => [e, e.getBoundingClientRect()])
   }
 
   getSnapshotBeforeUpdate(antes) {
@@ -372,7 +372,7 @@ function usarAbierta(clave, deEntrada) {
 
 // Una sección que se pliega. Plegada enseña un montón con sus primeras
 // portadas, que al abrirla vuelan a su sitio. Con `children` lleva dentro otras
-// (los años de lo leído). `dentro`: es una de esas, sin hoja propia.
+// (los años de lo leído). `dentro`: es una de esas.
 export const Plegado = memo(function Plegado({ clave = null, titulo, detalle = null, cuenta = null, estado = null, dentro = false, abiertoDeEntrada = false, entries, vista, conNota = false, onAbrir, generosDeAutor, children = null }) {
   const [abierta, ponerAbierta] = usarAbierta(clave, abiertoDeEntrada)
   const [saliendo, ponerSaliendo] = useState(false)
@@ -383,9 +383,9 @@ export const Plegado = memo(function Plegado({ clave = null, titulo, detalle = n
     const abre = !abierta
     if (quieto()) { ponerAbierta(abre); return }
     const listados = sec.closest('[data-listados]'), zona = sec.closest('[data-scroll="pantalla"]')
-    // Las hojas que cambian de alto: la suya y, en un año, la de «Leídos».
+    // Las hojas que cambian de alto: la suya y, en un año, también la de «Leídos».
     const hojas = []
-    for (let e = sec; e && e !== listados; e = e.parentElement) if (e.matches('.seccion')) hojas.push([e, e.offsetHeight])
+    for (let e = sec; e && e !== listados; e = e.parentElement) if (e.matches('.seccion, .seccion-ano')) hojas.push([e, e.offsetHeight])
     const alto = sec.offsetHeight, arriba = sec.getBoundingClientRect().top
     const desde = [...sec.querySelectorAll(':scope > .plegado-cabeza .monton > *')].map(m => m.getBoundingClientRect())
     flushSync(() => { ponerAbierta(abre); ponerSaliendo(!abre) })
@@ -423,10 +423,7 @@ export const Plegado = memo(function Plegado({ clave = null, titulo, detalle = n
     cola.className = 'seccion-cola'
     listados.append(cola)
     const baja = cola.animate(pasos, t)
-    // Un año abierto ya mide lo suyo: sin quitarle el fondo, asomaría por las
-    // esquinas redondeadas de lo que lleva encima mientras baja.
-    if (dentro && abre) sec.style.background = 'none'
-    baja.onfinish = baja.oncancel = () => { cola.remove(); sec.style.background = '' }
+    baja.onfinish = baja.oncancel = () => cola.remove()
 
     if (!abre) {
       lote.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = () => ponerSaliendo(false)
@@ -441,8 +438,8 @@ export const Plegado = memo(function Plegado({ clave = null, titulo, detalle = n
   }
 
   return (
-    <section ref={raiz} className={dentro ? 'seccion-ano' : 'seccion'} data-seccion={dentro ? undefined : estado}>
-      {!dentro && <Fondo />}
+    <section ref={raiz} className={dentro ? 'seccion-ano' : 'seccion'} data-seccion={dentro ? `ano-${titulo}` : estado}>
+      <Fondo />
       <button onClick={alternar} aria-expanded={abierta} className="plegado-cabeza">
         {dentro ? <b className="font-display text-xl font-bold leading-none tracking-[-0.02em]">{titulo}</b> : <Rotulo cuenta={cuenta} estado={estado}>{titulo}</Rotulo>}
         {detalle && <span className="text-[15px] text-ink-dim">{detalle}</span>}

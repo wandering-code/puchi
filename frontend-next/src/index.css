@@ -830,23 +830,43 @@
 /* Una sección es una hoja un poco levantada. Las de detrás pasan por encima al
    plegar y desplegar: cada una lleva a la espalda un trozo de página (::before)
    que tapa el hueco entre las dos, con la sombra de la de arriba pintada. */
-.seccion { --hoja: color-mix(in srgb, var(--color-surface) 38%, var(--color-bg)); --borde-hoja: color-mix(in srgb, var(--color-line) 45%, var(--hoja)); --sombra-hoja: radial-gradient(50% 100% at 50% 0, rgb(var(--color-sombra) / .07), transparent); position: relative; isolation: isolate; margin: 16px -10px 0; padding-inline: 14px; }
-:root[data-tema="oscuro"] .seccion { --sombra-hoja: radial-gradient(50% 100% at 50% 0, rgb(0 0 0 / .3), transparent); }
+.seccion { --hoja-seccion: color-mix(in srgb, var(--color-surface) 60%, var(--color-bg)); --hoja: var(--hoja-seccion); --sombra-hoja: radial-gradient(50% 100% at 50% 0, rgb(var(--color-sombra) / .08), transparent); position: relative; isolation: isolate; margin: 16px -10px 0; padding-inline: 14px; }
+:root[data-tema="oscuro"] .seccion { --sombra-hoja: radial-gradient(50% 100% at 50% 0, rgb(0 0 0 / .34), transparent); }
 .seccion::before { content: ''; position: absolute; z-index: -2; inset: -16px -10px auto; height: 44px; background: var(--sombra-hoja) 50% 0 / calc(100% - 60px) 14px no-repeat, var(--color-bg); }
 .seccion:first-child::before { display: none; }
-.fondo-seccion { position: absolute; z-index: -1; inset: 0; pointer-events: none; }
-.fondo-seccion > i { position: absolute; left: 0; right: 0; background: var(--hoja); border: 0 solid var(--borde-hoja); }
-.fondo-seccion > :nth-child(1) { top: 0; height: 28px; border-width: 1px 1px 0; border-radius: 28px 28px 0 0; }
-.fondo-seccion > :nth-child(2) { top: 27px; bottom: 27px; border-width: 0 1px; transform-origin: 0 0; }
-.fondo-seccion > :nth-child(3) { bottom: 0; height: 28px; border-width: 0 1px 1px; border-radius: 0 0 28px 28px; }
-.fondo-seccion > :nth-child(3)::after { content: ''; position: absolute; top: calc(100% + 1px); left: 20px; right: 20px; height: 14px; background: var(--sombra-hoja); }
-.seccion-ano { position: relative; margin-inline: -13px; padding-inline: 13px; background: var(--hoja); }
-.seccion-ano:last-child { border-radius: 0 0 27px 27px; }
+/* Y detrás de sus esquinas de abajo, para lo que pase por debajo de ella. */
+.seccion::after, .seccion-ano::after { content: ''; position: absolute; z-index: -2; inset: auto 0 -2px; height: 30px; background: var(--color-bg); }
+.fondo-seccion { --r: 28px; position: absolute; z-index: -1; inset: 0; pointer-events: none; }
+.fondo-seccion > i { position: absolute; left: 0; right: 0; background: var(--hoja); }
+.fondo-seccion > :nth-child(1) { top: 0; height: 28px; border-radius: var(--r) var(--r) 0 0; }
+.fondo-seccion > :nth-child(2) { top: 27px; bottom: 27px; transform-origin: 0 0; }
+.fondo-seccion > :nth-child(3) { bottom: 0; height: 28px; border-radius: 0 0 var(--r) var(--r); }
+.fondo-seccion > :nth-child(3)::after { content: ''; position: absolute; top: 100%; left: 20px; right: 20px; height: 14px; background: var(--sombra-hoja); }
+/* Cada año es otra hoja, más clara, apoyada en la de «Leídos». Mismo mecanismo:
+   el ::before tapa el hueco con la de arriba y el ::after del último, el de abajo. */
+.seccion-ano { --hoja: var(--color-bg); position: relative; isolation: isolate; margin: 0 -8px; padding-inline: 8px; }
+:root[data-tema="oscuro"] .seccion-ano { --hoja: color-mix(in srgb, var(--color-surface-2) 55%, var(--color-surface)); }
+.seccion-ano + .seccion-ano { margin-top: 9px; }
+.seccion-ano > .fondo-seccion { --r: 22px; }
+.seccion-ano + .seccion-ano::before { content: ''; position: absolute; z-index: -2; inset: -9px 0 auto; height: 37px; background: var(--sombra-hoja) 50% 0 / calc(100% - 40px) 9px no-repeat, var(--hoja-seccion); }
+.seccion-ano::after { background: var(--hoja-seccion); }
+/* Con las esquinas de «Leídos», y fuera de ellas el color de la página. */
+.seccion-ano:last-child::after {
+  inset: auto -6px -8px; height: 38px;
+  background:
+    linear-gradient(var(--hoja-seccion) 0 0) 0 0 / 100% 9px no-repeat,
+    linear-gradient(var(--hoja-seccion) 0 0) 50% 0 / calc(100% - 54px) 36px no-repeat,
+    radial-gradient(circle at 100% 0, var(--hoja-seccion) 27.5px, transparent 28px) 0 8px / 28px 28px no-repeat,
+    radial-gradient(circle at 0 0, var(--hoja-seccion) 27.5px, transparent 28px) 100% 8px / 28px 28px no-repeat,
+    var(--color-bg);
+}
+.seccion-ano > .fondo-seccion > :nth-child(3)::after { height: 9px; }
+.seccion-ano:last-child > .fondo-seccion > :nth-child(3)::after { height: 6px; }
 .seccion-lote { padding-bottom: 18px; }
-.seccion-lote:has(> .seccion-ano) { padding-bottom: 1px; }
-.seccion-ano + .seccion-ano::before { content: ''; position: absolute; top: 0; left: 14px; right: 14px; height: 1px; background: var(--borde-hoja); }
+.seccion-lote:has(> .seccion-ano) { padding-bottom: 6px; }
 /* Al plegarse, lo de dentro se queda donde estaba mientras lo de debajo sube. */
 .seccion-lote[data-saliendo] { position: absolute; top: 100%; left: 14px; right: 14px; pointer-events: none; z-index: -1; }
+.seccion-ano > .seccion-lote[data-saliendo] { left: 8px; right: 8px; }
 .seccion-cola { position: absolute; top: 100%; left: -20px; right: -20px; height: 100vh; background: var(--color-bg); pointer-events: none; }
 
 /* ── Inicio ─────────────────────────────────────────────────────────────── */
@@ -863,10 +883,10 @@
 :root { --hoja-suelta: color-mix(in srgb, var(--color-surface) 62%, var(--color-bg)); }
 .otros-leyendo b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 15px; font-weight: 600; line-height: 1.2; }
 .otros-leyendo small { display: block; margin-top: 3px; font-size: 13px; color: var(--color-ink-dim); }
-.quedada { display: flex; align-items: center; gap: 16px; width: 100%; padding: 16px; border-radius: 28px; text-align: left; background: var(--hoja-suelta); border: 1px solid var(--color-line); }
+.quedada { display: flex; align-items: center; gap: 16px; width: 100%; padding: 16px; border-radius: 28px; text-align: left; background: var(--hoja-suelta); }
 .quedada-dia { flex: none; width: 58px; padding: 9px 0 8px; border-radius: 16px; background: var(--color-bg); text-align: center; font-size: 14px; line-height: 1.1; color: var(--color-ink-dim); }
 .quedada-dia > b { display: block; font-family: var(--font-display); font-size: 27px; font-weight: 700; line-height: 1; color: var(--color-accent); }
-.ano-tuyo { padding: 22px 20px 16px; border-radius: 28px; background: var(--hoja-suelta); border: 1px solid var(--color-line); }
+.ano-tuyo { padding: 22px 20px 16px; border-radius: 28px; background: var(--hoja-suelta); }
 .ano-cifras { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--color-ink-dim); }
 .ano-cifras b { display: block; font-family: var(--font-display); font-size: 38px; font-weight: 700; line-height: 1; letter-spacing: -.03em; color: var(--color-ink); font-variant-numeric: tabular-nums; }
 /* Un montón de libros por mes. Si son muchos, se pisan y asoma solo el borde. */
@@ -894,7 +914,7 @@
 .libro-pulsa { transition: transform .35s var(--ease-out-soft); }
 .libro-pulsa:active { transform: scale(.97); }
 .plegado-cabeza { display: flex; align-items: center; gap: 10px; width: 100%; height: 66px; text-align: left; }
-.seccion-ano > .plegado-cabeza { height: 62px; }
+.seccion-ano > .plegado-cabeza { height: 60px; }
 .monton { display: flex; margin-left: auto; transition: opacity .2s .16s; }
 .monton > * { width: 34px; box-shadow: 0 0 0 2px var(--hoja); }
 .monton > * + * { margin-left: -12px; }
