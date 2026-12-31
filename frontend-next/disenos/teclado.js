@@ -38,7 +38,7 @@ export function enfocar(campo) {
 }
 
 export function vigilarTeclado() {
-  let desde = null, espera = 0, salida = 0
+  let desde = null, espera = 0, salida = 0, devolver = 0
   const revelar = () => {
     clearTimeout(espera)
     espera = setTimeout(() => {
@@ -66,6 +66,9 @@ export function vigilarTeclado() {
   document.addEventListener('focusout', () => {
     clearTimeout(salida)
     salida = setTimeout(() => { if (!escribiendo()) { document.body.classList.remove('escribe'); poner(0) } }, 60)
+    // iOS 26 a veces no devuelve la página a su sitio al cerrar el teclado. Con él ya fuera, se le recuerda.
+    clearTimeout(devolver)
+    devolver = setTimeout(() => { if (!escribiendo() && (vv?.offsetTop > 0 || scrollY > 0)) scrollTo(0, 0) }, 450)
   })
   if (!tactil) return
   document.addEventListener('touchstart', (e) => { const t = e.touches[0]; desde = { x: t.clientX, y: t.clientY } }, { passive: true })

@@ -213,7 +213,9 @@ function abrirAño(k) {
 }
 
 // ─── Luniteca ─────────────────────────────────────────────────────────────
-const buscador = () => `<label class="campo buscar">${ico('lupa')}<input id="filtro" type="search" enterkeyhint="search" autocomplete="off" placeholder="Buscar">${d === 'a' ? `<button type="button" class="boton-filtro${genero || orden !== 'añadido' ? ' puesto' : ''}" data-filtros aria-label="Filtrar y ordenar">${ico('filtro')}</button>` : ''}</label>`
+const buscador = () => d === 'a'
+  ? `<div class="campo buscar"><button class="ir-buscar" data-buscar>${ico('lupa')}Buscar</button><button type="button" class="boton-filtro${genero || orden !== 'añadido' ? ' puesto' : ''}" data-filtros aria-label="Filtrar y ordenar">${ico('filtro')}</button></div>`
+  : `<label class="campo buscar">${ico('lupa')}<input id="filtro" type="search" enterkeyhint="search" autocomplete="off" placeholder="Buscar"></label>`
 const yo = () => `<button class="yo" data-perfil aria-label="Tu perfil"><img src="/avatars/cat-surprised.svg" alt=""></button>`
 const techo = (t) => `<header class="techo"><b>${t}</b><span><button class="campana" data-luego aria-label="Avisos, 1 sin ver">${ico('campana')}<i></i></button>${yo()}</span></header>`
 const titulo = (t, n) => `<h2>${t}<small>${n}</small></h2>`
@@ -224,7 +226,7 @@ const LUNITECA = {
     const tono = L.map((b, i) => `${b.c} ${L.length > 1 ? Math.round((i / (L.length - 1)) * 100) : 0}%`)
     return `<section class="leyendo" style="--tono:${L.length > 1 ? `linear-gradient(100deg in oklab, ${tono.join(', ')})` : L[0]?.c ?? 'var(--ac)'}">${techo('Luniteca')}
       ${L.length ? `<div class="mesa n${Math.min(L.length, 4)}">${L.map((b) => boton(b, `<span class="pie-libro">${portada(b)}</span><span class="dice"><b>${esc(b.t)}</b><small>${esc(b.a)}</small><span class="avance"><i style="transform:scaleX(${b.cp / b.n})"></i></span><em>${pct(b)} %<small> · pág. ${b.cp}</small></em></span>`)).join('')}</div>` : '<p class="nada-abierto">No tienes ningún libro empezado.</p>'}</section>
-    <div class="cuerpo"><div class="mandos-libros">${buscador()}${mandos()}</div><div id="resto">${resto()}</div><div class="hueco"></div></div>`
+    <div class="cuerpo"><div class="mandos-libros">${buscador()}${mandos()}</div><div id="resto">${resto()}</div></div>`
   },
   b() {
     const alto = (b) => 76 + (b.id * 37) % 25
@@ -264,39 +266,43 @@ function carril() {
   pintar()
 }
 
-// Desplaza ya y anima la diferencia con transform. Un scroll suave se corta en cuanto cambia la lista, y
-// compite con lo que hace el navegador al sacar el teclado.
-function llevar(y) {
-  const antes = vista.scrollTop
-  vista.scrollTop = y
-  const dy = vista.scrollTop - antes
-  if (dy && !matchMedia('(prefers-reduced-motion: reduce)').matches) for (const e of vista.children) e.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 420, easing: muelle })
-}
 function filtrar() {
   const resto_ = $('#resto'), campo = $('#filtro')
   if (!campo) return
   const inicial = resto_.innerHTML
   campo.addEventListener('input', () => {
     const q = sinTildes(campo.value.trim())
-    if (!q) { if (d === 'a') pintarResto(); else resto_.innerHTML = inicial; return }
-    // Primero lo que empieza por lo escrito (de cualquier palabra); luego lo que lo lleva dentro.
-    const texto = (b) => ` ${sinTildes(`${b.t} ${b.a}`)}`, empieza = (b) => texto(b).includes(` ${q}`)
-    const L = LIBROS.filter((b) => b.s && texto(b).includes(q)).sort((a, b) => empieza(b) - empieza(a)).slice(0, 30)
-    resto_.innerHTML = L.length ? `<div class="resultados">${L.map((b) => boton(b, `${portada(b)}<span><b>${esc(b.t)}</b><small>${esc(b.a)}</small></span>`, 'renglon')).join('')}</div>` : `<p class="vacio">No tienes ningún libro que se llame así.</p>`
+    if (!q) { resto_.innerHTML = inicial; return }
+    const L = hallar(q)
+    resto_.innerHTML = L.length ? renglones(L) : `<p class="vacio">No tienes ningún libro que se llame así.</p>`
   })
   campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') campo.blur() })
-  // Al buscar, el buscador sube arriba del todo: con el teclado puesto queda sitio para los resultados.
-  let volver = null
-  campo.addEventListener('focus', () => {
-    if (d !== 'a' || innerWidth >= 900) return
-    vista.classList.add('buscando')
-    volver ??= vista.scrollTop
-    llevar(vista.scrollTop + $('.mandos-libros').getBoundingClientRect().top - parseFloat(getComputedStyle($('.techo')).paddingTop))
-  })
-  campo.addEventListener('blur', () => {
-    if (volver === null || campo.value.trim()) return
-    llevar(volver); volver = null
-    setTimeout(() => { if (volver === null) vista.classList.remove('buscando') }, 500)
+}
+// Primero lo que empieza por lo escrito (de cualquier palabra); luego lo que lo lleva dentro.
+function hallar(texto) {
+  const q = sinTildes(texto.trim()), de_ = (b) => ` ${sinTildes(`${b.t} ${b.a}`)}`, empieza = (b) => de_(b).includes(` ${q}`)
+  return LIBROS.filter((b) => b.s && de_(b).includes(q)).sort((a, b) => empieza(b) - empieza(a)).slice(0, 30)
+}
+const renglones = (L) => `<div class="resultados">${L.map((b) => boton(b, `${portada(b)}<span><b>${esc(b.t)}</b><small>${esc(b.a)}</small></span>`, 'renglon')).join('')}</div>`
+// Buscar es una capa con el campo YA arriba, que no se mueve ni se desvanece: solo aparece el papel de detrás.
+// Si el campo se desplaza (aunque sea con transform) mientras sale el teclado, Safari lo cree tapado y mueve la página.
+function abrirBuscar() {
+  abrirCapa(`<div class="papel"></div><div class="linea-buscar"><label class="campo buscar">${ico('lupa')}<input type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" placeholder="Título o autor" aria-label="Buscar en tu Luniteca"></label><button class="redondo" data-cerrar aria-label="Cerrar">${ico('x')}</button></div><div class="rueda"><div id="encontrados"></div><div class="hueco"></div></div>`, {
+    clase: 'busca', quieta: true,
+    alMontar(h) {
+      const campo = $('input', h), lista = $('#encontrados', h), rueda = $('.rueda', h)
+      const pintar = () => {
+        const L = campo.value.trim() ? hallar(campo.value) : null
+        lista.innerHTML = !L ? `<h2>Añadidos hace poco</h2>${renglones(LIBROS.filter((b) => b.s).slice(0, 8))}` : L.length ? renglones(L) : '<p class="vacio">No tienes ningún libro que se llame así.</p>'
+        rueda.scrollTop = 0
+      }
+      pintar()
+      campo.addEventListener('input', pintar)
+      campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') campo.blur() })
+      rueda.addEventListener('touchmove', () => campo.blur(), { passive: true })
+      lista.addEventListener('click', () => campo.blur())
+      enfocar(campo)
+    },
   })
 }
 const sinTildes = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -610,9 +616,10 @@ document.addEventListener('click', (e) => {
   const c = (s) => e.target.closest(s)
   let b
   if ((b = c('[data-elige]'))) { d = b.dataset.elige; guardar('d', d); aspecto(); pintarBarra(); pintarVista() }
-  else if ((b = c('#vista [data-libro]'))) abrirFicha(libro(b.dataset.libro), $('.tapa', b) ?? b)
+  else if ((b = c('#vista [data-libro], .busca [data-libro]'))) abrirFicha(libro(b.dataset.libro), $('.tapa', b) ?? b)
   else if ((b = c('[data-abre-año]'))) abrirAño(b.dataset.abreAño)
   else if ((b = c('[data-vista]'))) ponerVista(b.dataset.vista)
+  else if (c('[data-buscar]')) abrirBuscar()
   else if (c('[data-filtros]')) { e.preventDefault(); abrirFiltros() }
   else if ((b = c('[data-apuntar]'))) abrirPagina(libro(b.dataset.apuntar))
   else if (c('#vista [data-luego]')) aviso('Esto llega al pasarlo a la app')

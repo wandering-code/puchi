@@ -6,7 +6,7 @@ const MUELLE = 'cubic-bezier(.22,1,.3,1)'
 const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const pila = []
 
-export function abrirCapa(html, { clase = '', alMontar, alCerrar, vuelo } = {}) {
+export function abrirCapa(html, { clase = '', alMontar, alCerrar, vuelo, quieta } = {}) {
   const capa = document.createElement('div')
   capa.className = `capa ${clase}`
   capa.innerHTML = `<div class="velo"></div><section class="hoja" role="dialog" aria-modal="true"><i class="asa"></i>${html}</section>`
@@ -38,6 +38,7 @@ export function abrirCapa(html, { clase = '', alMontar, alCerrar, vuelo } = {}) 
     if (vuela && movil) velo.style.transition = 'none'
     velo.style.opacity = 0
     if (vuela && vuelo.volver(hoja, fin)) return
+    if (quieta) { if (quieto()) return fin(); capa.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-out', fill: 'forwards' }).onfinish = fin; return }
     mover('translateY(102%)', 380, fin)
   }
   const yo = { cerrar }
@@ -48,7 +49,7 @@ export function abrirCapa(html, { clase = '', alMontar, alCerrar, vuelo } = {}) 
   const volando = vuelo && !quieto() && vuelo.ir(hoja)
   if (volando && movil) { velo.style.transition = 'none'; setTimeout(() => { if (!cerrada) { velo.style.opacity = 1; velo.offsetWidth; velo.style.transition = '' } }, 900) }
   else requestAnimationFrame(() => { velo.style.opacity = 1 })
-  if (!volando) {
+  if (!volando && !quieta) {
     hoja.style.transform = 'translateY(102%)'
     mover('none', 520)
   }
@@ -56,7 +57,7 @@ export function abrirCapa(html, { clase = '', alMontar, alCerrar, vuelo } = {}) 
   // Arrastrar para cerrar.
   let ini = null, tira = false, ult = null
   hoja.addEventListener('touchstart', (e) => {
-    if (e.touches.length > 1 || e.target.closest('[data-propio], input, textarea')) { ini = null; return }
+    if (quieta || e.touches.length > 1 || e.target.closest('[data-propio], input, textarea')) { ini = null; return }
     const t = e.touches[0], ahora = y()
     ini = { x: t.clientX, y: t.clientY, base: ahora, rueda: e.target.closest('.rueda') }
     ult = { y: t.clientY, t: e.timeStamp, v: 0 }
