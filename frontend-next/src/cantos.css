@@ -11,7 +11,7 @@
 @font-face { font-family: 'Sofia Extra'; font-weight: 100 900; font-display: swap; src: url('/fonts/sofia-x-latin.woff2') format('woff2'); }
 
 :root[data-diseno="cantos"] {
-  --r: 3px;
+  --r: 3px; --r-marco: 3px;
   --radius-tapa: 2px; --radius-xl2: 3px; --radius-xl3: 3px;
   --radius-sm: 2px; --radius-md: 3px; --radius-lg: 3px; --radius-xl: 3px; --radius-2xl: 3px; --radius-3xl: 3px;
   --font-display: 'Sofia Extra', 'Arial Narrow', Impact, sans-serif;

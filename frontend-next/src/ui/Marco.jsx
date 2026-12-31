@@ -55,9 +55,9 @@ export default function Marco({ ref, radio = 28 }) {
   const r = `${radio}px`
   return (
     <span ref={caja} aria-hidden className="contents">
-      <span className={`${PIEZA} top-0`} style={{ height: r, borderTopLeftRadius: r, borderTopRightRadius: r }} />
+      <span className={`${PIEZA} top-0`} style={{ height: r, borderRadius: `var(--r-marco, ${r}) var(--r-marco, ${r}) 0 0` }} />
       <span ref={cuerpo} className={`${PIEZA} origin-top`} style={{ top: radio - SOLAPE, bottom: radio - SOLAPE }} />
-      <span ref={pie} className={`${PIEZA} bottom-0`} style={{ height: r, borderBottomLeftRadius: r, borderBottomRightRadius: r }} />
+      <span ref={pie} className={`${PIEZA} bottom-0`} style={{ height: r, borderRadius: `0 0 var(--r-marco, ${r}) var(--r-marco, ${r})` }} />
     </span>
   )
 }

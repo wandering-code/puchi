@@ -444,7 +444,9 @@ export const Plegado = memo(function Plegado({ clave = null, titulo, detalle = n
     baja.onfinish = baja.oncancel = () => cola.remove()
 
     if (!abre) {
-      lote.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: 'forwards' }).onfinish = () => ponerSaliendo(false)
+      // Las franjas no se destiñen: lo de debajo sube y las tapa.
+      const pila = vista === 'pila'
+      lote.animate([{ opacity: 1 }, { opacity: pila ? 1 : 0 }], { duration: pila ? 480 : 300, fill: 'forwards' }).onfinish = () => ponerSaliendo(false)
       return
     }
     const cajas = [...lote.querySelectorAll('[data-libro]')].slice(0, 15).map(e => (e.matches('[data-tapa]') ? e : e.querySelector('[data-tapa]'))).filter(Boolean).map(e => [e, e.getBoundingClientRect()])
