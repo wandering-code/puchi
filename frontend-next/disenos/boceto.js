@@ -4,6 +4,7 @@
 //   c · Luna      la luna de Puchi se llena según lo que llevas leído
 // Lo que se cambia aquí no se guarda en ningún sitio. Diskordkito va con personas y mensajes inventados.
 import { vigilarTeclado, enfocar } from './teclado.js'
+import { pantallas } from './inicio-club.js'
 import { abrirCapa, vueloDe } from './capas.js'
 
 const $ = (s, r = document) => r.querySelector(s)
@@ -15,6 +16,7 @@ const guardar = (k, v) => { try { localStorage.setItem(`bocetos_${k}`, JSON.stri
 const muelle = 'cubic-bezier(.22,1,.3,1)'
 
 const TRAZOS = {
+  campana: 'M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15zM10 21h4', filtro: 'M4 7h16M7 12h10M10 17h4', portadas: 'M4.500 4.500h6v6h-6zM13.500 4.500h6v6h-6zM4.500 13.500h6v6h-6zM13.500 13.500h6v6h-6z', lista: 'M4.500 6h15M4.500 12h15M4.500 18h15', lomos: 'M5 5h3.500v15H5zM8.500 8H12v12H8.500zM15 5.500l3.200-.8 2.300 14.500-3.200.8z',
   casa: 'M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z',
   libros: 'M5 4h3v16H5zM10 4h3v16h-3zM15.2 5.2l2.9-.8 3.6 14.4-2.9.8z',
   mas: 'M12 5v14M5 12h14', club: 'M12 7c-2-1.7-5-2-8-1.5V18c3-.5 6-.2 8 1.5 2-1.7 5-2 8-1.5V5.500c-3-.5-6-.2-8 1.500zM12 7v12.500',
@@ -44,7 +46,7 @@ const de = (s) => LIBROS.filter((b) => b.s === s)
 const leidos = () => de('read').sort((a, b) => (b.f || '').localeCompare(a.f || ''))
 const deEsteAño = () => leidos().filter((b) => b.f?.startsWith('2026'))
 const pct = (b) => Math.round((b.cp / b.n) * 100)
-const ESTADOS = [['want_to_read', 'Por leer'], ['reading', 'Leyendo'], ['read', 'Leído']]
+const ESTADOS = [['want_to_read', 'Por leer'], ['reading', 'Leyendo'], ['read', 'Leído'], ['dropped', 'Dropeado']]
 
 const GENTE = [
   { id: 1, n: 'Lola', f: 'frog-nervous', on: true, u: 2, h: '10:42', m: 'He llorado en el capítulo 12, aviso' },
@@ -66,6 +68,7 @@ const params = new URLSearchParams(location.search)
 let d = params.get('d') || leer('d', 'a')
 let club = params.has('club') ? params.get('club') === '1' : leer('club', true)
 let tema = leer('tema', 'auto')
+let vistaLibros = leer('vista', 'portadas'), orden = 'añadido', genero = ''
 let ruta = params.get('ver') || 'luniteca'
 const aspecto = () => {
   document.body.dataset.d = d || 'portal'
@@ -85,7 +88,100 @@ const fase = (f) => {
 const luna = (f, c = '') => `<svg class="luna ${c}" viewBox="-51 -51 102 102" aria-hidden="true"><circle class="sombra" r="50"/><path class="luz" d="${fase(f)}"/>${c.includes('grande') ? '<g class="crater"><circle cx="17" cy="-22" r="9"/><circle cx="-14" cy="12" r="13"/><circle cx="25" cy="17" r="6"/><circle cx="-22" cy="-21" r="5.500"/><circle cx="6" cy="33" r="4"/></g>' : ''}</svg>`
 
 const abiertos = new Set(['2026'])
-const rejilla = (B) => `<div class="rejilla">${B.map((b) => boton(b, `${portada(b)}<span class="nota">${b.r ? `★ ${String(b.r).replace('.', ',')}` : ''}</span>`)).join('')}</div>`
+// ─── Las tres vistas: portadas, lista y lomos ─────────────────────────────
+const VISTAS = [['portadas', 'Portadas'], ['lista', 'Lista'], ['lomos', 'Lomos']]
+const nota = (b) => b.r ? `★ ${String(b.r).replace('.', ',')}` : ''
+const lomoDe = (b) => {
+  const alto = b.mm ? Math.round(134 + ((Math.min(250, Math.max(170, b.mm)) - 170) / 80) * 46) : 138 + (b.id * 37) % 42
+  // Los lomos generados son solo la textura; el título se escribe encima. Los de foto ya lo traen.
+  if (b.l && !b.k) return `<span class="tapa canto generado${b.lc ? ' claro' : ''}" style="--q:${Math.max(b.lq, 0.13)};--c:${b.c};height:${alto}px;background-image:url(${esc(b.l)})"><b>${esc(b.t)}</b></span>`
+  return b.l ? `<img class="tapa canto" src="${esc(b.l)}" alt="" loading="lazy" style="--q:${b.lq};--c:${b.c};height:${alto}px">`
+    : `<span class="tapa canto sin" style="--q:${(Math.min(46, 22 + b.n / 28) / alto).toFixed(3)};--c:${b.c};--s:${b.sobre};height:${alto}px"><b>${esc(b.t)}</b></span>`
+}
+const PINTA = {
+  portadas: (b) => boton(b, `${portada(b)}<span class="nota">${nota(b)}</span>`),
+  lista: (b) => boton(b, `${portada(b)}<span><b>${esc(b.t)}</b><small>${esc(b.a)}</small></span><em>${nota(b) || `${b.n} pág.`}</em>`, 'renglon'),
+  lomos: (b) => boton(b, lomoDe(b)),
+}
+const lote = (B) => `<div class="lote ${vistaLibros}">${B.map(PINTA[vistaLibros]).join('')}</div>`
+const mandos = () => `<div class="vistas" role="group" aria-label="Cómo se ven" style="--i:${VISTAS.findIndex(([v]) => v === vistaLibros)}"><i></i>${VISTAS.map(([v, t]) => `<button data-vista="${v}" aria-pressed="${v === vistaLibros}" aria-label="${t}">${ico(v)}</button>`).join('')}</div>`
+const ORDENES = { añadido: ['Añadido', () => 0], titulo: ['Título', (a, b) => a.t.localeCompare(b.t, 'es')], autor: ['Autor', (a, b) => (a.a || '').localeCompare(b.a || '', 'es')], nota: ['Nota', (a, b) => b.r - a.r], paginas: ['Páginas', (a, b) => b.n - a.n] }
+const cribar = (B) => { const L = genero ? B.filter((b) => b.g === genero) : B; return orden === 'añadido' ? L : [...L].sort(ORDENES[orden][1]) }
+const añoDe = (b) => b.f?.slice(0, 4) || 'Sin fecha'
+
+function resto() {
+  const años = new Map(), P = cribar(de('want_to_read')), D = cribar(de('dropped')), R = leidos().filter((b) => !genero || b.g === genero)
+  for (const b of R) años.has(añoDe(b)) ? años.get(añoDe(b)).push(b) : años.set(añoDe(b), [b])
+  const porLeer = vistaLibros === 'portadas' && !genero ? `<div class="fila">${P.map((b) => boton(b, portada(b))).join('')}</div>` : lote(P)
+  if (!P.length && !R.length && !D.length) return `<p class="vacio">No tienes libros de ${esc(genero)}.</p>`
+  return `${P.length ? titulo('Por leer', P.length) + porLeer : ''}
+    ${R.length ? `${titulo('Leídos', R.length)}<div class="años">${[...años].map(([k, B]) => `<section class="año" data-año="${k}"><button class="cabeza-año" data-abre-año="${k}" aria-expanded="${abiertos.has(k)}"><b>${k}</b><small>${B.length} ${B.length === 1 ? 'libro' : 'libros'}</small><span class="monton">${B.slice(0, 4).map((b) => portada(b)).join('')}</span><svg class="ico" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg></button>${abiertos.has(k) ? lote(cribar(B)) : ''}</section>`).join('')}</div>` : ''}
+    ${D.length ? titulo('Dropeados', D.length) + lote(D) : ''}`
+}
+
+// Al cambiar de vista cada libro va de su sitio de antes al de ahora. Solo los que se ven.
+function cambiarVista(hacer) {
+  const cajas = () => new Map($$('#resto [data-libro], #lote-club [data-libro]').map((e) => [e.dataset.libro, $('.tapa', e)]).filter(([, t]) => t).map(([k, t]) => [k, [t, t.getBoundingClientRect()]]))
+  const seVe = (r) => r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth
+  const antes = cajas()
+  hacer()
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  let i = 0
+  for (const [k, [t, z]] of cajas()) {
+    if (!seVe(z)) continue
+    const a = antes.get(k)?.[1], n = i++
+    if (a && seVe(a)) { t.style.transformOrigin = '0 0'; t.animate([{ transform: `translate(${a.left - z.left}px, ${a.top - z.top}px) scale(${a.width / z.width}, ${a.height / z.height})` }, { transform: 'none' }], { duration: 480, easing: muelle }) }
+    else t.animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: Math.min(n, 14) * 14, easing: muelle, fill: 'backwards' })
+    for (const x of t.parentElement.children) if (x !== t) x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 140, fill: 'backwards' })
+  }
+}
+function ponerVista(v) {
+  if (v === vistaLibros) return
+  cambiarVista(() => {
+    vistaLibros = v; guardar('vista', v)
+    const caja = $('.vistas'); caja.style.setProperty('--i', VISTAS.findIndex(([x]) => x === v)); $$('button', caja).forEach((b) => b.setAttribute('aria-pressed', b.dataset.vista === v))
+    if ($('#lote-club')) $('#lote-club').innerHTML = lote(P.leidosClub()); else pintarResto()
+  })
+}
+function pintarResto() { $('#resto').innerHTML = resto(); marcarFiltro() }
+const marcarFiltro = () => $('.boton-filtro')?.classList.toggle('puesto', !!genero || orden !== 'añadido')
+
+function abrirFiltros() {
+  const G = [...new Set(LIBROS.filter((b) => b.s && b.g).map((b) => b.g))].sort((a, b) => a.localeCompare(b, 'es'))
+  const chips = (k, L, v) => `<div class="chips">${L.map(([x, t]) => `<button data-${k}="${esc(x)}" aria-pressed="${x === v}">${esc(t)}</button>`).join('')}</div>`
+  abrirCapa(`<div class="perfil"><h1>Filtrar y ordenar</h1><h2>Ordenar por</h2>${chips('orden', Object.entries(ORDENES).map(([k, [t]]) => [k, t]), orden)}<h2>Género</h2>${chips('genero', [['', 'Todos'], ...G.map((g) => [g, g])], genero)}<p class="aviso-boceto">En la app siguen estando también carpeta, autor, páginas y nota.</p><button class="principal" data-cerrar>Ver los libros</button></div>`, {
+    clase: 'baja',
+    alMontar(h) {
+      h.addEventListener('click', (e) => {
+        const b = e.target.closest('.chips button')
+        if (!b) return
+        $$('button', b.parentElement).forEach((x) => x.setAttribute('aria-pressed', x === b))
+        cambiarVista(() => { if ('orden' in b.dataset) orden = b.dataset.orden; else genero = b.dataset.genero; pintarResto() })
+      })
+    },
+  })
+}
+
+// Apuntar por dónde vas, sin abrir la ficha.
+function abrirPagina(b) {
+  abrirCapa(`<div class="perfil apunta" style="--c:${b.c}"><div class="cual">${portada(b)}<div><h1>${esc(b.t)}</h1><p>de ${b.n} páginas</p></div></div>
+    <div class="contador"><button data-mas="-1" aria-label="Una menos">−</button><strong>${b.cp}</strong><button data-mas="1" aria-label="Una más">+</button></div>
+    <div class="regla" data-propio><i></i><b></b></div><div class="chips">${[5, 10, 25, 50].map((n) => `<button data-mas="${n}">+${n}</button>`).join('')}</div><button class="principal" data-cerrar>Listo</button></div>`, {
+    clase: 'baja', alCerrar: () => pintarVista(true),
+    alMontar(h) {
+      const regla = $('.regla', h), pintar = () => { $('strong', h).textContent = b.cp; regla.style.setProperty('--p', b.cp / b.n) }, a = (n) => { b.cp = Math.max(0, Math.min(b.n, n)); pintar() }
+      pintar()
+      h.addEventListener('click', (e) => { const m = e.target.closest('[data-mas]'); if (m) { a(b.cp + +m.dataset.mas); $('strong', h).animate([{ transform: `translateY(${+m.dataset.mas > 0 ? 9 : -9}px)` }, { transform: 'none' }], { duration: 260, easing: muelle }) } })
+      regla.addEventListener('pointerdown', (e) => {
+        regla.setPointerCapture(e.pointerId); regla.classList.add('coge')
+        const x0 = e.clientX, p0 = b.cp, ir = (m) => a(Math.round(p0 + ((m.clientX - x0) / regla.clientWidth) * b.n))
+        const fin = () => { regla.classList.remove('coge'); regla.removeEventListener('pointermove', ir) }
+        regla.addEventListener('pointermove', ir); regla.addEventListener('pointerup', fin, { once: true }); regla.addEventListener('pointercancel', fin, { once: true })
+      })
+    },
+  })
+}
+
 // Abrir un año: las portadas del montón vuelan a su sitio y lo de debajo se aparta, solo con transform.
 function abrirAño(k) {
   const sec = $(`[data-año="${k}"]`), cab = $('button', sec), mini = $$('.monton .tapa', cab), abre = !abiertos.has(k)
@@ -97,16 +193,16 @@ function abrirAño(k) {
   const correr = (dy) => { if (!quieto) despues.forEach((e) => e.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 480, easing: muelle })) }
   if (abre) {
     abiertos.add(k)
-    sec.insertAdjacentHTML('beforeend', rejilla(leidos().filter((b) => (b.f?.slice(0, 4) || 'Sin fecha') === k)))
+    sec.insertAdjacentHTML('beforeend', lote(cribar(leidos().filter((b) => añoDe(b) === k && (!genero || b.g === genero)))))
     correr(antes - sec.offsetHeight)
-    if (!quieto) $$('.rejilla > button', sec).slice(0, 15).forEach((e, i) => {
-      const a = desde[i], z = $('.tapa', e).getBoundingClientRect()
+    if (!quieto) $$('.lote > button', sec).slice(0, 15).forEach((e, i) => {
+      const a = desde[i], z = ($('.tapa', e) ?? e).getBoundingClientRect()
       e.style.transformOrigin = '0 0'
-      e.animate(a ? [{ transform: `translate(${a.left - z.left}px, ${a.top - z.top}px) scale(${a.width / z.width})` }, { transform: 'none' }] : [{ opacity: 0, transform: 'translateY(-30px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: a ? 0 : 60 + i * 16, easing: muelle, fill: 'backwards' })
+      e.animate(a ? [{ transform: `translate(${a.left - z.left}px, ${a.top - z.top}px) scale(${vistaLibros === 'lomos' ? 1 : a.width / z.width})` }, { transform: 'none' }] : [{ opacity: 0, transform: 'translateY(-30px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: a ? 0 : 60 + i * 16, easing: muelle, fill: 'backwards' })
     })
   } else {
     abiertos.delete(k)
-    const g = $('.rejilla', sec)
+    const g = $('.lote', sec)
     // La rejilla se queda pintada encima mientras lo de debajo sube a taparla.
     Object.assign(g.style, { position: 'absolute', left: 0, right: 0, top: `${g.offsetTop}px`, pointerEvents: 'none' })
     correr(antes - sec.offsetHeight)
@@ -115,21 +211,18 @@ function abrirAño(k) {
 }
 
 // ─── Luniteca ─────────────────────────────────────────────────────────────
-const buscador = () => `<label class="campo buscar">${ico('lupa')}<input id="filtro" type="search" enterkeyhint="search" autocomplete="off" placeholder="Busca en tu estantería"></label>`
+const buscador = () => `<label class="campo buscar">${ico('lupa')}<input id="filtro" type="search" enterkeyhint="search" autocomplete="off" placeholder="Buscar">${d === 'a' ? `<button type="button" class="boton-filtro${genero || orden !== 'añadido' ? ' puesto' : ''}" data-filtros aria-label="Filtrar y ordenar">${ico('filtro')}</button>` : ''}</label>`
 const yo = () => `<button class="yo" data-perfil aria-label="Tu perfil"><img src="/avatars/cat-surprised.svg" alt=""></button>`
+const techo = (t) => `<header class="techo"><b>${t}</b><span><button class="campana" data-luego aria-label="Avisos, 1 sin ver">${ico('campana')}<i></i></button>${yo()}</span></header>`
 const titulo = (t, n) => `<h2>${t}<small>${n}</small></h2>`
 
 const LUNITECA = {
   a() {
-    const L = de('reading'), años = new Map()
-    for (const b of leidos()) { const k = b.f?.slice(0, 4) || 'Sin fecha'; años.has(k) ? años.get(k).push(b) : años.set(k, [b]) }
+    const L = de('reading')
     const tono = L.map((b, i) => `${b.c} ${L.length > 1 ? Math.round((i / (L.length - 1)) * 100) : 0}%`)
-    return `<section class="leyendo" style="--tono:${L.length > 1 ? `linear-gradient(100deg in oklab, ${tono.join(', ')})` : L[0]?.c ?? 'var(--ac)'}"><header class="techo"><b>Luniteca</b>${yo()}</header>
+    return `<section class="leyendo" style="--tono:${L.length > 1 ? `linear-gradient(100deg in oklab, ${tono.join(', ')})` : L[0]?.c ?? 'var(--ac)'}">${techo('Luniteca')}
       ${L.length ? `<div class="mesa n${Math.min(L.length, 4)}">${L.map((b) => boton(b, `<span class="pie-libro">${portada(b)}</span><span class="dice"><b>${esc(b.t)}</b><small>${esc(b.a)}</small><span class="avance"><i style="transform:scaleX(${b.cp / b.n})"></i></span><em>${pct(b)} %<small> · pág. ${b.cp}</small></em></span>`)).join('')}</div>` : '<p class="nada-abierto">No tienes ningún libro empezado.</p>'}</section>
-    <div class="cuerpo">${buscador()}<div id="resto">
-      ${titulo('Por leer', de('want_to_read').length)}<div class="fila">${de('want_to_read').slice(0, 40).map((b) => boton(b, portada(b))).join('')}</div>
-      ${titulo('Leídos', leidos().length)}<div class="años">${[...años].map(([k, B]) => `<section class="año" data-año="${k}"><button class="cabeza-año" data-abre-año="${k}" aria-expanded="${abiertos.has(k)}"><b>${k}</b><small>${B.length} ${B.length === 1 ? 'libro' : 'libros'}</small><span class="monton">${B.slice(0, 4).map((b) => portada(b)).join('')}</span><svg class="ico" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg></button>${abiertos.has(k) ? rejilla(B) : ''}</section>`).join('')}</div>
-    </div></div>`
+    <div class="cuerpo"><div class="mandos-libros">${buscador()}${mandos()}</div><div id="resto">${resto()}</div></div>`
   },
   b() {
     const alto = (b) => 76 + (b.id * 37) % 25
@@ -170,14 +263,14 @@ function carril() {
 }
 
 function filtrar() {
-  const resto = $('#resto'), campo = $('#filtro')
+  const resto_ = $('#resto'), campo = $('#filtro')
   if (!campo) return
-  const antes = resto.innerHTML
+  const inicial = resto_.innerHTML
   campo.addEventListener('input', () => {
     const q = sinTildes(campo.value.trim())
-    if (!q) { resto.innerHTML = antes; return }
+    if (!q) { if (d === 'a') pintarResto(); else resto_.innerHTML = inicial; return }
     const L = LIBROS.filter((b) => b.s && sinTildes(`${b.t} ${b.a}`).includes(q)).slice(0, 30)
-    resto.innerHTML = L.length ? `<div class="resultados">${L.map((b) => boton(b, `${portada(b)}<span><b>${esc(b.t)}</b><small>${esc(b.a)}</small></span>`, 'renglon')).join('')}</div>` : `<p class="vacio">No tienes ningún libro que se llame así.</p>`
+    resto_.innerHTML = L.length ? `<div class="resultados">${L.map((b) => boton(b, `${portada(b)}<span><b>${esc(b.t)}</b><small>${esc(b.a)}</small></span>`, 'renglon')).join('')}</div>` : `<p class="vacio">No tienes ningún libro que se llame así.</p>`
   })
   campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') campo.blur() })
 }
@@ -195,7 +288,7 @@ function abrirFicha(b, origen) {
     <div class="cartel"><i class="tinte"></i><div class="gran-portada">${portada(b)}</div></div>
     <div class="papel"><h1 >${esc(b.t)}</h1><p class="autor">${esc(b.a)}</p>
       <p class="datos">${[b.g, `${b.n} páginas`, b.y].filter(Boolean).map(esc).join(' · ')}</p>
-      <div class="segmentos" role="group" aria-label="Estado"><i></i>${ESTADOS.map(([v, t]) => `<button data-estado="${v}" aria-pressed="${b.s === v}">${t}</button>`).join('')}</div>
+      <div class="segmentos cuatro" style="--n:4" role="group" aria-label="Estado"><i></i>${ESTADOS.map(([v, t]) => `<button data-estado="${v}" aria-pressed="${b.s === v}">${t}</button>`).join('')}</div>
       <div class="progreso" data-propio><div class="lectura">${avance()}<div><strong><span class="pag">${b.cp}</span><small> de ${b.n}</small></strong><small class="por">${pct(b)} %</small></div></div>
         <div class="regla" role="slider" tabindex="0" aria-label="Página" aria-valuemin="0" aria-valuemax="${b.n}" aria-valuenow="${b.cp}"><i></i><b></b></div></div>
       <div class="nota-libro"><div class="estrellas" data-propio role="slider" tabindex="0" aria-label="Tu nota" aria-valuemin="0" aria-valuemax="5"><svg viewBox="0 0 120 24"><g>${[0, 1, 2, 3, 4].map((n) => `<path transform="translate(${n * 24})" d="${estrella}"/>`).join('')}</g><svg class="llenas" x="0" y="0" width="0" height="24">${[0, 1, 2, 3, 4].map((n) => `<path transform="translate(${n * 24})" d="${estrella}"/>`).join('')}</svg></svg></div><strong></strong></div>
@@ -313,7 +406,7 @@ function abrirMano(t, cerrarAlta) {
   const b = { t, a: '', n: '', c: ['#8f2433', '#2c4f6b', '#4b3b78', '#1f5a4c'][Math.floor(Math.random() * 4)], s: 'want_to_read', q: 0.66 }
   let i = 0
   abrirCapa(`<header class="cabeza simple"><button class="redondo" data-previo aria-label="Atrás">${ico('atras')}</button><div class="pasos">${PASOS.map(() => '<i></i>').join('')}</div><button class="redondo" data-cerrar aria-label="Cerrar">${ico('x')}</button></header>
-    <div class="mano"><div class="pregunta"><div class="maqueta" style="--c:${b.c}"><b></b><small></small></div><h1></h1></div><label class="campo grande"><input id="paso" autocomplete="off" enterkeyhint="next"></label><div class="opciones" hidden>${ESTADOS.map(([v, x]) => `<button data-v="${v}" aria-pressed="${v === b.s}">${x}</button>`).join('')}</div><button class="principal" data-seguir>Siguiente</button></div>`, {
+    <div class="mano"><div class="pregunta"><div class="maqueta" style="--c:${b.c}"><b></b><small></small></div><h1></h1></div><label class="campo grande"><input id="paso" autocomplete="off" enterkeyhint="next"></label><div class="opciones" hidden>${ESTADOS.slice(0, 3).map(([v, x]) => `<button data-v="${v}" aria-pressed="${v === b.s}">${x}</button>`).join('')}</div><button class="principal" data-seguir>Siguiente</button></div>`, {
     clase: 'entera mano-capa',
     alMontar(h, cerrar) {
       const campo = $('#paso', h), sigue = $('[data-seguir]', h)
@@ -360,7 +453,7 @@ function abrirEscaner() {
 // ─── Diskordkito ──────────────────────────────────────────────────────────
 function diskordkito() {
   const on = GENTE.filter((p) => p.on), l = de('reading')[1] ?? de('reading')[0]
-  return `<header class="techo"><b>Diskordkito</b>${yo()}</header><div class="cuerpo chat">
+  return `${techo('Diskordkito')}<div class="cuerpo chat">
     <button class="canal" data-charla="0" style="--c:${l.c}"><span class="caras">${GENTE.slice(0, 4).map((p) => cara({ ...p, on: false })).join('')}</span><b>El club</b><span class="ultimo"><strong>Lola:</strong> He llorado en el capítulo 12, aviso</span><em>4</em></button>
     <h2>Conectados<small>${on.length}</small></h2><div class="conectados">${on.map((p) => `<button data-charla="${p.id}">${cara(p, 'g')}<span>${p.n}</span></button>`).join('')}</div>
     <h2>Mensajes</h2><div class="charlas">${GENTE.map((p) => `<button data-charla="${p.id}" class="${p.u ? 'sin-leer' : ''}">${cara(p)}<span><b>${p.n}</b><small>${esc(p.m)}</small></span><time>${p.h}</time>${p.u ? `<em>${p.u}</em>` : ''}</button>`).join('')}</div>
@@ -453,6 +546,8 @@ function aviso(t) {
   clearTimeout(quitar); quitar = setTimeout(() => { e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200 }).onfinish = () => e.remove() }, 2200)
 }
 
+const P = pantallas({ LIBROS, GENTE, de, leidos, deEsteAño, pct, esc, portada, boton, cara, ico, titulo, techo, lote, mandos, club: () => club })
+
 // ─── Barra y pantallas ────────────────────────────────────────────────────
 const secciones = () => [['inicio', 'Inicio', 'casa'], ['luniteca', 'Luniteca', 'libros'], ['', 'Añadir', 'mas'], ...(club ? [['club', 'Club', 'club'], ['chat', 'Chat', 'chat']] : [['actividad', 'Actividad', 'pulso'], ['ajustes', 'Ajustes', 'ajustes']])]
 function pintarBarra() {
@@ -472,7 +567,7 @@ function pintarVista(quieta) {
   if (quieta) for (const i of $$('img.tapa', vista)) { const k = i.getAttribute('src'); había.has(k) ? había.get(k).push(i) : había.set(k, [i]) }
   const nombre = secciones().find(([r]) => r === ruta)?.[1]
   vista.dataset.ruta = ruta
-  vista.innerHTML = ruta === 'luniteca' ? LUNITECA[d]() : ruta === 'chat' ? diskordkito()
+  vista.innerHTML = ruta === 'luniteca' ? LUNITECA[d]() : ruta === 'chat' ? diskordkito() : P[ruta] ? P[ruta]()
     : `<header class="techo"><b>${nombre}</b>${yo()}</header><div class="cuerpo"><p class="vacio">${nombre} se dibuja cuando hayas elegido diseño. En el boceto funcionan Luniteca, el botón + y ${club ? 'Chat' : 'las fichas'}.</p></div>`
   if (quieta) for (const i of $$('img.tapa', vista)) { const v = había.get(i.getAttribute('src'))?.shift(); if (v) { v.className = i.className; v.style.cssText = i.style.cssText; i.replaceWith(v) } }
   if (quieta) { vista.scrollTop = s; const c = $('[data-carril]'); if (c && x) c.scrollLeft = x } else {
@@ -492,6 +587,10 @@ document.addEventListener('click', (e) => {
   if ((b = c('[data-elige]'))) { d = b.dataset.elige; guardar('d', d); aspecto(); pintarBarra(); pintarVista() }
   else if ((b = c('#vista [data-libro]'))) abrirFicha(libro(b.dataset.libro), $('.tapa', b) ?? b)
   else if ((b = c('[data-abre-año]'))) abrirAño(b.dataset.abreAño)
+  else if ((b = c('[data-vista]'))) ponerVista(b.dataset.vista)
+  else if (c('[data-filtros]')) { e.preventDefault(); abrirFiltros() }
+  else if ((b = c('[data-apuntar]'))) abrirPagina(libro(b.dataset.apuntar))
+  else if (c('#vista [data-luego]')) aviso('Esto llega al pasarlo a la app')
   else if (c('[data-perfil]')) abrirPerfil()
   else if (c('[data-alta]')) abrirAlta()
   else if ((b = c('[data-charla]'))) abrirCharla(+b.dataset.charla)
