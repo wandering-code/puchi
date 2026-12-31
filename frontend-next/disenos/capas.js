@@ -12,8 +12,8 @@ export function abrirCapa(html, { clase = '', alMontar, alCerrar, vuelo } = {}) 
   capa.innerHTML = `<div class="velo"></div><section class="hoja" role="dialog" aria-modal="true"><i class="asa"></i>${html}</section>`
   document.getElementById('capas').append(capa)
   const hoja = capa.querySelector('.hoja'), velo = capa.querySelector('.velo')
-  const entera = !clase.includes('baja')
-  let cerrada = false, tapar = 0
+  const movil = innerWidth < 900
+  let cerrada = false
   const y = () => new DOMMatrixReadOnly(getComputedStyle(hoja).transform).m42
   const mover = (a, ms, luego) => {
     hoja.getAnimations().forEach((x) => { if (x.id === 'capa') x.cancel() })
@@ -23,21 +23,21 @@ export function abrirCapa(html, { clase = '', alMontar, alCerrar, vuelo } = {}) 
     const an = hoja.animate([{ transform: de }, { transform: a }], { duration: ms, easing: MUELLE, id: 'capa' })
     an.onfinish = () => luego?.()
   }
-  // La página de detrás se oculta con la capa ya puesta: iOS la recoloca al salir el teclado y se vería.
-  const app = document.getElementById('app')
-  const ocultar = () => { if (entera && !cerrada && innerWidth < 900) app.classList.add('tapada') }
-  const enseñar = () => { clearTimeout(tapar); if (pila.length <= 1) app.classList.remove('tapada') }
-
   const cerrar = (desdeHistorial) => {
     if (cerrada) return
     cerrada = true
     document.activeElement?.blur()
-    enseñar()
     pila.splice(pila.indexOf(yo), 1)
     if (!desdeHistorial) { ignorar++; history.back() }
+    capa.style.pointerEvents = 'none'
+    // Los cambios se pintan ahora, con la ficha aún tapándolo todo, y no al acabar de cerrarla.
+    alCerrar?.()
+    const fin = () => capa.remove()
+    const vuela = vuelo && !quieto() && !hoja.style.transform.includes('px')
+    // Con la ficha a pantalla completa el velo no se ve: se quita ya, o asomaría al irse el fondo.
+    if (vuela && movil) velo.style.transition = 'none'
     velo.style.opacity = 0
-    const fin = () => { capa.remove(); alCerrar?.() }
-    if (vuelo?.volver && !hoja.style.transform.includes('px') && vuelo.volver(hoja, fin)) return
+    if (vuela && vuelo.volver(hoja, fin)) return
     mover('translateY(102%)', 380, fin)
   }
   const yo = { cerrar }
@@ -45,12 +45,13 @@ export function abrirCapa(html, { clase = '', alMontar, alCerrar, vuelo } = {}) 
   history.pushState({ capa: pila.length }, '')
   capa.addEventListener('click', (e) => { if (e.target === velo || e.target.closest('[data-cerrar]')) cerrar() })
 
-  requestAnimationFrame(() => { velo.style.opacity = 1 })
-  if (!(vuelo?.ir && !quieto() && vuelo.ir(hoja))) {
+  const volando = vuelo && !quieto() && vuelo.ir(hoja)
+  if (volando && movil) { velo.style.transition = 'none'; setTimeout(() => { if (!cerrada) { velo.style.opacity = 1; velo.offsetWidth; velo.style.transition = '' } }, 600) }
+  else requestAnimationFrame(() => { velo.style.opacity = 1 })
+  if (!volando) {
     hoja.style.transform = 'translateY(102%)'
     mover('none', 520)
   }
-  tapar = setTimeout(ocultar, 560)
 
   // Arrastrar para cerrar.
   let ini = null, tira = false, ult = null
@@ -71,7 +72,6 @@ export function abrirCapa(html, { clase = '', alMontar, alCerrar, vuelo } = {}) 
       if (ini.rueda && ini.rueda.scrollTop > 0) { ini = null; return }
       tira = true
       ini.y = t.clientY
-      enseñar()
       document.activeElement?.blur()
     }
     e.preventDefault()
@@ -87,7 +87,6 @@ export function abrirCapa(html, { clase = '', alMontar, alCerrar, vuelo } = {}) 
     if (ult.v > 0.45 || d > hoja.offsetHeight * 0.3) return cerrar()
     velo.style.opacity = 1
     mover('none', 420)
-    tapar = setTimeout(ocultar, 440)
   }
   hoja.addEventListener('touchend', soltar)
   hoja.addEventListener('touchcancel', soltar)
@@ -101,25 +100,33 @@ let ignorar = 0
 addEventListener('popstate', () => { if (ignorar) { ignorar--; return } pila.at(-1)?.cerrar(true) })
 addEventListener('keydown', (e) => { if (e.key === 'Escape') pila.at(-1)?.cerrar() })
 
-/** La portada tocada vuela hasta su sitio en la ficha, y al cerrar vuelve. */
-export function vueloDe(origen) {
-  if (!origen) return null
+/**
+ * La portada tocada vuela hasta su sitio en la ficha, y al cerrar vuelve. `buscar` da la portada de
+ * la lista en cada momento, porque puede haberse vuelto a pintar. Mientras vuela, el color y el papel
+ * de la ficha se van por su cuenta: al llegar ya no queda nada que quitar de golpe.
+ */
+export function vueloDe(buscar) {
   const marco = (a, b) => `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width}, ${a.height / b.height})`
   const pasar = (hoja, dir, fin) => {
-    const destino = hoja.querySelector('.gran-portada')
-    if (!destino || !origen.isConnected) return false
+    const destino = hoja.querySelector('.gran-portada'), origen = buscar()
+    if (!destino || !origen) return false
+    destino.getAnimations().forEach((x) => x.cancel())
     const a = origen.getBoundingClientRect(), b = destino.getBoundingClientRect()
-    if (!a.width || !b.width || a.bottom < 0 || a.top > innerHeight || b.bottom < 40) return false
-    const kf = [{ transform: marco(a, b) }, { transform: 'none' }]
+    if (!a.width || !b.width || a.bottom < 0 || a.top > innerHeight || a.right < 0 || a.left > innerWidth || b.bottom < 40) return false
+    const mover = (e, kf, o) => e.animate(dir ? kf : [...kf].reverse(), { easing: MUELLE, fill: dir ? 'backwards' : 'forwards', ...o })
     origen.style.visibility = 'hidden'
     destino.style.transformOrigin = '0 0'
-    const an = destino.animate(dir ? kf : kf.reverse(), { duration: dir ? 560 : 400, easing: MUELLE, fill: dir ? 'none' : 'forwards' })
-    const fondo = hoja.querySelector('.fondo')
-    fondo?.animate(dir ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], { duration: dir ? 260 : 320, easing: 'ease-out', fill: dir ? 'none' : 'forwards' })
-    hoja.querySelectorAll('.llega').forEach((e, i) => e.animate(
-      dir ? [{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }] : [{ opacity: 1 }, { opacity: 0 }],
-      { duration: dir ? 460 : 140, delay: dir ? 110 + i * 38 : 0, easing: MUELLE, fill: dir ? 'backwards' : 'forwards' }))
-    an.onfinish = () => { origen.style.visibility = ''; fin?.() }
+    const an = mover(destino, [{ transform: marco(a, b) }, { transform: 'none' }], { duration: dir ? 560 : 420 })
+    for (const e of hoja.querySelectorAll('.fondo, .tinte')) mover(e, [{ opacity: 0 }, { opacity: 1 }], { duration: dir ? 240 : 260, easing: 'ease-out' })
+    // El papel sube y baja entero, sin transparentarse: así no se mezcla su texto con el de la lista.
+    const papel = hoja.querySelector('.papel'), hueco = Math.max(0, hoja.getBoundingClientRect().bottom - papel.getBoundingClientRect().top)
+    mover(papel, [{ transform: `translateY(${hueco}px)` }, { transform: 'none' }], { duration: dir ? 540 : 340, easing: dir ? MUELLE : 'cubic-bezier(.45, 0, .7, .5)' })
+    for (const e of hoja.querySelectorAll('.cerrar, .asa')) mover(e, [{ opacity: 0 }, { opacity: getComputedStyle(e).opacity }], { duration: dir ? 300 : 120, easing: 'linear' })
+    an.onfinish = () => {
+      origen.style.visibility = ''
+      // Las dos portadas están una encima de otra; la de la ficha se funde para que no se note el relevo.
+      if (!dir) destino.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, fill: 'forwards' }).onfinish = fin
+    }
     return true
   }
   return { ir: (h) => pasar(h, true), volver: (h, fin) => pasar(h, false, fin) }

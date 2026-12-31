@@ -28,7 +28,8 @@ input:focus-visible, textarea:focus-visible { outline: 0; }
 .ico { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; display: block; }
 #segura { position: fixed; visibility: hidden; height: var(--abajo); }
 #app { height: 100%; }
-.tapada > * { visibility: hidden; }
+/* Al escribir en una capa, iOS recoloca la página de detrás y se la vería asomar: solo entonces se oculta. */
+@media (max-width: 899px) { body.escribe:has(.capa) #app > * { visibility: hidden; } }
 #vista { position: relative; height: 100%; overflow: hidden auto; overscroll-behavior: contain; padding-bottom: calc(var(--abajo) + 116px); scrollbar-width: none; }
 .cuerpo { padding: 0 20px; }
 button:active > .tapa, .renglon:active, .charlas button:active, .canal:active, .fila-ancha:active { transform: scale(.97); }
@@ -107,8 +108,9 @@ h2 small { font: 500 15px var(--cu); letter-spacing: 0; color: var(--sv); }
 .ficha { position: relative; }
 .fondo { position: absolute; inset: 0; background: var(--bg); }
 .fondo::before { content: ''; position: absolute; inset: 0 0 45%; background: var(--c); }
-.cartel { position: relative; padding: calc(var(--arriba) + 34px) 0 34px; display: flex; justify-content: center; background: var(--c); }
-.gran-portada { width: min(42vw, 200px); }
+.cartel { position: relative; padding: calc(var(--arriba) + 34px) 0 34px; display: flex; justify-content: center; z-index: 1; }
+.tinte { position: absolute; inset: 0; background: var(--c); }
+.gran-portada { position: relative; will-change: transform; width: min(42vw, 200px); }
 .gran-portada .tapa { box-shadow: 0 2px 4px #0004, 0 28px 44px -18px #000a; }
 .cerrar { position: sticky; z-index: 4; float: right; top: calc(var(--arriba) + 14px); margin: calc(var(--arriba) + 14px) 16px -100px 0; background: #0006; color: #fff; }
 .papel { position: relative; min-height: 60vh; padding: 28px 22px calc(var(--abajo) + 34px); background: var(--bg); border-radius: calc(var(--r) + 8px) calc(var(--r) + 8px) 0 0; }

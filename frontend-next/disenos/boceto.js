@@ -185,20 +185,24 @@ const sinTildes = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036
 
 // ─── Ficha ────────────────────────────────────────────────────────────────
 function abrirFicha(b, origen) {
+  // Dónde está ahora su portada: la misma que se tocó o, si la lista ha cambiado, la nueva.
+  const enLista = () => origen?.isConnected ? origen : [...$$(`#vista [data-libro="${b.id}"]`)].map((e) => $('.tapa', e) ?? e)[0]
+  const huella = () => [b.s, b.cp, b.r].join()
+  const alAbrir = huella()
   const avance = () => d === 'c' ? luna(b.cp / b.n, 'media') : ''
   abrirCapa(`<div class="fondo" style="--c:${b.c}"></div><div class="rueda ficha" style="--c:${b.c};--s:${b.sobre}">
-    <button class="redondo cerrar llega" data-cerrar aria-label="Cerrar">${ico('x')}</button>
-    <div class="cartel"><div class="gran-portada">${portada(b)}</div></div>
-    <div class="papel"><h1 class="llega">${esc(b.t)}</h1><p class="autor llega">${esc(b.a)}</p>
-      <p class="datos llega">${[b.g, `${b.n} páginas`, b.y].filter(Boolean).map(esc).join(' · ')}</p>
-      <div class="segmentos llega" role="group" aria-label="Estado"><i></i>${ESTADOS.map(([v, t]) => `<button data-estado="${v}" aria-pressed="${b.s === v}">${t}</button>`).join('')}</div>
-      <div class="progreso llega" data-propio><div class="lectura">${avance()}<div><strong><span class="pag">${b.cp}</span><small> de ${b.n}</small></strong><small class="por">${pct(b)} %</small></div></div>
+    <button class="redondo cerrar" data-cerrar aria-label="Cerrar">${ico('x')}</button>
+    <div class="cartel"><i class="tinte"></i><div class="gran-portada">${portada(b)}</div></div>
+    <div class="papel"><h1 >${esc(b.t)}</h1><p class="autor">${esc(b.a)}</p>
+      <p class="datos">${[b.g, `${b.n} páginas`, b.y].filter(Boolean).map(esc).join(' · ')}</p>
+      <div class="segmentos" role="group" aria-label="Estado"><i></i>${ESTADOS.map(([v, t]) => `<button data-estado="${v}" aria-pressed="${b.s === v}">${t}</button>`).join('')}</div>
+      <div class="progreso" data-propio><div class="lectura">${avance()}<div><strong><span class="pag">${b.cp}</span><small> de ${b.n}</small></strong><small class="por">${pct(b)} %</small></div></div>
         <div class="regla" role="slider" tabindex="0" aria-label="Página" aria-valuemin="0" aria-valuemax="${b.n}" aria-valuenow="${b.cp}"><i></i><b></b></div></div>
-      <div class="nota-libro llega"><div class="estrellas" data-propio role="slider" tabindex="0" aria-label="Tu nota" aria-valuemin="0" aria-valuemax="5"><svg viewBox="0 0 120 24"><g>${[0, 1, 2, 3, 4].map((n) => `<path transform="translate(${n * 24})" d="${estrella}"/>`).join('')}</g><svg class="llenas" x="0" y="0" width="0" height="24">${[0, 1, 2, 3, 4].map((n) => `<path transform="translate(${n * 24})" d="${estrella}"/>`).join('')}</svg></svg></div><strong></strong></div>
-      <p class="sinopsis llega">${esc(b.x) || 'Este libro todavía no tiene sinopsis.'}${b.x?.length >= 420 ? '…' : ''}</p>
-      <label class="campo nota-campo llega"><span>Tus notas, que solo ves tú</span><textarea rows="3" placeholder="Escribe lo que quieras recordar"></textarea></label><div class="hueco"></div></div></div>`, {
-    clase: 'entera suelta', vuelo: vueloDe(origen),
-    alCerrar: () => pintarVista(true),
+      <div class="nota-libro"><div class="estrellas" data-propio role="slider" tabindex="0" aria-label="Tu nota" aria-valuemin="0" aria-valuemax="5"><svg viewBox="0 0 120 24"><g>${[0, 1, 2, 3, 4].map((n) => `<path transform="translate(${n * 24})" d="${estrella}"/>`).join('')}</g><svg class="llenas" x="0" y="0" width="0" height="24">${[0, 1, 2, 3, 4].map((n) => `<path transform="translate(${n * 24})" d="${estrella}"/>`).join('')}</svg></svg></div><strong></strong></div>
+      <p class="sinopsis">${esc(b.x) || 'Este libro todavía no tiene sinopsis.'}${b.x?.length >= 420 ? '…' : ''}</p>
+      <label class="campo nota-campo"><span>Tus notas, que solo ves tú</span><textarea rows="3" placeholder="Escribe lo que quieras recordar"></textarea></label><div class="hueco"></div></div></div>`, {
+    clase: 'entera suelta', vuelo: vueloDe(enLista),
+    alCerrar: () => { if (huella() !== alAbrir) pintarVista(true) },
     alMontar(h) {
       const seg = $('.segmentos', h), prog = $('.progreso', h), regla = $('.regla', h), est = $('.estrellas', h)
       const pintar = () => {
@@ -431,7 +435,7 @@ function abrirPerfil() {
         const b = e.target.closest('button')
         if (!b || b.hasAttribute('data-cerrar')) return
         const s = b.closest('.segmentos')
-        if (s) { const T = $$('button', s); s.style.setProperty('--i', T.indexOf(b)); T.forEach((x) => x.setAttribute('aria-pressed', x === b)) } else { aviso('Esta pantalla llega después de elegir'); return }
+        if (s) { const T = $$('button', s); s.style.setProperty('--i', T.indexOf(b)); T.forEach((x) => x.setAttribute('aria-pressed', x === b)) } else { aviso('Esta pantalla después de elegir'); return }
         if (b.dataset.dis) { d = b.dataset.dis; guardar('d', d) }
         if (b.dataset.club) { club = b.dataset.club === '1'; guardar('club', club); if (!club && ['club', 'chat'].includes(ruta)) ruta = 'luniteca' }
         if (b.dataset.tema) { tema = b.dataset.tema; guardar('tema', tema) }
@@ -463,10 +467,14 @@ function señalar() {
 function pintarVista(quieta) {
   const s = vista.scrollTop, x = $('[data-carril]')?.scrollLeft, filtro = $('#filtro')?.value
   if (quieta && filtro) return
+  // Las imágenes que siguen se reutilizan: si se crean de nuevo, parpadean mientras se decodifican.
+  const había = new Map()
+  if (quieta) for (const i of $$('img.tapa', vista)) { const k = i.getAttribute('src'); había.has(k) ? había.get(k).push(i) : había.set(k, [i]) }
   const nombre = secciones().find(([r]) => r === ruta)?.[1]
   vista.dataset.ruta = ruta
   vista.innerHTML = ruta === 'luniteca' ? LUNITECA[d]() : ruta === 'chat' ? diskordkito()
     : `<header class="techo"><b>${nombre}</b>${yo()}</header><div class="cuerpo"><p class="vacio">${nombre} se dibuja cuando hayas elegido diseño. En el boceto funcionan Luniteca, el botón + y ${club ? 'Chat' : 'las fichas'}.</p></div>`
+  if (quieta) for (const i of $$('img.tapa', vista)) { const v = había.get(i.getAttribute('src'))?.shift(); if (v) { v.className = i.className; v.style.cssText = i.style.cssText; i.replaceWith(v) } }
   if (quieta) { vista.scrollTop = s; const c = $('[data-carril]'); if (c && x) c.scrollLeft = x } else {
     vista.scrollTop = 0
     vista.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 340, easing: muelle })
