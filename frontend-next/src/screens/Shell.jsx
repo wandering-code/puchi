@@ -118,18 +118,44 @@ const Secciones = memo(function Secciones({ location, player, zona }) {
   const ahora = location.pathname
   if (puestas.find(x => x.clave === ahora)?.location !== location) {
     poner(puestas.some(x => x.clave === ahora)
-      ? puestas.map(x => (x.clave === ahora ? { ...x, location, asoma: 0 } : x))
+      ? puestas.map(x => (x.clave === ahora ? { ...x, location, asoma: 0, cerca: 0 } : x))
       : [...puestas, { clave: ahora, location }])
   }
-  const quitar = useCallback(clave => poner(l => l.filter(x => x.clave !== clave)), [])
+  const rutas = rutasDe(player), i = rutas.indexOf(ahora)
+  // De qué lado queda una sección, si es vecina de la de ahora; si no, 0.
+  const lado = useRef(null)
+  lado.current = ruta => (i >= 0 && innerWidth < 900 && rutas.includes(ruta) && Math.abs(rutas.indexOf(ruta) - i) === 1 ? rutas.indexOf(ruta) - i : 0)
+  // La que ya ha salido se queda guardada si es vecina, y volver no cuesta nada.
+  const quitar = useCallback(clave => poner(l => l.flatMap(x => {
+    if (x.clave !== clave) return [x]
+    const cerca = lado.current(clave)
+    return cerca ? [{ ...x, cerca }] : []
+  })), [])
   // La de al lado, montada mientras se desliza el dedo hacia ella.
   const asomar = useCallback((ruta, lado) => poner(l => {
-    const sin = l.filter(x => !x.asoma)
-    return ruta ? [...sin, { clave: ruta, asoma: lado, location: { pathname: ruta, search: '', hash: '', state: null, key: 'asoma' } }] : sin
+    // Si al final no se pasa, vuelve a quedarse preparada.
+    if (!ruta) return l.map(x => (x.asoma ? { ...x, asoma: 0, cerca: x.asoma } : x))
+    if (l.some(x => x.clave === ruta)) return l.map(x => (x.clave === ruta ? { ...x, asoma: lado, cerca: 0 } : x))
+    return [...l, { clave: ruta, asoma: lado, location: { pathname: ruta, search: '', hash: '', state: null, key: 'asoma' } }]
   }), [])
-  usarDeslizar(zona, rutasDe(player), ahora, asomar)
+  usarDeslizar(zona, rutas, ahora, asomar)
+
+  // Las dos vecinas, preparadas mientras no se hace nada: montarlas al empezar el
+  // gesto dejaba el dedo esperando. Están ya en su sitio, justo fuera de la
+  // pantalla y con sus datos (y al día: ver platform/live). De una en una, para
+  // no parar la pantalla de golpe.
+  useEffect(() => {
+    if (innerWidth >= 900) return
+    const relojes = [rutas[i + 1], rutas[i - 1]].map((ruta, k) => setTimeout(() => startTransition(() => poner(l => {
+      const quedan = l.filter(x => !x.cerca || lado.current(x.clave))
+      if (i < 0 || !ruta || quedan.some(x => x.clave === ruta)) return quedan.length === l.length ? l : quedan
+      return [...quedan, { clave: ruta, cerca: k ? -1 : 1, location: { pathname: ruta, search: '', hash: '', state: null, key: 'cerca' } }]
+    })), 700 + k * 500))
+    return () => relojes.forEach(clearTimeout)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ahora, player])
   return puestas.map(x => (
-    <Pantalla key={x.clave} clave={x.clave} presente={x.clave === ahora} asoma={x.asoma} quitar={quitar} lugar={lugarDe(player, x.clave)}>
+    <Pantalla key={x.clave} cerca={x.cerca} clave={x.clave} presente={x.clave === ahora} asoma={x.asoma} quitar={quitar} lugar={lugarDe(player, x.clave)}>
       {/* En la primera de la sesión nada anima su entrada: llega con la app. */}
       <AnimatePresence initial={!x.primera}><Rutas key="rutas" location={x.location} /></AnimatePresence>
     </Pantalla>
@@ -176,11 +202,12 @@ const desplazada = e => {
 }
 let ultima = null   // { lugar, nodo } de la que está puesta
 
-function Pantalla({ clave, presente, asoma, quitar, lugar, children }) {
+function Pantalla({ clave, presente, asoma, cerca, quitar, lugar, children }) {
   const nodo = useRef(null)
 
   useLayoutEffect(() => {
     const yo = nodo.current
+    if (cerca) { yo.getAnimations().forEach(a => a.cancel()); yo.style.transform = `translateX(${cerca * 100}%)`; return }
     if (!presente) {
       if (asoma) {
         yo.style.transform = `translate3d(${asoma * yo.offsetWidth}px,0,0)`
@@ -220,12 +247,12 @@ function Pantalla({ clave, presente, asoma, quitar, lugar, children }) {
       else if (e !== antes.nodo && Math.abs(x - mio) < largo - 1) e.style.visibility = 'hidden'
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [presente])
+  }, [presente, !!asoma && !presente, cerca])
 
   return (
     <div
       ref={nodo}
-      data-seccion-app
+      data-seccion-app={cerca ? undefined : ''}
       data-scroll={presente ? 'pantalla' : undefined}
       aria-hidden={presente ? undefined : true}
       inert={!presente}

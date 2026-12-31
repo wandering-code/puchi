@@ -75,7 +75,7 @@ function sacar(cartel, destino, origen, a, b, abriendo) {
     const dentro = pose(x, y, s, 90, torcido), fuera = pose(x, y - 38, s * 1.03, 90), frente = pose(0, 0, 1, 0)
     return cual.animate(abriendo
       ? [{ ...dentro, easing: 'cubic-bezier(.3, 0, .3, 1)' }, { ...fuera, offset: 0.27, easing: 'cubic-bezier(.4, .1, .15, 1)' }, frente]
-      : [{ ...frente, easing: 'cubic-bezier(.45, .05, .25, 1)' }, { ...fuera, offset: 0.7, easing: 'cubic-bezier(.5, 0, .4, 1)' }, dentro], { duration: abriendo ? 860 : 700, fill: 'both' })
+      : [{ ...frente, easing: 'cubic-bezier(.45, .05, .25, 1)' }, { ...fuera, offset: 0.7, easing: 'cubic-bezier(.5, 0, .4, 1)' }, dentro], { duration: abriendo ? 780 : 700, fill: 'both' })
   }
   return { anima: [girar(cara, 0, 1), girar(lomo, 90, 1 / s)], quitar: () => caja.remove() }
 }
@@ -122,7 +122,7 @@ export function crearVuelo(buscar, piezas) {
     const canto = origen.hasAttribute('data-canto')
     const a = canto ? cajaSinGiro(origen) : origen.getBoundingClientRect(), b = destino.getBoundingClientRect()
     if (!seVe(a) || !b.width) return false
-    const todo = [], espera = canto ? 170 : 0
+    const todo = [], espera = canto ? 155 : 0
     const mover = (e, kf, o) => todo.push(e.animate(kf, { easing: MUELLE, fill: 'backwards', ...o }))
     if (canto) {
       const libro = sacar(cartel, destino, origen, a, b, true)
@@ -138,7 +138,7 @@ export function crearVuelo(buscar, piezas) {
     const hueco = Math.max(0, hoja.getBoundingClientRect().bottom - papel.getBoundingClientRect().top)
     mover(papel, [{ transform: `translateY(${hueco}px)` }, { transform: 'none' }], { duration: 540, delay: espera })
     for (const e of botones) mover(e, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'linear' })
-    const tapa = buscadorDelante(a, [{ opacity: 1 }, { opacity: 1, offset: 0.2 }, { opacity: 0, offset: 0.48 }, { opacity: 0 }], canto ? 860 : 560)
+    const tapa = buscadorDelante(a, [{ opacity: 1 }, { opacity: 1, offset: 0.2 }, { opacity: 0, offset: 0.48 }, { opacity: 0 }], canto ? 780 : 560)
     if (tapa) todo.push(tapa)
     abriendo = todo
     todo[0].onfinish = () => { abriendo = null; ensenar(); limpiar() }

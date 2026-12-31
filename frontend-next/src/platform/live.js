@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { usarPresente } from './presente'
+import { useEffect, useRef } from 'react'
 import { getDeviceId } from './deviceId'
 
 // Avisos en vivo del backend (mismo WebSocket que la Puchi actual). Los usa
@@ -101,17 +102,26 @@ export function enviarPorWS(mensaje) {
 // Escucha los avisos que interesen. `scopes` son los del backend
 // (_notify_luni): 'shelf' y 'books' para lo que toca a la estantería.
 export function useLiveUpdates(scopes, alCambiar) {
+  // Las secciones guardadas fuera de la vista (ver Shell) se ponen al día con
+  // calma, y una vez más al volver a ellas, por si se perdió algún aviso.
+  const presente = usarPresente()
+  const guardada = useRef(false)
   useEffect(() => {
+    let reloj = 0
+    if (!presente) guardada.current = true
+    else if (guardada.current) reloj = setTimeout(() => { guardada.current = false; alCambiar({ type: 'luni_update' }) }, 700)
     function alRecibir(ev) {
       const msg = ev.detail
       if (msg?.type !== 'luni_update') return
       if (!scopes.includes(msg.scope)) return
-      alCambiar(msg)
+      if (presente) return alCambiar(msg)
+      clearTimeout(reloj)
+      reloj = setTimeout(alCambiar, 1200, msg)
     }
     window.addEventListener('puchi:ws', alRecibir)
-    return () => window.removeEventListener('puchi:ws', alRecibir)
+    return () => { clearTimeout(reloj); window.removeEventListener('puchi:ws', alRecibir) }
     // scopes se pasa como literal en el sitio de uso; se compara por contenido
     // para no reenganchar el listener en cada render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scopes.join(','), alCambiar])
+  }, [scopes.join(','), alCambiar, presente])
 }
