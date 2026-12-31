@@ -875,6 +875,13 @@
 /* ── Ajustes ──────────────────────────────────────────────────────────────── */
 .ajustes-hoja { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 20px 18px; border-radius: 28px; background: var(--hoja-suelta); }
 
+/* ── Las hojas y el teclado ──────────────────────────────────────────────────
+   La hoja sube entera lo que ocupa el teclado, y su fondo sigue por debajo
+   para que no asome nada entre los dos. Si no cabe, se acorta a la vez. */
+.hoja { --sobre-teclado: max(0px, var(--kb, 0px) - env(safe-area-inset-bottom, 0px)); }
+.hoja-panel { position: relative; max-height: min(85dvh, 100dvh - var(--sobre-teclado) - env(safe-area-inset-top, 0px) - 12px); transition: max-height .3s cubic-bezier(.32, .72, 0, 1); }
+.hoja-panel::after { content: ''; position: absolute; inset: calc(100% - 1px) 0 auto; height: 60vh; background: var(--color-bg); pointer-events: none; }
+
 /* ── En el ordenador ─────────────────────────────────────────────────────────
    Una fila de lado a lado no se lee: las listas van en columnas. */
 .lista-tarjetas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }

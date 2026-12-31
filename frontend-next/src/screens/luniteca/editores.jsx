@@ -434,7 +434,7 @@ export function EditorPrecio({ entry, onActualizar }) {
               onKeyDown={ev => { if (ev.key === 'Enter') guardar() }}
               inputMode="decimal"
               placeholder="0,00"
-              autoFocus
+              data-foco
               className="h-12 w-full rounded-xl2 bg-surface pl-4 pr-9 text-base outline-none transition-colors focus:border-accent-line"
             />
             <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-mute">€</span>

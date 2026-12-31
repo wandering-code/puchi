@@ -214,7 +214,16 @@ export function useScrollFocusedIntoView() {
     }
     vv.addEventListener('resize', revelar)
     document.addEventListener('focusin', revelar)
-    return () => { clearTimeout(espera); vv.removeEventListener('resize', revelar); document.removeEventListener('focusin', revelar) }
+    // Una hoja larga se acorta con el teclado (.hoja-panel): hasta que no acaba
+    // no se sabe si el campo queda a la vista.
+    const alAcortarse = ev => { if (ev.propertyName === 'max-height') revelar() }
+    document.addEventListener('transitionend', alAcortarse)
+    return () => {
+      clearTimeout(espera)
+      vv.removeEventListener('resize', revelar)
+      document.removeEventListener('focusin', revelar)
+      document.removeEventListener('transitionend', alAcortarse)
+    }
   }, [])
 }
 

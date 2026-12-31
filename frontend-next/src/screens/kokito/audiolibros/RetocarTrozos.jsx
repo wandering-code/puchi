@@ -251,7 +251,7 @@ export default function RetocarTrozos({ ab, cap, abierta, onCerrar, onHecho }) {
           }}
         />
       )}
-      <div className="mx-auto w-full max-w-[34rem] px-6 pb-10 pt-4">
+      <div className="mx-auto w-full max-w-[34rem] px-6 pb-[calc(var(--kb,0px)+40px)] pt-4">
         <p className="mb-5 rounded-xl2 bg-accent-soft/60 px-3.5 py-2.5 text-[13px] leading-relaxed text-ink-dim">
           Toca la parte que suena mal: se oye solo ese trozo y abajo puedes rehacerlo. Puedes marcar varios y rehacerlos de una vez; tocar otra vez desmarca.
           <span className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px]">

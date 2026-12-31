@@ -258,7 +258,7 @@ function FormularioSesion({ inicial, totalPaginas, onGuardar, onCancelar }) {
             onChange={e => setNotas(e.target.value)}
             rows={3}
             placeholder="Lo que se dijo, lo que quedó pendiente…"
-            className="w-full min-w-0 resize-none rounded-xl2 bg-bg p-3 text-[15px] leading-relaxed outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line"
+            className="w-full min-w-0 resize-none rounded-xl2 bg-surface p-3 text-[15px] leading-relaxed outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line"
           />
         </Campo>
       </Bloque>
@@ -301,7 +301,7 @@ function FormularioSesion({ inicial, totalPaginas, onGuardar, onCancelar }) {
   )
 }
 
-const ENTRADA = 'h-12 w-full min-w-0 rounded-xl2 bg-bg px-3.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line'
+const ENTRADA = 'h-12 w-full min-w-0 rounded-xl2 bg-surface px-3.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line'
 
 // Un grupo de campos con su encabezado. Lo que ordena el formulario.
 function Bloque({ titulo, nota = null, children }) {

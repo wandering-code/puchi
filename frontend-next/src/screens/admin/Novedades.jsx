@@ -280,7 +280,7 @@ function HojaAviso({ abierta, aviso, onCerrar, onGuardado }) {
             </button>
           </div>
           {verPrevia ? (
-            <div className="min-h-[9rem] rounded-xl2 bg-bg px-3.5 py-3 text-[15px] leading-relaxed text-ink-dim">
+            <div className="min-h-[9rem] rounded-xl2 bg-surface px-3.5 py-3 text-[15px] leading-relaxed text-ink-dim">
               <p className="mb-2 font-display text-lg font-bold text-ink">{titulo || 'Sin título'}</p>
               <TextoNovedad texto={texto} />
             </div>

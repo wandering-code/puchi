@@ -6,11 +6,18 @@ import { useCapa } from '../../platform/capas'
 import { useArrastreParaCerrar } from '../../ui/arrastre'
 import { LLEGADA, SALIDA, enCss } from '../../ui/curvas'
 import { oscurecerBarra } from '../../platform/tema'
+import { enfocar } from '../../platform/viewport'
 
 // La hoja que sube desde abajo, una sola para toda la app: filtros, estado,
 // fechas, carpeta… Todo lo que hay que elegir se pide igual, en el mismo sitio
 // y con el mismo gesto para cerrarlo, en vez de unas cosas en un panel y otras
 // en un diálogo en mitad de la pantalla.
+//
+// Con el teclado fuera, la hoja entera sube encima de él (.hoja, en index.css).
+// No se cuenta con que Safari suba la página: solo lo hace a veces.
+//
+// Si dentro hay un campo con `data-foco`, se enfoca CADA vez que se abre. No
+// vale autoFocus: lo de dentro no se desmonta y solo actuaría la primera.
 //
 // En portal a <body>: quien la abre vive dentro de contenedores con scroll y
 // transform propios, y desde ahí un elemento fijo no puede taparlo todo.
@@ -35,8 +42,15 @@ export default function HojaInferior({ abierta, titulo, etiqueta, onCerrar, chil
   // se reposiciona reaparece por donde se quedó la vez anterior.
   const [colocandose, setColocandose] = useState(false)
   useLayoutEffect(() => {
-    if (!abierta) return
+    if (!abierta) {
+      // Con `inert` no basta para que el iPhone recoja el teclado.
+      if (cuerpo.current?.contains(document.activeElement)) document.activeElement.blur()
+      return
+    }
     if (cuerpo.current) cuerpo.current.scrollTop = 0
+    // Aquí y no más tarde: el iPhone solo saca el teclado dentro del toque.
+    const campo = cuerpo.current?.querySelector('[data-foco]')
+    if (campo) { enfocar(campo); campo.select() }
     // Si se cerró arrastrando, la capa de dentro se quedó donde se soltó
     // (ver abajo): se devuelve a su sitio ahora, que la hoja aún está fuera
     // de la pantalla y no se ve.
@@ -77,10 +91,10 @@ export default function HojaInferior({ abierta, titulo, etiqueta, onCerrar, chil
           <div
             role="dialog"
             aria-label={etiqueta || (typeof titulo === 'string' ? titulo : undefined)}
-            className="fixed inset-x-0 bottom-0 z-[60]"
+            className="hoja fixed inset-x-0 bottom-0 z-[60]"
             inert={!abierta}
             style={{
-              transform: abierta ? 'translateY(0%)' : 'translateY(100%)',
+              transform: abierta ? 'translateY(calc(var(--sobre-teclado) * -1))' : 'translateY(100%)',
               transition: `transform ${enCss(abierta ? LLEGADA : SALIDA)}`,
               pointerEvents: 'none',
               willChange: 'transform',
@@ -88,7 +102,7 @@ export default function HojaInferior({ abierta, titulo, etiqueta, onCerrar, chil
             onTransitionEnd={ev => { if (ev.target === ev.currentTarget) setColocandose(false) }}
           >
           <motion.div
-            className="flex max-h-[85dvh] flex-col rounded-t-xl3 bg-bg pb-safe nav:mx-auto nav:max-w-[560px]"
+            className="hoja-panel flex flex-col rounded-t-xl3 bg-bg pb-safe nav:mx-auto nav:max-w-[560px]"
             ref={arrastre.panel}
             style={{ y: arrastre.y, pointerEvents: abierta ? 'auto' : 'none' }}
           >

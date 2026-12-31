@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { api } from '../../platform/api'
 import HojaInferior, { useHoja } from '../luniteca/HojaInferior'
@@ -170,17 +170,6 @@ export function CampoPagina({ valor, onCambiar, total, autoFoco = false, variant
   // campo más entre otros seis: allí una caja de 56px con el número a 24px
   // rompía el ritmo de los demás y, con "de 496 páginas" al lado, se salía.
   const grande = variante === 'grande'
-  const [campo, setCampo] = useState(null)
-
-  // El teclado sube solo cuando esto es lo único que se viene a escribir. Un
-  // frame después de que la hoja llegue, no en el mismo: pedir el foco mientras
-  // la hoja todavía sube deja al teclado y al panel peleándose por el alto.
-  useEffect(() => {
-    if (!campo || !autoFoco) return
-    const id = setTimeout(() => { campo.focus(); campo.select() }, 260)
-    return () => clearTimeout(id)
-  }, [campo, autoFoco])
-
   // Solo el número, escrito a mano. Hubo un intento de atajos (+25, +50,
   // +100) sobre lo que ya había, pensando que esto se actualizaría sumando lo
   // que toque leer; en la práctica el número se sabe y se escribe, y los
@@ -188,14 +177,14 @@ export function CampoPagina({ valor, onCambiar, total, autoFoco = false, variant
   return (
     <div className="flex items-center gap-3">
       <input
-        ref={setCampo}
+        data-foco={autoFoco || undefined}
         value={valor}
         onChange={ev => onCambiar(ev.target.value.replace(/\D/g, '').slice(0, 5))}
         inputMode="numeric"
         enterKeyHint="done"
         placeholder="—"
         aria-label="Página"
-        className={`shrink-0 rounded-xl2 bg-bg text-center tabular-nums text-ink outline-none transition-colors placeholder:font-normal placeholder:text-ink-mute focus:border-accent-line ${
+        className={`shrink-0 rounded-xl2 bg-surface text-center tabular-nums text-ink outline-none transition-colors placeholder:font-normal placeholder:text-ink-mute focus:border-accent-line ${
           grande
             ? 'h-14 w-32 px-4 font-display text-2xl font-bold'
             : 'h-12 w-24 px-3 text-[15px] font-semibold'
