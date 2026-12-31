@@ -33,11 +33,12 @@ export function abrirCapa(html, { clase = '', alMontar, alCerrar, vuelo } = {}) 
     // Los cambios se pintan ahora, con la ficha aún tapándolo todo, y no al acabar de cerrarla.
     alCerrar?.()
     const fin = () => capa.remove()
-    const vuela = vuelo && !quieto() && !hoja.style.transform.includes('px')
+    const vuela = vuelo && !quieto(), arrastrada = hoja.style.transform.includes('px')
     // Con la ficha a pantalla completa el velo no se ve: se quita ya, o asomaría al irse el fondo.
-    if (vuela && movil) velo.style.transition = 'none'
+    // Si se ha arrastrado sí se ve, y se funde.
+    if (vuela && movil && !arrastrada) velo.style.transition = 'none'
     velo.style.opacity = 0
-    if (vuela && vuelo.volver(hoja, fin)) return
+    if (vuela && vuelo.volver(hoja, fin, arrastrada)) return
     mover('translateY(102%)', 380, fin)
   }
   const yo = { cerrar }
@@ -106,13 +107,13 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape') pila.at(-1)?.cerrar
  * que el relevo no se nota. Son dos caras unidas por la bisagra; solo se mueve la caja, con transform.
  */
 function sacar(destino, origen, a, b, dir) {
-  const cartel = destino.closest('.cartel'), c = cartel.getBoundingClientRect()
+  const cartel = dir ? destino.closest('.cartel') : destino.closest('.capa'), c = cartel.getBoundingClientRect()
   const s = a.height / b.height, x = a.right - b.left, y = a.top + a.height / 2 - b.top - b.height / 2
   const caja = document.createElement('div'), lomo = origen.cloneNode(true), cara = destino.firstElementChild.cloneNode(true)
   caja.className = 'libro3d'
   Object.assign(caja.style, { left: `${b.left - c.left}px`, top: `${b.top - c.top}px`, width: `${b.width}px`, height: `${b.height}px` })
   Object.assign(cara.style, { position: 'absolute', inset: 0, height: '100%', aspectRatio: 'auto', transition: 'none', transformOrigin: '0 50%' })
-  Object.assign(lomo.style, { position: 'absolute', right: '100%', top: `${(b.height - a.height) / 2}px`, width: `${a.width}px`, height: `${a.height}px`, aspectRatio: 'auto', visibility: 'visible', transition: 'none', transformOrigin: '100% 50%' })
+  Object.assign(lomo.style, { position: 'absolute', right: '100%', top: `${(b.height - a.height) / 2}px`, width: `${a.width}px`, height: `${a.height}px`, aspectRatio: 'auto', opacity: 1, transition: 'none', transformOrigin: '100% 50%' })
   caja.append(cara, lomo)
   cartel.append(caja)
   destino.style.visibility = 'hidden'
@@ -125,8 +126,7 @@ function sacar(destino, origen, a, b, dir) {
       ? [{ ...dentro, easing: 'cubic-bezier(.3, 0, .3, 1)' }, { ...fuera, offset: 0.27, easing: 'cubic-bezier(.4, .1, .15, 1)' }, frente]
       : [{ ...frente, easing: 'cubic-bezier(.45, .05, .25, 1)' }, { ...fuera, offset: 0.7, easing: 'cubic-bezier(.5, 0, .4, 1)' }, dentro], { duration: dir ? 860 : 700, fill: 'both' })
   }
-  girar(lomo, 90, 1 / s)
-  return girar(cara, 0, 1)
+  return [girar(cara, 0, 1), girar(lomo, 90, 1 / s)]
 }
 
 /**
@@ -136,31 +136,78 @@ function sacar(destino, origen, a, b, dir) {
  */
 export function vueloDe(buscar) {
   const marco = (a, b) => `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width}, ${a.height / b.height})`
-  const pasar = (hoja, dir, fin) => {
+  const seVe = (r) => r.width && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth
+  // Se esconde con opacity y reaparece volviéndose a colocar en su sitio. Con visibility, el iPhone no repintaba
+  // los lomos al volver a mostrarlos y la balda se quedaba con huecos en blanco.
+  const esconder = (e) => { e.style.opacity = 0 }
+  const mostrar = (e) => { if (!e || e.style.opacity !== '0') return; e.style.opacity = ''; const p = e.parentNode, tras = e.nextSibling; if (p) { e.remove(); p.insertBefore(e, tras) } }
+  let abriendo = null, escondido = null
+  const ensenar = () => { mostrar(escondido); escondido = null }
+
+  const ir = (hoja) => {
+    const destino = hoja.querySelector('.gran-portada'), origen = buscar()
+    if (!destino || !origen) return false
+    const a = origen.getBoundingClientRect(), b = destino.getBoundingClientRect()
+    if (!seVe(a) || !b.width) return false
+    const todo = [], canto = origen.classList.contains('canto'), espera = canto ? 170 : 0
+    const mover = (e, kf, o) => todo.push(e.animate(kf, { easing: MUELLE, fill: 'backwards', ...o }))
+    destino.style.transformOrigin = '0 0'
+    if (canto) todo.push(...sacar(destino, origen, a, b, true))
+    else mover(destino, [{ transform: marco(a, b) }, { transform: 'none' }], { duration: 560 })
+    esconder(origen); escondido = origen
+    for (const e of hoja.querySelectorAll('.fondo, .tinte')) mover(e, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: espera, easing: 'ease-out' })
+    // El papel sube y baja entero, sin transparentarse: así no se mezcla su texto con el de la lista.
+    const papel = hoja.querySelector('.papel'), hueco = Math.max(0, hoja.getBoundingClientRect().bottom - papel.getBoundingClientRect().top)
+    mover(papel, [{ transform: `translateY(${hueco}px)` }, { transform: 'none' }], { duration: 540, delay: espera })
+    for (const e of hoja.querySelectorAll('.cerrar, .asa')) mover(e, [{ opacity: 0 }, { opacity: getComputedStyle(e).opacity }], { duration: 300, easing: 'linear' })
+    abriendo = todo
+    todo[0].onfinish = () => { abriendo = null; ensenar(); destino.style.visibility = ''; hoja.querySelector('.libro3d')?.remove() }
+    return true
+  }
+
+  const volver = (hoja, fin, arrastrada) => {
+    // Cerrada a media apertura: la misma animación, hacia atrás desde donde va.
+    if (abriendo && !arrastrada && escondido?.isConnected) {
+      const todo = abriendo
+      abriendo = null
+      todo[0].onfinish = () => { ensenar(); requestAnimationFrame(() => requestAnimationFrame(fin)) }
+      for (const x of todo) { x.effect.updateTiming({ fill: 'both' }); if (x.playState === 'finished') x.currentTime = x.effect.getComputedTiming().endTime; x.reverse() }
+      return true
+    }
+    if (abriendo) { abriendo[0].onfinish = null; abriendo = null; hoja.querySelector('.libro3d')?.remove() }
+    ensenar()
     const destino = hoja.querySelector('.gran-portada'), origen = buscar()
     if (!destino || !origen) return false
     destino.getAnimations().forEach((x) => x.cancel())
-    hoja.querySelector('.libro3d')?.remove()
     destino.style.visibility = ''
-    const a = origen.getBoundingClientRect(), b = destino.getBoundingClientRect()
-    if (!a.width || !b.width || a.bottom < 0 || a.top > innerHeight || a.right < 0 || a.left > innerWidth || b.bottom < 40) return false
-    const mover = (e, kf, o) => e.animate(dir ? kf : [...kf].reverse(), { easing: MUELLE, fill: dir ? 'backwards' : 'forwards', ...o })
-    origen.style.visibility = 'hidden'
-    destino.style.transformOrigin = '0 0'
-    const canto = origen.classList.contains('canto'), espera = canto && dir ? 170 : 0
-    const an = canto ? sacar(destino, origen, a, b, dir) : mover(destino, [{ transform: marco(a, b) }, { transform: 'none' }], { duration: dir ? 560 : 420 })
-    for (const e of hoja.querySelectorAll('.fondo, .tinte')) mover(e, [{ opacity: 0 }, { opacity: 1 }], { duration: dir ? 240 : 260, delay: espera, easing: 'ease-out' })
-    // El papel sube y baja entero, sin transparentarse: así no se mezcla su texto con el de la lista.
-    const papel = hoja.querySelector('.papel'), hueco = Math.max(0, hoja.getBoundingClientRect().bottom - papel.getBoundingClientRect().top)
-    mover(papel, [{ transform: `translateY(${hueco}px)` }, { transform: 'none' }], { duration: dir ? 540 : 340, delay: espera, easing: dir ? MUELLE : 'cubic-bezier(.45, 0, .7, .5)' })
-    for (const e of hoja.querySelectorAll('.cerrar, .asa')) mover(e, [{ opacity: 0 }, { opacity: getComputedStyle(e).opacity }], { duration: dir ? 300 : 120, easing: 'linear' })
+    const a = origen.getBoundingClientRect(), r = destino.getBoundingClientRect()
+    if (!seVe(a) || !r.width) return false
+    // Si se ha bajado por la ficha, la portada queda fuera de la pantalla: entra desde el borde de arriba.
+    const b = new DOMRect(r.left, Math.max(r.top, -r.height - 10), r.width, r.height)
+    const canto = origen.classList.contains('canto'), mover = (e, kf, o) => e.animate(kf, { easing: MUELLE, fill: 'forwards', ...o })
+    // El libro que vuelve va suelto por encima de la ficha: así no lo recorta aunque la ficha esté a medio bajar.
+    let an, suelta
+    if (canto) an = sacar(destino, origen, a, b, false)[0]
+    else {
+      suelta = destino.cloneNode(true)
+      suelta.classList.add('vuelve')
+      Object.assign(suelta.style, { left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px`, transformOrigin: '0 0' })
+      hoja.parentElement.append(suelta)
+      an = mover(suelta, [{ transform: 'none' }, { transform: marco(a, b) }], { duration: 420 })
+    }
+    destino.style.visibility = 'hidden'
+    esconder(origen); escondido = origen
+    for (const e of hoja.querySelectorAll('.fondo, .tinte')) mover(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out' })
+    const papel = hoja.querySelector('.papel'), hueco = Math.max(0, innerHeight - papel.getBoundingClientRect().top)
+    mover(papel, [{ transform: 'none' }, { transform: `translateY(${hueco}px)` }], { duration: 340, easing: 'cubic-bezier(.45, 0, .7, .5)' })
+    for (const e of hoja.querySelectorAll('.cerrar, .asa')) mover(e, [{ opacity: getComputedStyle(e).opacity }, { opacity: 0 }], { duration: 120, easing: 'linear' })
     an.onfinish = () => {
-      origen.style.visibility = ''
-      // Las dos portadas están una encima de otra; la de la ficha se funde para que no se note el relevo.
-      if (canto) { if (dir) { destino.style.visibility = ''; hoja.querySelector('.libro3d')?.remove() } else fin() }
-      else if (!dir) destino.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, fill: 'forwards' }).onfinish = fin
+      // Primero reaparece el de la lista y, ya pintado, se quita el que ha volado, que está justo encima.
+      ensenar()
+      if (suelta) suelta.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, fill: 'forwards' }).onfinish = fin
+      else requestAnimationFrame(() => requestAnimationFrame(fin))
     }
     return true
   }
-  return { ir: (h) => pasar(h, true), volver: (h, fin) => pasar(h, false, fin) }
+  return { ir, volver }
 }
