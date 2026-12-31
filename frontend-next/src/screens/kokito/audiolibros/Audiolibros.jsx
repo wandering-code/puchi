@@ -90,7 +90,7 @@ export default function Audiolibros() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl pb-6">
+    <div className="pb-6">
       <Techo titulo="Audiolibros" nota="Lo que te piden, el EPUB, sus capítulos y con qué libros va cada uno." />
 
       <input
@@ -107,7 +107,7 @@ export default function Audiolibros() {
         onClick={() => entrada.current?.click()}
         disabled={!!subiendo}
         data-pulsa={subiendo ? undefined : '0.985'}
-        className="relative flex w-full items-center gap-4 overflow-hidden rounded-xl3 border border-dashed border-accent-line bg-accent-soft/60 px-5 py-4 text-left disabled:cursor-wait"
+        className="relative flex w-full items-center gap-4 overflow-hidden rounded-[24px] bg-accent-soft px-5 py-4 text-left disabled:cursor-wait"
       >
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent shadow-sm">
           {subiendo ? <Girando /> : <IconSubir className="h-5 w-5" />}
@@ -168,7 +168,7 @@ export default function Audiolibros() {
         </div>
       )}
 
-      <Lista className="space-y-2.5">
+      <Lista className="lista-tarjetas">
         <AnimatePresence initial={false} mode="popLayout">
           {(lista || []).map(ab => (
             <motion.div
@@ -202,7 +202,7 @@ function Tarjeta({ ab, onAbrir }) {
     <motion.button
       onClick={onAbrir}
       data-pulsa="0.985"
-      className="flex w-full items-start gap-4 rounded-xl2 border border-line bg-surface p-3 text-left shadow-[0_1px_0_rgb(var(--color-sombra)/0.04)]"
+      className="flex w-full items-start gap-4 rounded-[24px] bg-[var(--hoja-suelta)] p-3 text-left"
     >
       <Cover url={ab.cover_url} title={ab.title} className="w-[60px] shrink-0" />
       <div className="min-w-0 flex-1 py-0.5">
@@ -248,7 +248,7 @@ function CopiaDeSeguridad() {
     if (e.stale) texto = `La última copia es vieja (${cuando}). ${texto.split(' · ').slice(1).join(' · ')}`
   }
   return (
-    <div className={`mt-8 rounded-xl2 border px-4 py-3 ${mal ? 'border-danger/40 bg-danger/5' : 'border-line bg-surface'}`}>
+    <div className={`mt-8 rounded-[24px] px-4 py-3 ${mal ? 'bg-danger/10' : 'bg-[var(--hoja-suelta)]'}`}>
       <p className={`text-[11px] uppercase tracking-wider ${mal ? 'text-danger' : 'text-ink-mute'}`}>Copia de seguridad</p>
       <p className={`mt-1 text-[13px] leading-relaxed ${mal ? 'text-danger' : 'text-ink-dim'}`}>{texto}</p>
       {!mal && <p className="mt-0.5 text-[11px] text-ink-mute">Cada noche a las 4:00, en el USB del mini PC. Lo borrado se guarda 30 días.</p>}

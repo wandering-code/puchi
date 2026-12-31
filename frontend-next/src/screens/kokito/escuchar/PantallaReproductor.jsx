@@ -50,7 +50,7 @@ export default function PantallaReproductor() {
             onClick={r.pantalla.cerrar}
             aria-label="Cerrar el reproductor"
             data-pulsa="0.92"
-            className="pointer-events-auto mt-1 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface/90 text-ink shadow-sm backdrop-blur"
+            className="pointer-events-auto mt-1 flex h-10 w-10 items-center justify-center rounded-full bg-surface/90 text-ink shadow-sm backdrop-blur"
           >
             <IconChevron className="h-5 w-5" />
           </motion.button>
@@ -153,7 +153,7 @@ export default function PantallaReproductor() {
               </span>
             </div>
             <Descargas libro={libro} estado={descargas} />
-            <div className="overflow-hidden rounded-xl2 border border-line bg-surface">
+            <div className="overflow-hidden rounded-xl2 bg-surface">
               {libro.chapters.map((c, i) => {
                 const actual = c.id === cap?.id
                 const bajado = descargas.hechos.has(c.id)
@@ -285,7 +285,7 @@ export function HojaDormir({ abierta, onCerrar }) {
   return (
     <HojaInferior abierta={abierta} titulo="Para dormir" onCerrar={onCerrar}>
       <p className="mb-3 text-[13px] text-ink-dim">Se pone en pausa, y se guarda dónde ibas.</p>
-      <div className="overflow-hidden rounded-xl2 border border-line bg-surface">
+      <div className="overflow-hidden rounded-xl2 bg-surface">
         {DORMIR.map((o, i) => {
           const activa = o.valor === 'capitulo' ? elegido === 'capitulo' : false
           return (
@@ -304,7 +304,7 @@ export function HojaDormir({ abierta, onCerrar }) {
         <motion.button
           data-pulsa="0.98"
           onClick={() => { r.dormir(null); onCerrar() }}
-          className="mt-3 h-12 w-full rounded-xl2 border border-line text-sm font-semibold text-ink-dim active:bg-surface-2"
+          className="mt-3 h-12 w-full rounded-xl2 bg-surface-2 text-sm font-semibold text-ink-dim active:bg-surface-2"
         >
           Quitar el temporizador
         </motion.button>

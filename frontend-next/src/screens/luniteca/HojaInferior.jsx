@@ -82,7 +82,7 @@ export default function HojaInferior({ abierta, titulo, etiqueta, onCerrar, chil
             style={{
               transform: abierta ? 'translateY(0%)' : 'translateY(100%)',
               transition: `transform ${enCss(abierta ? LLEGADA : SALIDA)}`,
-              pointerEvents: abierta ? 'auto' : 'none',
+              pointerEvents: 'none',
               willChange: 'transform',
             }}
             onTransitionEnd={ev => { if (ev.target === ev.currentTarget) setColocandose(false) }}
@@ -90,7 +90,7 @@ export default function HojaInferior({ abierta, titulo, etiqueta, onCerrar, chil
           <motion.div
             className="flex max-h-[85dvh] flex-col rounded-t-xl3 bg-bg pb-safe nav:mx-auto nav:max-w-[560px]"
             ref={arrastre.panel}
-            style={{ y: arrastre.y }}
+            style={{ y: arrastre.y, pointerEvents: abierta ? 'auto' : 'none' }}
           >
             {/* El asa. Con el dedo, además, se cierra tirando desde cualquier
                 punto si el contenido está arriba (ver ui/arrastre.js). */}

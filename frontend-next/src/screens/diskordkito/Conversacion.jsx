@@ -20,7 +20,7 @@ import PantallaChat from './PantallaChat'
 export default function Conversacion({ canalId, onCerrar, suelta = false }) {
   const tripas = <Tripas canalId={canalId} onCerrar={onCerrar} suelta={suelta} />
   return suelta
-    ? <section className="chat h-full min-h-0 overflow-hidden rounded-xl3 bg-bg ring-1 ring-line" data-suelta>{tripas}</section>
+    ? <section className="chat h-full min-h-0 overflow-hidden rounded-xl3 bg-bg sombra-suelta" data-suelta>{tripas}</section>
     : <PantallaChat onCerrar={onCerrar}>{tripas}</PantallaChat>
 }
 

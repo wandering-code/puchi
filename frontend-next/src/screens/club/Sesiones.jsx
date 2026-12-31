@@ -129,7 +129,7 @@ function TarjetaSesion({ sesion, esAdmin, onEditar, onBorrar }) {
   const horas = [sesion.start_time === SIN_HORA ? null : sesion.start_time, sesion.end_time]
     .filter(Boolean).join(' – ')
   return (
-    <div className="flex items-start gap-3 rounded-xl2 border border-line bg-surface px-3.5 py-3">
+    <div className="flex items-start gap-3 rounded-xl2 bg-surface px-3.5 py-3">
       <IconCalendario className="mt-0.5 h-4 w-4 shrink-0 text-ink-mute" />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -159,7 +159,7 @@ function TarjetaSesion({ sesion, esAdmin, onEditar, onBorrar }) {
             onClick={onEditar}
             data-pulsa="0.9"
             aria-label="Editar sesión"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-line text-ink-mute"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-2 text-ink-mute"
           >
             <IconPencil className="h-4 w-4" />
           </motion.button>
@@ -258,7 +258,7 @@ function FormularioSesion({ inicial, totalPaginas, onGuardar, onCancelar }) {
             onChange={e => setNotas(e.target.value)}
             rows={3}
             placeholder="Lo que se dijo, lo que quedó pendiente…"
-            className="w-full min-w-0 resize-none rounded-xl2 border border-line bg-bg p-3 text-[15px] leading-relaxed outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line"
+            className="w-full min-w-0 resize-none rounded-xl2 bg-bg p-3 text-[15px] leading-relaxed outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line"
           />
         </Campo>
       </Bloque>
@@ -284,7 +284,7 @@ function FormularioSesion({ inicial, totalPaginas, onGuardar, onCancelar }) {
         <button
           type="button"
           onClick={onCancelar}
-          className="h-12 flex-1 rounded-xl2 border border-line text-[15px] text-ink-dim"
+          className="h-12 flex-1 rounded-xl2 bg-surface-2 text-[15px] text-ink-dim"
         >
           Cancelar
         </button>
@@ -301,7 +301,7 @@ function FormularioSesion({ inicial, totalPaginas, onGuardar, onCancelar }) {
   )
 }
 
-const ENTRADA = 'h-12 w-full min-w-0 rounded-xl2 border border-line bg-bg px-3.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line'
+const ENTRADA = 'h-12 w-full min-w-0 rounded-xl2 bg-bg px-3.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line'
 
 // Un grupo de campos con su encabezado. Lo que ordena el formulario.
 function Bloque({ titulo, nota = null, children }) {

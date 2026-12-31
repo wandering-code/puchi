@@ -339,7 +339,7 @@ export function EditorFormato({ entry, onActualizar }) {
             y escuchar a la vez. Solo en /kokito mientras los audiolibros
             sean de prueba. */}
         {CON_AUDIOLIBROS && (
-          <div className="mt-3 rounded-xl2 border border-line px-4 py-3">
+          <div className="mt-3 rounded-xl2 bg-surface-2 px-4 py-3">
             <Interruptor
               puesto={!!entry.listening}
               onCambiar={v => onActualizar({ listening: v })}
@@ -489,7 +489,7 @@ function BotonPaso({ onClick, deshabilitado, etiqueta, children }) {
       onClick={onClick}
       disabled={deshabilitado}
       aria-label={etiqueta}
-      className="flex h-12 w-12 items-center justify-center rounded-full border border-line text-xl text-ink transition-colors active:bg-surface-2 disabled:opacity-40"
+      className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-2 text-xl text-ink transition-colors active:bg-surface-2 disabled:opacity-40"
     >
       {children}
     </button>

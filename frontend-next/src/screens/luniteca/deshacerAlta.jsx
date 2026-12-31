@@ -51,7 +51,7 @@ export function useDeshacerAlta() {
       acciones: (
         <button
           onClick={deshacer}
-          className="h-10 w-full rounded-xl2 border border-line text-sm font-semibold text-ink active:bg-surface-2"
+          className="h-10 w-full rounded-xl2 bg-surface-2 text-sm font-semibold text-ink active:bg-surface-2"
         >
           Deshacer
         </button>

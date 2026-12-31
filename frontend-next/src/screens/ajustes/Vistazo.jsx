@@ -17,7 +17,6 @@ import { generosDeAutores } from '../luniteca/shelf'
 // más grande y se encoge, para que quepan la cabecera y una sección y media
 // en el hueco. Fija arriba mientras se recorren las opciones de debajo.
 const ESCALA = 0.52
-const ALTO = 250
 // La cabecera ocupa casi todo el hueco y no cambia con lo que se elige: se
 // enseña solo su final, como si se hubiera bajado un poco.
 const BAJADA = 290
@@ -50,8 +49,8 @@ export default function Vistazo() {
   }, [])
 
   return (
-    <div className="sticky top-0 z-20 -mx-5 bg-bg px-5 pb-3 pt-[calc(env(safe-area-inset-top,0px)+var(--aire-techo,0px)+8px)]">
-      <div ref={caja} className="relative overflow-hidden rounded-[28px] bg-bg shadow-[0_0_0_1px_rgb(0_0_0/.04),0_14px_30px_-18px_rgb(0_0_0/.45)]" style={{ height: ALTO }}>
+    <div className="vistazo sticky top-0 z-20 -mx-5 bg-bg px-5 pb-3 pt-[calc(env(safe-area-inset-top,0px)+var(--aire-techo,0px)+8px)]">
+      <div ref={caja} className="relative h-[250px] overflow-hidden rounded-[28px] bg-bg shadow-[0_0_0_1px_rgb(0_0_0/.04),0_14px_30px_-18px_rgb(0_0_0/.45)]">
         {ancho > 0 && shelf && (
           <div
             inert

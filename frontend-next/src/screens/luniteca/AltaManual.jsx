@@ -520,7 +520,7 @@ function HojaFoto({ hoja, tipo, libro, titulo, ayuda, hayFoto, onArchivo, onQuit
         <button
           type="button"
           onClick={() => { hoja.cerrar(); onQuitar() }}
-          className="mt-3 h-11 w-full rounded-xl2 border border-line text-sm text-ink-dim"
+          className="mt-3 h-11 w-full rounded-xl2 bg-surface-2 text-sm text-ink-dim"
         >
           Quitar la foto
         </button>
@@ -556,7 +556,7 @@ function Bloque({ titulo, resumen, abierto, onAlternar, children }) {
   const marco = useRef(null)
   return (
     <section className="relative isolate mt-3">
-      <Marco ref={marco} radio={28} resaltado={abierto} />
+      <Marco ref={marco} radio={28} />
       <button type="button" onClick={onAlternar} aria-expanded={abierto} className="flex w-full items-center gap-3 px-4 py-3.5 text-left">
         <span className="min-w-0 flex-1">
           <span className="block font-display text-lg font-bold leading-tight tracking-[-0.01em]">{titulo}</span>

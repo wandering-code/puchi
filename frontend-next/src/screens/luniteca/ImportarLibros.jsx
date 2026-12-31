@@ -230,7 +230,7 @@ function Subida({ fuente, leyendo, onArchivo }) {
   return (
     <div>
       {esGoodreads ? (
-        <div className="rounded-xl2 border border-line bg-surface p-3.5">
+        <div className="rounded-xl2 bg-surface p-3.5">
           <p className="text-sm font-semibold">Cómo sacar el archivo</p>
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-[13px] leading-relaxed text-ink-dim">
             <li>En Goodreads, entra en <strong>goodreads.com/review/import</strong>.</li>
@@ -239,7 +239,7 @@ function Subida({ fuente, leyendo, onArchivo }) {
           </ol>
         </div>
       ) : (
-        <div className="rounded-xl2 border border-line bg-surface p-3.5">
+        <div className="rounded-xl2 bg-surface p-3.5">
           <p className="text-sm font-semibold">Cómo funciona</p>
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-[13px] leading-relaxed text-ink-dim">
             <li>Sube tu hoja tal cual la tengas, con las columnas que quieras y en el orden que quieras.</li>
@@ -248,7 +248,7 @@ function Subida({ fuente, leyendo, onArchivo }) {
           </ol>
           <button
             onClick={descargarPlantilla}
-            className="mt-3 h-10 w-full rounded-xl2 border border-line text-[13px] font-semibold text-ink-dim"
+            className="mt-3 h-10 w-full rounded-xl2 bg-surface-2 text-[13px] font-semibold text-ink-dim"
           >
             Descargar la plantilla de Puchi
           </button>
@@ -372,7 +372,7 @@ function Opcion({ titulo, texto, onClick, icono }) {
     <motion.button
       onClick={onClick}
       data-pulsa="0.98"
-      className="mt-3 flex w-full items-start gap-3 rounded-xl2 border border-line bg-surface p-3.5 text-left"
+      className="mt-3 flex w-full items-start gap-3 rounded-xl2 bg-surface p-3.5 text-left"
     >
       <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
         {icono}

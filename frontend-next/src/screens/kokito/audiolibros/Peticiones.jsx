@@ -258,7 +258,7 @@ function Tarjeta({ g, subiendo, onSubir, onEnlazar, onSugerencia, onRechazar, on
       <motion.button
         onClick={onAbrir}
         data-pulsa="0.985"
-        className="w-full rounded-xl2 border border-line bg-surface p-3 text-left shadow-[0_1px_0_rgb(var(--color-sombra)/0.04)]"
+        className="w-full rounded-xl2 bg-surface p-3 text-left shadow-[0_1px_0_rgb(var(--color-sombra)/0.04)]"
       >
         {cuerpo}
       </motion.button>
@@ -299,7 +299,7 @@ function Tarjeta({ g, subiendo, onSubir, onEnlazar, onSugerencia, onRechazar, on
         <motion.button
           data-pulsa="0.97"
           onClick={onEnlazar}
-          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl2 border border-line px-3.5 text-sm font-medium text-ink active:bg-surface-2"
+          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl2 bg-surface-2 px-3.5 text-sm font-medium text-ink active:bg-surface-2"
         >
           <IconEnlace className="h-4 w-4" />
           Enlazar
@@ -308,7 +308,7 @@ function Tarjeta({ g, subiendo, onSubir, onEnlazar, onSugerencia, onRechazar, on
           data-pulsa="0.97"
           onClick={onRechazar}
           aria-label="Rechazar"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-xl2 border border-line text-ink-mute active:bg-surface-2"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-xl2 bg-surface-2 text-ink-mute active:bg-surface-2"
         >
           <IconX className="h-4 w-4" />
         </motion.button>
@@ -320,7 +320,7 @@ function Tarjeta({ g, subiendo, onSubir, onEnlazar, onSugerencia, onRechazar, on
 function Atendida({ g, onAbrir, onDeshacer }) {
   const rechazada = g.state === 'rechazada'
   return (
-    <div className="flex items-center gap-3 rounded-xl2 border border-line bg-surface p-2.5">
+    <div className="flex items-center gap-3 rounded-xl2 bg-surface p-2.5">
       <button onClick={rechazada ? undefined : onAbrir} className="flex min-w-0 flex-1 items-center gap-3 text-left">
         <Cover url={g.cover_url} title={g.title} className="w-9 shrink-0" />
         <span className="min-w-0">
@@ -357,7 +357,7 @@ function HojaEnlazar({ g: actual, audiolibros, onCerrar, onElegir }) {
             key={ab.id}
             disabled={!!enviando}
             onClick={async () => { setEnviando(ab.id); await onElegir(ab); setEnviando(null) }}
-            className="flex w-full items-center gap-3 rounded-xl2 border border-line bg-surface p-2.5 text-left active:bg-surface-2 disabled:opacity-70"
+            className="flex w-full items-center gap-3 rounded-xl2 bg-surface p-2.5 text-left active:bg-surface-2 disabled:opacity-70"
           >
             <Cover url={ab.cover_url} title={ab.title} className="w-10 shrink-0" />
             <span className="min-w-0 flex-1">
@@ -409,7 +409,7 @@ function HojaRechazar({ g: actual, onCerrar, onRechazar }) {
           maxLength={300}
           rows={3}
           placeholder="Por ejemplo: no encuentro el EPUB en español"
-          className="w-full resize-none rounded-xl2 border border-line bg-surface px-3.5 py-3 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line"
+          className="w-full resize-none rounded-xl2 bg-surface px-3.5 py-3 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line"
         />
       </label>
     </HojaInferior>

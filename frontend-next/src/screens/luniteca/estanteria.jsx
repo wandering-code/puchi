@@ -525,7 +525,7 @@ export function ListadosCargando() {
 
 export const Coleccion = memo(function Coleccion({ entries, vista, onAbrir, generosDeAutor = null, conNota = false }) {
   if (vista === 'lomos') return <Lomos entries={entries} onAbrir={onAbrir} generosDeAutor={generosDeAutor} />
-  if (vista === 'list') return <div>{entries.map(e => <FilaLibro key={e.id} entry={e} onAbrir={onAbrir} />)}</div>
+  if (vista === 'list') return <div className="lista-libros">{entries.map(e => <FilaLibro key={e.id} entry={e} onAbrir={onAbrir} />)}</div>
   return <div className="rejilla-libros">{entries.map(e => <PortadaLibro key={e.id} entry={e} onAbrir={onAbrir} conNota={conNota} />)}</div>
 })
 

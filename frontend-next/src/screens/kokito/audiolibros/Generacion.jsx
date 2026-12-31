@@ -53,7 +53,7 @@ export function Generacion({ ab, sobremesa, onGenerar, onPausar, onRetener, onRe
   const pct = incluidos.length ? ab.chapters_ready / incluidos.length : 0
 
   return (
-    <section className="mt-6 overflow-hidden rounded-xl3 border border-line bg-surface">
+    <section className="mt-6 overflow-hidden rounded-xl3 bg-surface">
       <div className="px-4 pb-4 pt-3.5">
         <div className="flex items-center justify-between gap-3">
           <h3 className="font-display text-[15px] font-bold">Generación</h3>
@@ -146,7 +146,7 @@ export function Generacion({ ab, sobremesa, onGenerar, onPausar, onRetener, onRe
                   <motion.button
                     data-pulsa="0.97"
                     onClick={() => onRetener(false)}
-                    className="flex min-h-11 flex-1 flex-col items-center justify-center rounded-xl2 border border-line px-2 py-1.5 text-sm font-semibold text-ink active:bg-surface-2"
+                    className="flex min-h-11 flex-1 flex-col items-center justify-center rounded-xl2 bg-surface-2 px-2 py-1.5 text-sm font-semibold text-ink active:bg-surface-2"
                   >
                     Al acabar este
                     <span className="text-[10px] font-normal text-ink-mute">no empieza el siguiente</span>
@@ -154,7 +154,7 @@ export function Generacion({ ab, sobremesa, onGenerar, onPausar, onRetener, onRe
                   <motion.button
                     data-pulsa="0.97"
                     onClick={() => onRetener(true)}
-                    className="flex min-h-11 flex-1 flex-col items-center justify-center rounded-xl2 border border-line px-2 py-1.5 text-sm font-semibold text-ink active:bg-surface-2"
+                    className="flex min-h-11 flex-1 flex-col items-center justify-center rounded-xl2 bg-surface-2 px-2 py-1.5 text-sm font-semibold text-ink active:bg-surface-2"
                   >
                     Ahora
                     <span className="text-[10px] font-normal text-ink-mute">lo reinicia al reanudar</span>
@@ -165,7 +165,7 @@ export function Generacion({ ab, sobremesa, onGenerar, onPausar, onRetener, onRe
               <motion.button
                 data-pulsa="0.97"
                 onClick={() => onRetener(false)}
-                className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl2 border border-line text-sm font-semibold text-ink-dim active:bg-surface-2"
+                className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl2 bg-surface-2 text-sm font-semibold text-ink-dim active:bg-surface-2"
               >
                 <IconPausa className="h-4 w-4" /> Pausar
               </motion.button>
@@ -289,7 +289,7 @@ export function HojaEmpezar({ ab, abierta, onCerrar, onGenerar }) {
           })}
         </div>
       )}
-      <div className="overflow-hidden rounded-xl2 border border-line bg-surface">
+      <div className="overflow-hidden rounded-xl2 bg-surface">
         {candidatos.map((c, i) => {
           const activo = c.id === elegido
           return (
@@ -352,7 +352,7 @@ export function ReproductorCapitulo({ src, duracionS, irA = null, onTiempo = nul
   const pct = dur ? (t / dur) * 100 : 0
 
   return (
-    <div className="flex items-center gap-3 rounded-xl2 border border-line bg-surface px-3 py-2.5">
+    <div className="flex items-center gap-3 rounded-xl2 bg-surface px-3 py-2.5">
       <audio
         ref={audio}
         src={src}

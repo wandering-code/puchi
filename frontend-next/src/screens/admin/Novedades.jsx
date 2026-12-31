@@ -123,7 +123,7 @@ function TarjetaAviso({ aviso: a, abierto, onAlternar, onEditar, onCambio, onBor
   }
 
   return (
-    <div className="overflow-hidden rounded-xl3 border border-line bg-surface">
+    <div className="overflow-hidden rounded-xl3 bg-surface">
       <button onClick={onAlternar} className="flex w-full items-start gap-3 p-3.5 text-left">
         <span className="min-w-0 flex-1">
           <span className="block font-display text-[15px] font-bold leading-snug">{a.title}</span>
@@ -180,17 +180,17 @@ function TarjetaAviso({ aviso: a, abierto, onAlternar, onEditar, onCambio, onBor
                       </div>
                       <div className="mt-2 flex gap-2">
                         <button onClick={relanzar} className="h-9 flex-1 rounded-xl2 bg-accent text-xs font-semibold text-on-accent">Relanzar</button>
-                        <button onClick={() => setRelanzando(false)} className="h-9 rounded-xl2 border border-line px-3 text-xs text-ink-dim">Cancelar</button>
+                        <button onClick={() => setRelanzando(false)} className="h-9 rounded-xl2 bg-surface-2 px-3 text-xs text-ink-dim">Cancelar</button>
                       </div>
                     </div>
               </Desplegable>
 
               <div className="mt-3 flex items-center gap-2">
-                <button onClick={onEditar} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-xs font-semibold text-ink-dim active:bg-surface-2">
+                <button onClick={onEditar} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-xs font-semibold text-ink-dim active:bg-surface-2">
                   <IconPencil className="h-3.5 w-3.5" /> Editar
                 </button>
                 {!relanzando && (
-                  <button onClick={() => setRelanzando(true)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-xs font-semibold text-ink-dim active:bg-surface-2">
+                  <button onClick={() => setRelanzando(true)} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-xs font-semibold text-ink-dim active:bg-surface-2">
                     <IconRefresh className="h-3.5 w-3.5" /> Relanzar
                   </button>
                 )}
@@ -203,7 +203,7 @@ function TarjetaAviso({ aviso: a, abierto, onAlternar, onEditar, onCambio, onBor
   )
 }
 
-const ENTRADA = 'w-full rounded-xl2 border border-line bg-surface px-3.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line'
+const ENTRADA = 'w-full rounded-xl2 bg-surface px-3.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line'
 
 function HojaAviso({ abierta, aviso, onCerrar, onGuardado }) {
   const [titulo, setTitulo] = useState('')
@@ -280,7 +280,7 @@ function HojaAviso({ abierta, aviso, onCerrar, onGuardado }) {
             </button>
           </div>
           {verPrevia ? (
-            <div className="min-h-[9rem] rounded-xl2 border border-line bg-bg px-3.5 py-3 text-[15px] leading-relaxed text-ink-dim">
+            <div className="min-h-[9rem] rounded-xl2 bg-bg px-3.5 py-3 text-[15px] leading-relaxed text-ink-dim">
               <p className="mb-2 font-display text-lg font-bold text-ink">{titulo || 'Sin título'}</p>
               <TextoNovedad texto={texto} />
             </div>
@@ -298,7 +298,7 @@ function HojaAviso({ abierta, aviso, onCerrar, onGuardado }) {
 
         <div>
           <p className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-mute">A quién</p>
-          <div className="flex rounded-full border border-line bg-surface p-1">
+          <div className="flex rounded-full bg-surface p-1">
             {PUBLICOS.map(o => (
               <button
                 key={o.id}
@@ -315,7 +315,7 @@ function HojaAviso({ abierta, aviso, onCerrar, onGuardado }) {
             {publico === 'personas' && `${elegidos.length} elegidas`}
           </p>
           <Desplegable abierto={publico === 'personas'}>
-                <div className="mt-2 max-h-64 divide-y divide-[color:var(--color-line)] overflow-y-auto rounded-xl2 border border-line bg-surface">
+                <div className="mt-2 max-h-64 divide-y divide-[color:var(--color-line)] overflow-y-auto rounded-xl2 bg-surface">
                   {(cuentas || []).map(p => {
                     const si = elegidos.includes(p.id)
                     return (
@@ -334,7 +334,7 @@ function HojaAviso({ abierta, aviso, onCerrar, onGuardado }) {
         </div>
 
         {!aviso && (
-          <div className="rounded-xl2 border border-line bg-surface px-3.5 py-3">
+          <div className="rounded-xl2 bg-surface px-3.5 py-3">
             <Interruptor
               puesto={conPush}
               onCambiar={setConPush}

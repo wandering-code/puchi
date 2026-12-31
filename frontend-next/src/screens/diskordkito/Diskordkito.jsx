@@ -237,7 +237,7 @@ function FilaPersona({ persona, activa, conectada, sinLeer, ultimo, abriendo, on
 }
 
 function PanelVacio() {
-  return <div className="flex min-h-0 items-center justify-center rounded-xl3 text-[15px] text-ink-dim ring-1 ring-line">Elige con quién hablar.</div>
+  return <div className="flex min-h-0 items-center justify-center rounded-xl3 text-[15px] text-ink-dim sombra-suelta">Elige con quién hablar.</div>
 }
 
 // La hora si es de hoy, "ayer", el día de la semana si es de esta, y la fecha

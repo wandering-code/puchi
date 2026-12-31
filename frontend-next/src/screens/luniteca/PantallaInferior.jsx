@@ -190,7 +190,9 @@ export default function PantallaInferior({
         style={{
           zIndex: nivel,
           top: HUECO,
-          pointerEvents: abierta && presente ? 'auto' : 'none',
+          // Lo que recibe toques es el panel: en el ordenador no llega a los
+          // lados, y tocar ahí cierra.
+          pointerEvents: 'none',
           willChange: 'transform',
           transform: arriba ? 'translateY(0%)' : 'translateY(100%)',
           opacity: aVista && !(estreno && !subiendo) ? 1 : 0,
@@ -204,9 +206,9 @@ export default function PantallaInferior({
         }}
       >
       <motion.div
-        className="flex h-full flex-col rounded-t-xl3 bg-bg"
+        className="flex h-full flex-col rounded-t-xl3 bg-bg nav:mx-auto nav:max-w-[760px]"
         ref={arrastre.panel}
-        style={{ y: arrastre.y }}
+        style={{ y: arrastre.y, pointerEvents: abierta && presente ? 'auto' : 'none' }}
       >
         {/* El asa ya no necesita apartarse de la zona segura: el panel entero
             empieza por debajo de ella. */}

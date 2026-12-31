@@ -31,7 +31,7 @@ export default function Escuchar() {
   const otros = (lista || []).filter(a => !a.mine)
 
   return (
-    <div className="mx-auto max-w-2xl pb-6">
+    <div className="pb-6">
       <Techo titulo="Escuchar" nota="Los audiolibros que ya se pueden escuchar." />
 
       {error && <p className="mb-4 rounded-xl2 bg-danger/10 px-4 py-2.5 text-sm text-danger">{error}</p>}
@@ -74,7 +74,7 @@ function Grupo({ titulo, nota, children }) {
     <section className="mb-7">
       <h3 className="px-1 font-display text-lg font-bold tracking-[-0.01em]">{titulo}</h3>
       {nota && <p className="mt-0.5 px-1 text-[13px] text-ink-dim">{nota}</p>}
-      <Lista className="mt-3 space-y-2.5">
+      <Lista className="lista-tarjetas mt-3">
         <AnimatePresence initial={false} mode="popLayout">{children}</AnimatePresence>
       </Lista>
     </section>
@@ -135,8 +135,8 @@ function Tarjeta({ a, r, onCambio }) {
 
   return (
     <motion.div initial={{ opacity: 0, transform: tf({ y: 6 }) }} animate={{ opacity: 1, transform: tf({ y: 0 }) }} exit={{ opacity: 0, transform: tf({ scale: 0.97 }) }} transition={ENTRA}>
-      <div className={`flex items-center gap-3.5 rounded-xl2 border p-3 ${
-        sonando ? 'border-accent-line bg-accent-soft/40' : 'border-line bg-surface'} shadow-[0_1px_0_rgb(var(--color-sombra)/0.04)]`}
+      <div className={`flex items-center gap-3.5 rounded-[24px] p-3 ${
+        sonando ? 'bg-accent-soft' : 'bg-[var(--hoja-suelta)]'}`}
       >
         <button onClick={abrirVista} disabled={!a.mine} className="flex min-w-0 flex-1 items-center gap-3.5 text-left disabled:cursor-default">
           <Cover url={a.cover_url} title={a.title} className="w-[56px] shrink-0" />

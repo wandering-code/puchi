@@ -439,7 +439,7 @@ function NotasDelClub({ club, esAdmin, onActualizar }) {
         onBlur={alSalir}
         rows={3}
         placeholder="Por qué se eligió, qué edición, lo que haya que recordar…"
-        className="w-full resize-none rounded-xl2 border border-line bg-surface p-3 text-[15px] leading-relaxed outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line"
+        className="w-full resize-none rounded-xl2 bg-surface p-3 text-[15px] leading-relaxed outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line"
       />
       {guardado && <p className="mt-1 text-xs text-read">Guardado</p>}
     </Apartado>

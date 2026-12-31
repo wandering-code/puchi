@@ -433,7 +433,7 @@ export function HojaSugerencia({ hoja, onAnadido, onAbrirLibro }) {
                 </p>
               )}
               {v.in_shelf && (
-                <p className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs text-ink-dim">
+                <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-xs text-ink-dim">
                   <span className="h-2 w-2 rounded-full" style={{ background: STATUS_COLOR[v.shelf_status] || 'var(--color-read)' }} />
                   En tu estantería{STATUS_LABEL[v.shelf_status] ? ` · ${STATUS_LABEL[v.shelf_status]}` : ''}
                 </p>
@@ -474,7 +474,7 @@ function PieSugerencia({ s, onAnadido, onAbrirLibro, onCerrar }) {
     return onAbrirLibro && s.book_id ? (
       <button
         onClick={() => { onCerrar(); onAbrirLibro(s.book_id) }}
-        className="flex h-12 w-full items-center justify-center rounded-xl2 border border-line bg-surface text-[15px] font-semibold text-ink transition-transform active:scale-[0.99]"
+        className="flex h-12 w-full items-center justify-center rounded-xl2 bg-surface text-[15px] font-semibold text-ink transition-transform active:scale-[0.99]"
       >
         Ver su ficha
       </button>

@@ -36,6 +36,7 @@ export default function Ajustes() {
           sección). */}
       <section>
         <Vistazo />
+        <div>
         <h3 className="titulo-inicio">Aspecto</h3>
         <div className="ajustes-hoja">
           <Tema />
@@ -48,9 +49,10 @@ export default function Ajustes() {
           <Vista />
           <OrdenDeSecciones />
         </div>
+        </div>
       </section>
 
-      <div>
+      <div className="ajustes-general">
         <h3 className="titulo-inicio">General</h3>
         <div className="ajustes-hoja">
           <PantallaDeInicio />

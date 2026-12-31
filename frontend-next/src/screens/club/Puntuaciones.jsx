@@ -85,7 +85,7 @@ export default function Puntuaciones({ entradaId, onCambiado }) {
         </AnimatePresence>
       </div>
 
-      <div className="overflow-hidden rounded-xl2 border border-line bg-surface">
+      <div className="overflow-hidden rounded-xl2 bg-surface">
         <div className="flex items-center justify-between gap-3 px-4 py-3">
           <div className="min-w-0">
             <p className="text-sm font-semibold">Tu puntuación</p>

@@ -246,7 +246,7 @@ export default function BookEditForm({ entry, generos, onGuardar, onCancelar, on
   )
 }
 
-const ENTRADA = 'h-12 w-full rounded-xl2 border border-line bg-surface px-3.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line'
+const ENTRADA = 'h-12 w-full rounded-xl2 bg-surface px-3.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line'
 
 function Campo({ etiqueta, className = '', children }) {
   return (
@@ -306,7 +306,7 @@ export function TamanoLibro({ mm, onElegir }) {
           <button
             type="button"
             onClick={() => { setAMedida(false); onElegir(null) }}
-            className="rounded-full border border-line px-2.5 py-1 text-xs text-ink-mute"
+            className="rounded-full bg-surface-2 px-2.5 py-1 text-xs text-ink-mute"
           >
             Quitar
           </button>

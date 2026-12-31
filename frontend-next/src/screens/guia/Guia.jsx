@@ -9,6 +9,7 @@ import { CON_AUDIOLIBROS } from '../../platform/variante'
 import { seccionesDe } from '../secciones'
 import MuestraDeVoz from '../kokito/escuchar/MuestraDeVoz'
 import Logo from '../../ui/Logo'
+import { usarPantallaAncha } from '../../ui/ancho'
 import {
   IconActividad, IconArrow, IconAuriculares, IconBooks, IconCampana, IconChat, IconChevron, IconClub,
   IconSettings,
@@ -121,7 +122,7 @@ const BLOQUES = [
     resumen: 'Puchi a tu gusto.',
     ir: 'Ir a Ajustes',
     funciones: [
-      ['Claro u oscuro', 'También a un toque desde el pie del menú.'],
+      ['Claro u oscuro', 'También a un toque desde tu cara, arriba a la derecha.'],
       ['Con qué pantalla arranca', 'Si prefieres entrar directamente a tu estantería, o a cualquier otra.'],
       ['Va contigo', 'Tus gustos se guardan en tu cuenta: los eliges una vez y los ves igual en todos tus dispositivos.'],
     ],
@@ -137,7 +138,7 @@ const BLOQUES = [
     funciones: [
       ['Instálala', 'Desde el navegador del móvil: menú → «Añadir a pantalla de inicio». Se abre a pantalla completa, como cualquier app.'],
       ['¿Ya la tenías de antes?', 'Si la añadiste antes de que cambiara la dirección, quita el icono y vuelve a añadirla desde aquí: el viejo puede no abrirse o enseñar una versión antigua.'],
-      ['Gestos', 'Un libro abierto se cierra arrastrándolo hacia abajo. Las hojas que suben desde abajo se cierran arrastrando el asa o con el gesto de volver.'],
+      ['Gestos', 'Desliza a un lado para pasar de una pantalla a otra de la barra. Un libro abierto se cierra arrastrándolo hacia abajo. Las hojas que suben desde abajo se cierran igual, o con el gesto de volver.'],
     ],
   },
 ]
@@ -145,6 +146,7 @@ const BLOQUES = [
 export default function Guia() {
   const { player } = useAuth()
   const [inicio] = usarPreferencia('inicio', '/')
+  const ancha = usarPantallaAncha()
   const [abiertos, setAbiertos] = useState(() => new Set())
   const visibles = useMemo(() => {
     const rutas = new Set(seccionesDe(player).map(s => s.to))
@@ -169,9 +171,15 @@ export default function Guia() {
           : 'Puchi es tu biblioteca: lo que lees, lo que escuchas y lo que leen los demás.'}
       </p>
 
-      <div className="space-y-2.5">
-        {visibles.map((b, i) => (
-          <Bloque key={b.id} bloque={b} orden={i} abierto={abiertos.has(b.id)} onAlternar={() => alternar(b.id)} />
+      {/* En el ordenador, dos columnas sueltas: abrir un bloque solo empuja los
+          de la suya. */}
+      <div className="flex items-start gap-3">
+        {(ancha ? [0, 1] : [null]).map(c => (
+          <div key={c} className="min-w-0 flex-1 space-y-2.5">
+            {visibles.map((b, i) => (c === null || i % 2 === c) && (
+              <Bloque key={b.id} bloque={b} orden={i} abierto={abiertos.has(b.id)} onAlternar={() => alternar(b.id)} />
+            ))}
+          </div>
         ))}
       </div>
 
@@ -200,7 +208,7 @@ function Bloque({ bloque: b, orden, abierto, onAlternar }) {
       className="entra relative isolate"
       style={{ '--entra-desde': 'translateY(10px)', '--entra-dura': '300ms', '--entra-espera': `${Math.min(orden * 40, 200)}ms` }}
     >
-      <Marco ref={marco} radio={28} resaltado={abierto} />
+      <Marco ref={marco} radio={28} />
       <button onClick={onAlternar} aria-expanded={abierto} className="relative flex w-full items-center gap-3 p-4 text-left">
         <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl2 transition-colors ${abierto && !b.fondoFijo ? 'bg-accent text-on-accent' : 'bg-accent-soft text-accent'}`}>
           <Icon className="h-5 w-5" />
@@ -246,7 +254,7 @@ function Arranque({ inicioActual }) {
   return (
     <Link
       to="/ajustes"
-      className="mt-6 flex items-center gap-3 rounded-xl2 border border-line bg-surface p-4 transition-transform duration-150 active:scale-[0.99]"
+      className="mt-2.5 flex items-center gap-3 rounded-[28px] bg-[var(--hoja-suelta)] p-4 transition-transform duration-150 active:scale-[0.99]"
     >
       <IconSettings className="h-5 w-5 shrink-0 text-accent" />
       <p className="min-w-0 flex-1 text-[13px] leading-relaxed text-ink-dim">

@@ -852,7 +852,7 @@ export default function RecortarFoto({
         </div>
 
         <div className="flex w-full gap-2.5">
-          <button onClick={onCancelar} className="h-11 flex-1 rounded-xl2 border border-line text-sm text-ink-dim">
+          <button onClick={onCancelar} className="h-11 flex-1 rounded-xl2 bg-surface-2 text-sm text-ink-dim">
             Cancelar
           </button>
           <button

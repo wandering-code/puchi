@@ -195,7 +195,7 @@ export function CampoPagina({ valor, onCambiar, total, autoFoco = false, variant
         enterKeyHint="done"
         placeholder="—"
         aria-label="Página"
-        className={`shrink-0 rounded-xl2 border border-line bg-bg text-center tabular-nums text-ink outline-none transition-colors placeholder:font-normal placeholder:text-ink-mute focus:border-accent-line ${
+        className={`shrink-0 rounded-xl2 bg-bg text-center tabular-nums text-ink outline-none transition-colors placeholder:font-normal placeholder:text-ink-mute focus:border-accent-line ${
           grande
             ? 'h-14 w-32 px-4 font-display text-2xl font-bold'
             : 'h-12 w-24 px-3 text-[15px] font-semibold'
@@ -262,7 +262,7 @@ function FormularioObjetivo({ pagina, total, onGuardar, onCancelar }) {
           type="button"
           onClick={() => setTexto('')}
           disabled={texto === ''}
-          className="h-12 flex-1 rounded-xl2 border border-line text-[15px] text-ink-dim transition-opacity disabled:opacity-40"
+          className="h-12 flex-1 rounded-xl2 bg-surface-2 text-[15px] text-ink-dim transition-opacity disabled:opacity-40"
         >
           Sin marcar
         </button>

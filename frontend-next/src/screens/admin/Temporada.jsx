@@ -100,7 +100,7 @@ export default function Temporada() {
           : 'Ahora no hay ningún evento puesto.'}
       </p>
 
-      <section className="rounded-xl2 border border-line bg-surface p-4">
+      <section className="rounded-xl2 bg-surface p-4">
         <h3 className="font-semibold">Solo para mí</h3>
         <p className="mt-0.5 text-xs text-ink-mute">Para ver un evento sin que les salga a los demás. Manda sobre lo de todos.</p>
         <Selector opciones={opcionesPropio} valor={propio || 'general'} onCambiar={cambiarPropio} />
@@ -110,7 +110,7 @@ export default function Temporada() {
       {EVENTOS.map(e => {
         const modo = modos[e.id] || 'calendario'
         return (
-          <section key={e.id} className="rounded-xl2 border border-line bg-surface p-4">
+          <section key={e.id} className="rounded-xl2 bg-surface p-4">
             <div className="flex items-baseline justify-between gap-3">
               <h3 className="font-semibold">{e.nombre}</h3>
               <span className="text-xs text-ink-mute">
