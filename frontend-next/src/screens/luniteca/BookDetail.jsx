@@ -279,37 +279,50 @@ function OtrasLecturas({ libroId, exceptoId }) {
 
   if (!otras?.length) return null
 
-  return (
-    <Apartado titulo={otras.length === 1 ? 'Alguien más lo ha leído' : 'Otros que lo han leído'}>
-      <ul className="flex flex-col divide-y divide-[color:var(--color-line)]">
-        {otras.map(l => (
-          <li key={l.id}>
-            <button
-              onClick={() => navegar(`/quien/${l.player.id}?libro=${libroId}`)}
-              className="flex w-full items-center gap-3 py-2.5 text-left"
-            >
-              <Avatar jugador={l.player} size={32} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm">{l.player.name}</span>
-                <span className="block text-xs text-ink-mute">
-                  {readingDatesLabel(l) || ESTADOS_TEXTO[l.status] || ''}
-                </span>
+  // Tenerlo no es haberlo leído: cada cosa en su grupo.
+  const leido = otras.filter(l => LEIDO.includes(l.status))
+  const tienen = otras.filter(l => !LEIDO.includes(l.status))
+  const lista = personas => (
+    <ul className="flex flex-col divide-y divide-[color:var(--color-line)]">
+      {personas.map(l => (
+        <li key={l.id}>
+          <button
+            onClick={() => navegar(`/quien/${l.player.id}?libro=${libroId}`)}
+            className="flex w-full items-center gap-3 py-2.5 text-left"
+          >
+            <Avatar jugador={l.player} size={32} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm">{l.player.name}</span>
+              <span className="block text-xs text-ink-mute">
+                {(l.status === 'read' && readingDatesLabel(l)) || ESTADOS_TEXTO[l.status] || ''}
               </span>
-              {l.rating > 0 && <StarRating rating={l.rating} />}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </Apartado>
+            </span>
+            {l.rating > 0 && <StarRating rating={l.rating} />}
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+
+  return (
+    <>
+      {leido.length > 0 && (
+        <Apartado titulo={leido.length === 1 ? 'Alguien más lo ha leído' : 'Otros que lo han leído'}>{lista(leido)}</Apartado>
+      )}
+      {tienen.length > 0 && (
+        <Apartado titulo={tienen.length === 1 ? 'Alguien más lo tiene' : 'Otros que lo tienen'}>{lista(tienen)}</Apartado>
+      )}
+    </>
   )
 }
 
+const LEIDO = ['read', 'rereading']
 const ESTADOS_TEXTO = {
-  reading:   'Leyéndolo ahora',
-  rereading: 'Releyéndolo',
-  to_read:   'Lo tiene pendiente',
-  dropped:   'Lo dejó a medias',
-  read:      'Leído',
+  reading:      'Leyéndolo ahora',
+  rereading:    'Releyéndolo',
+  want_to_read: 'Por leer',
+  dropped:      'Lo dejó a medias',
+  read:         'Leído',
 }
 
 function Apartado({ titulo, children }) {
