@@ -66,6 +66,8 @@ export default function PantallaFicha({
         capa.dataset.recien = ''
         requestAnimationFrame(() => requestAnimationFrame(() => { delete capa.dataset.recien }))
         ponerBarraDeFicha(color)
+        // En el ordenador se ve lo de detrás: se oscurece a la vez que sube.
+        if (innerWidth >= 900) { velo.style.transition = ''; velo.style.opacity = 1 }
         if (vuelo?.alAbrir() && !movimientoReducido() && motor.current.ir()) return posar(900)
         ponerFicha('abierta')
         velo.style.transition = ''

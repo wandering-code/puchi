@@ -38,8 +38,8 @@ export default function Inicio() {
           <div>
             <Leyendo entries={leyendo} onAbrir={abrirLibro} />
             {player?.club_member && <Quedada shelf={shelf} />}
-            <TuAno shelf={shelf} onAbrir={abrirLibro} />
           </div>
+          <div><TuAno shelf={shelf} onAbrir={abrirLibro} /></div>
           <LoUltimo yo={player} />
         </div>
       )}

@@ -92,7 +92,7 @@ export default function Actividad() {
   return (
     <div className="pb-6">
       <Techo titulo="Comunidad" />
-      <div className="inicio-columnas">
+      <div className="comunidad">
       <section>
         {gente?.length === 0
           ? <p className="py-3 text-[15px] text-ink-dim">Todavía no hay nadie más en Puchi.</p>
@@ -128,7 +128,7 @@ export default function Actividad() {
       )}
 
       <AnimatePresence initial={false}>
-        <Lista>
+        <Lista className="sucesos">
           {aLaVista?.map(item => {
             const tuyo = item.player?.id === player?.id
             return (

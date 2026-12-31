@@ -93,6 +93,15 @@ function sacar(cartel, destino, origen, a, b, abriendo) {
   return { anima: [girar(cara, 0, 1), girar(lomo, 90, 1 / s)], quitar: () => caja.remove() }
 }
 
+// La portada de la ficha, copiada y suelta por encima de ella.
+function soltar(capa, destino, b) {
+  const suelta = copiar(destino)
+  suelta.removeAttribute('data-portada-ficha')
+  Object.assign(suelta.style, { position: 'absolute', zIndex: 3, margin: 0, opacity: 1, left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px`, transformOrigin: '0 0' })
+  capa.append(suelta)
+  return suelta
+}
+
 // El buscador se queda pegado arriba: un libro medio tapado por él sale por
 // detrás, no lo atraviesa. El de verdad vive dentro de #root y no puede ponerse
 // por delante de la ficha, así que se pone una copia encima, exacta.
@@ -146,13 +155,31 @@ export function crearVuelo(buscar, piezas) {
 
   function ir() {
     barra('abierta')
-    const nodos = piezas(), { hoja, cartel, destino, fondos, papel, botones } = nodos, origen = buscar()
+    const nodos = piezas(), { capa, hoja, cartel, destino, fondos, papel, botones } = nodos, origen = buscar()
     if (!destino || !origen) return false
     const canto = origen.matches('[data-canto], [data-tumbado]')
     const a = canto ? cajaSinGiro(origen) : origen.getBoundingClientRect(), b = destino.getBoundingClientRect()
     if (!seVe(a) || !b.width) return false
     const todo = [], espera = canto ? 155 : 0
     const mover = (e, kf, o) => todo.push(e.animate(kf, { easing: MUELLE, fill: 'backwards', ...o }))
+    // En el ordenador la ficha no llena la pantalla: sube entera, y el libro vuela
+    // por encima de ella (dentro, sus bordes lo recortarían).
+    if (innerWidth >= 900) {
+      if (canto) {
+        const libro = sacar(capa, destino, origen, a, b, true)
+        todo.push(...libro.anima); quitarLibro = libro.quitar
+      } else {
+        const suelta = soltar(capa, destino, b)
+        quitarLibro = () => suelta.remove()
+        todo.push(suelta.animate([{ transform: marco(a, b) }, { transform: 'none' }], { duration: 560, easing: MUELLE, fill: 'both' }))
+        destino.style.opacity = 0
+      }
+      mover(hoja, [{ transform: `translateY(${innerHeight - hoja.getBoundingClientRect().top}px)` }, { transform: 'none' }], { duration: 540, delay: espera })
+      esconder(origen); escondido = origen
+      abriendo = todo
+      todo[0].onfinish = () => { abriendo = null; ensenar(); limpiar() }
+      return true
+    }
     if (canto) {
       const libro = sacar(cartel, destino, origen, a, b, true)
       todo.push(...libro.anima); quitarLibro = libro.quitar
@@ -193,7 +220,7 @@ export function crearVuelo(buscar, piezas) {
     }
     if (abriendo) { abriendo[0].onfinish = null; abriendo.forEach(x => x.cancel()); abriendo = null }
     ensenar(); limpiar(); barra(null)
-    const nodos = piezas(), { capa, destino, fondos, papel, botones } = nodos, origen = buscar()
+    const nodos = piezas(), { capa, hoja, destino, fondos, papel, botones } = nodos, origen = buscar()
     if (!destino || !origen) return false
     const canto = origen.matches('[data-canto], [data-tumbado]')
     const a = canto ? cajaSinGiro(origen) : origen.getBoundingClientRect(), r = destino.getBoundingClientRect()
@@ -209,22 +236,22 @@ export function crearVuelo(buscar, piezas) {
       const libro = sacar(capa, destino, origen, a, b, false)
       todo.push(...libro.anima); an = libro.anima[0]; quitarLibro = libro.quitar
     } else {
-      suelta = copiar(destino)
-      suelta.removeAttribute('data-portada-ficha')
-      Object.assign(suelta.style, { position: 'absolute', zIndex: 3, margin: 0, opacity: 1, left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px`, transformOrigin: '0 0' })
-      capa.append(suelta)
+      suelta = soltar(capa, destino, b)
       quitarLibro = () => suelta.remove()
       an = mover(suelta, [{ transform: 'none' }, { transform: marco(a, b) }], { duration: 420 })
     }
     destino.style.opacity = 0
     esconder(origen); escondido = origen
     barra('vuelve')
-    buscadorDelante(a, [{ opacity: arrastrada ? 1 : 0 }, { opacity: 0, offset: 0.25 }, { opacity: 0, offset: 0.45 }, { opacity: 1, offset: 0.7 }, { opacity: 1 }], canto ? 740 : 460)
-    if (creciendo(nodos)) for (const [e, [de, hasta]] of crecer(nodos, a)) mover(e, [hasta, de], { duration: 420, easing: 'cubic-bezier(.45, 0, .2, 1)' })
-    else for (const e of fondos) mover(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out' })
-    const hueco = Math.max(0, innerHeight - papel.getBoundingClientRect().top)
-    mover(papel, [{ transform: 'none' }, { transform: `translateY(${hueco}px)` }], { duration: 340, easing: 'cubic-bezier(.45, 0, .7, .5)' })
-    for (const e of botones) mover(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'linear' })
+    if (innerWidth >= 900) mover(hoja, [{ transform: 'none' }, { transform: `translateY(${innerHeight - hoja.getBoundingClientRect().top}px)` }], { duration: 380, easing: 'cubic-bezier(.45, 0, .7, .5)' })
+    else {
+      buscadorDelante(a, [{ opacity: arrastrada ? 1 : 0 }, { opacity: 0, offset: 0.25 }, { opacity: 0, offset: 0.45 }, { opacity: 1, offset: 0.7 }, { opacity: 1 }], canto ? 740 : 460)
+      if (creciendo(nodos)) for (const [e, [de, hasta]] of crecer(nodos, a)) mover(e, [hasta, de], { duration: 420, easing: 'cubic-bezier(.45, 0, .2, 1)' })
+      else for (const e of fondos) mover(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out' })
+      const hueco = Math.max(0, innerHeight - papel.getBoundingClientRect().top)
+      mover(papel, [{ transform: 'none' }, { transform: `translateY(${hueco}px)` }], { duration: 340, easing: 'cubic-bezier(.45, 0, .7, .5)' })
+      for (const e of botones) mover(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'linear' })
+    }
     const acabar = () => { cerrando = null; fin(); limpiar(); todo.forEach(x => x.cancel()) }
     cerrando = () => { an.onfinish = null; acabar() }
     an.onfinish = () => {

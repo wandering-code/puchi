@@ -20,7 +20,7 @@ import { generosDeAutores } from '../luniteca/shelf'
 // en el hueco. Fija arriba mientras se recorren las opciones de debajo.
 const ESCALA = 0.52
 // La cabecera ocupa casi todo el hueco y no cambia con lo que se elige: se
-// enseña solo su final, como si se hubiera bajado un poco.
+// enseña solo su final, como si se hubiera bajado un poco (solo en el móvil).
 const BAJADA = 290
 const nada = () => {}
 
@@ -92,7 +92,7 @@ function MiniLuniteca({ shelf }) {
   const titulo = <p className="pb-2 pt-4 font-display text-[1.625rem] font-bold tracking-[-0.02em]">Luniteca</p>
 
   return (
-    <div style={{ transform: `translateY(${leyendo.length && verLeyendo ? cantos ? -150 : -BAJADA : 0}px)` }}>
+    <div style={{ transform: `translateY(${innerWidth < 900 && leyendo.length && verLeyendo ? cantos ? -150 : -BAJADA : 0}px)` }}>
       {cantos ? <CabeceraCantos entries={verLeyendo ? leyendo.slice(0, 2) : []} onAbrir={nada}><Techo titulo="Luniteca" cifra={shelf.length} dice={<>libros en<br />tu estantería</>} /></CabeceraCantos>
         : !verLeyendo ? titulo : <CabeceraLeyendo muestra entries={leyendo} onAbrir={nada}>{titulo}</CabeceraLeyendo>}
       <Mandos vista={vista} onVista={nada} query="" onQuery={nada} onAbrirHoja={nada} filtrado={false} />

@@ -1,4 +1,5 @@
-import { memo } from 'react'
+import { memo, useEffect } from 'react'
+import { trasArranque } from '../../platform/arranque'
 import { colorDePortada, usarPaletaDePortada } from '../luniteca/colorPortada'
 import { progressPct, totalPages } from '../luniteca/shelf'
 
@@ -28,7 +29,7 @@ export const Tira = memo(function Tira({ entry, onAbrir, como = 'pila' }) {
   return (
     <button
       data-libro={entry.id}
-      onPointerDown={() => { colorDePortada(book.cover_url, { urgente: true }) }}
+      onPointerDown={() => { traerPortada(book.cover_url, true); colorDePortada(book.cover_url, { urgente: true }) }}
       onClick={ev => onAbrir(entry, ev.currentTarget)}
       aria-label={`${book.title}${como === 'leyendo' ? `, ${pct} %` : ''}`}
       className="tira-hueco"
@@ -42,7 +43,29 @@ export const Tira = memo(function Tira({ entry, onAbrir, como = 'pila' }) {
   )
 })
 
+// Las portadas no se ven en una pila, pero hacen falta en cuanto se toca una
+// franja: se van cargando por detrás, de tres en tres, y se quedan a mano.
+const portadas = new Map(), cola = []
+let cargando = 0
+function seguir() {
+  while (cargando < 3 && cola.length) {
+    const url = cola.shift(), img = new Image()
+    portadas.set(url, img)
+    cargando++
+    img.onload = img.onerror = () => { cargando--; seguir() }
+    img.src = url
+  }
+}
+function traerPortada(url, ya = false) {
+  if (!url || portadas.has(url)) return
+  if (cola.includes(url)) { if (!ya) return; cola.splice(cola.indexOf(url), 1) }
+  if (ya) cola.unshift(url)
+  else cola.push(url)
+  seguir()
+}
+
 export function Pila({ entries, onAbrir, como }) {
+  useEffect(() => { trasArranque(() => entries.forEach(e => traerPortada(e.book.cover_url))) }, [entries])
   return <div className="pila">{entries.map(e => <Tira key={e.id} entry={e} onAbrir={onAbrir} como={como} />)}</div>
 }
 

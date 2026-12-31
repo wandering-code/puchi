@@ -90,14 +90,14 @@
 
   .seccion { --hoja-seccion: var(--color-bg); --sombra-hoja: linear-gradient(transparent, transparent); margin: 14px -20px 0; padding-inline: 20px; }
   .seccion::before { inset: -14px 0 auto; }
-  .seccion-ano, &[data-tema="oscuro"] .seccion-ano { --hoja: var(--color-bg); margin: 0; padding-inline: 0; }
+  .seccion-ano, &[data-tema="oscuro"] .seccion-ano { --hoja: var(--color-bg); margin: 0 -20px; padding-inline: 20px; }
   .seccion-ano + .seccion-ano { margin-top: 0; }
   .seccion-ano + .seccion-ano::before { inset: 0 0 auto; height: 20px; }
   .seccion-ano:last-child::after { inset: auto 0 -2px; height: 30px; background: var(--color-bg); }
   .fondo-seccion, .seccion-ano > .fondo-seccion { --r: 0; }
   .seccion .seccion-lote { padding-bottom: 12px; }
   .seccion-lote[data-saliendo] { left: 20px; right: 20px; }
-  .seccion-ano > .seccion-lote[data-saliendo] { left: 0; right: 0; }
+  .seccion-ano > .seccion-lote[data-saliendo] { left: 20px; right: 20px; }
   .seccion .pila { margin-inline: -20px; }
   .plegado-cabeza { height: 62px; }
   .seccion > .plegado-cabeza .font-display { font-size: 40px; line-height: 1; }
@@ -200,3 +200,54 @@
 }
 :root[data-diseno="cantos"] .titular > h2 { font-family: var(--font-display); }
 :root[data-diseno="cantos"] .titular small { display: block; }
+
+/* ── En el ordenador ── */
+@media (width >= 900px) {
+  .pila { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 0 2px; }
+  /* Cada fila, del mismo grueso; y las franjas entran y salen dentro de su hueco. */
+  .pila > .tira-hueco { display: flex; overflow: clip; }
+  .listados .pila .tira { height: auto; min-height: calc(42px + var(--grosor) * 26px); }
+  .cabecera-cantos .pila, .inicio-columnas .pila { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .inicio-columnas .pila { grid-template-columns: minmax(0, 1fr); }
+  .cabecera-cantos .tira[data-como="leyendo"] { height: 150px; }
+  .cabecera-cantos .tira[data-como="leyendo"] > b { font-size: 40px; -webkit-line-clamp: 3; }
+  .cabecera-cantos .tira[data-como="leyendo"] > em { font-size: 92px; }
+  :root[data-diseno="cantos"] {
+    .cabecera-cantos .pila, .seccion .pila { margin-inline: -32px; }
+    .seccion { margin-inline: -32px; padding-inline: 32px; }
+    .seccion-lote[data-saliendo] { left: 32px; right: 32px; }
+    .seccion-ano, &[data-tema="oscuro"] .seccion-ano { margin-inline: -32px; padding-inline: 32px; }
+    .seccion-ano > .seccion-lote[data-saliendo] { left: 32px; right: 32px; }
+    .tira { padding-left: 32px; }
+    .pila-ano .tira { padding-left: 12px; }
+    .cabecera-leyendo { margin: 0 -32px; }
+    .mesa[data-n] { padding-inline: 32px; }
+    .gente, .canal { margin-inline: 0; }
+    .canal { width: 100%; }
+    .canal[aria-current] { box-shadow: none; }
+    .lateral { background: var(--color-bg); box-shadow: inset -2px 0 0 var(--raya); }
+    .lateral-marca { font-size: 34px; font-weight: 850; }
+    .lateral-anadir, .lateral-lista > i, .lateral-lista > a { border-radius: 0; }
+    .lateral-anadir { margin-inline: -14px; }
+    .lateral-lista { margin-inline: -14px; }
+    .lateral-lista > a { padding-inline: 31px; }
+    .lateral-lista > i { background: linear-gradient(var(--color-accent) 0 0) 0 0 / 6px 100% no-repeat, var(--color-surface); right: 2px; }
+    .lateral-lista > a[aria-current] { color: var(--color-ink); }
+    .ficha-cartel { --ancha: calc(var(--ancho-cartel) * .56); align-content: space-between; align-items: stretch; padding: 34px 28px; }
+    .ficha-portada { width: var(--ancha); }
+    .titular { height: 100%; }
+    .titular > h2 { font-size: 72px; }
+    .titular[data-largo] > h2 { font-size: 50px; }
+    .titular > div { margin-left: calc(var(--ancha) + 16px); font-size: 17px; }
+    .ficha-accion { left: auto; right: 72px; }
+    .ficha-papel { padding-top: 92px; }
+    .cartel-cantos, .quedada-cantos, .inicio-columnas .pila { margin-left: -32px; margin-right: 0; width: auto; }
+    .cartel-cantos { width: calc(100% + 32px); }
+    .cartel-arriba > b { font-size: 170px; }
+    .inicio-columnas .ano-cantos { margin-top: 20px; border-top: 0; padding-top: 0; }
+    .pila-ano { margin-right: 0; }
+    .inicio-columnas .tira[data-como="fina"] { height: calc(26px + var(--grosor) * 20px); }
+  }
+}
+@media (900px <= width < 1240px) { :root[data-diseno="cantos"] .lateral-marca { font-size: 0; } }
+@media (width >= 1400px) { :root[data-diseno="cantos"] .inicio-columnas .ano-cantos { margin-top: 6px; } }

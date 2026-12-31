@@ -413,7 +413,10 @@ export const Plegado = memo(function Plegado({ clave = null, titulo, detalle = n
     // El resto, que ya no se ve, no se anima: serían miles de píxeles de golpe.
     const recorre = Math.min(Math.abs(cambio), Math.max(0, innerHeight + 80 - arriba - Math.min(alto, sec.offsetHeight)))
     const pasos = [{ transform: `translateY(${abre ? cambio : recorre}px)` }, { transform: abre ? `translateY(${cambio + recorre}px)` : 'none' }]
-    const t = { duration: 480, easing: MUELLE }
+    // Las franjas salen por donde entraron, y lo de abajo sube según van dejando
+    // el sitio: por eso arranca más despacio.
+    const salen = !abre && vista === 'pila'
+    const t = salen ? { duration: 560, easing: 'cubic-bezier(.6, 0, .2, 1)' } : { duration: 480, easing: MUELLE }
 
     // Al plegar puede no quedar página para lo que se había bajado: se coloca ya
     // y se llega deslizando, en vez de dar un salto al final.
@@ -444,9 +447,12 @@ export const Plegado = memo(function Plegado({ clave = null, titulo, detalle = n
     baja.onfinish = baja.oncancel = () => cola.remove()
 
     if (!abre) {
-      // Las franjas no se destiñen: lo de debajo sube y las tapa.
-      const pila = vista === 'pila'
-      lote.animate([{ opacity: 1 }, { opacity: pila ? 1 : 0 }], { duration: pila ? 480 : 300, fill: 'forwards' }).onfinish = () => ponerSaliendo(false)
+      if (salen) {
+        // Primero las de abajo, que son las que antes estorban.
+        const tiras = [...lote.querySelectorAll('.tira')].filter(e => e.getBoundingClientRect().top < innerHeight)
+        tiras.forEach((e, i) => e.animate([{ transform: 'none' }, { transform: 'translateX(-102%)' }], { duration: 300, delay: (tiras.length - 1 - i) * Math.min(18, 160 / tiras.length), easing: 'cubic-bezier(.5, 0, .8, .5)', fill: 'forwards' }))
+      }
+      lote.animate([{ opacity: 1 }, { opacity: salen ? 1 : 0 }], { duration: salen ? 560 : 300, fill: 'forwards' }).onfinish = () => ponerSaliendo(false)
       return
     }
     const cajas = [...lote.querySelectorAll('[data-libro]')].slice(0, 15).map(e => (e.matches('[data-tapa]') ? e : e.querySelector('[data-tapa]'))).filter(Boolean).map(e => [e, e.getBoundingClientRect()])

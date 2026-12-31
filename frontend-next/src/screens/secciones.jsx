@@ -164,6 +164,7 @@ export function fueraDeLaBarra(player) {
 // De qué lado entra una pantalla: las de la barra están una al lado de otra, en
 // su orden, y las demás, más allá de la última.
 export function lugarDe(player, ruta) {
-  const i = rutasDe(player).indexOf(ruta)
+  // En el ordenador están todas en la columna, una debajo de otra.
+  const i = (innerWidth >= 900 ? seccionesDe(player).map(s => s.to) : rutasDe(player)).indexOf(ruta)
   return i >= 0 ? i : ruta.startsWith('/quien/') ? 11 : 10
 }

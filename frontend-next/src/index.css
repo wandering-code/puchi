@@ -528,20 +528,32 @@
   :root[data-ficha="deshace"] .barra { transition: transform .3s var(--ease-out-soft); }
   :root[data-escribe] .barra, .barra[data-ida] { transform: translateY(170%); transition-duration: .2s; }
 }
+/* En pantallas anchas, la columna de la izquierda. Si no sobra sitio, solo los
+   iconos. */
+:root { --lateral: 0px; }
+.lateral { display: none; }
 @media (width >= 900px) {
-  .con-barra { --barra: 24px; padding-left: calc(18px + 88px + 32px); padding-right: 32px; }
-  .barra {
-    left: 18px; right: auto; top: 18px; bottom: 18px;
-    width: 88px; height: auto; padding: 10px;
-    grid-template: repeat(5, 72px) / 1fr;
-    align-content: start;
-    gap: 6px;
-    border-radius: 30px;
-  }
-  .barra-marca { left: 10px; top: 14px; width: calc(100% - 20px); height: 64px; transform: translateY(calc(var(--i) * 78px)); }
-  .barra-marca::before { inset: 0; border-radius: 22px; }
-  .barra[data-ida] { opacity: 0; transition: opacity .2s; }
+  :root { --lateral: 84px; }
+  .con-barra { --barra: 24px; padding-left: calc(var(--lateral) + 32px); padding-right: 32px; }
+  .barra { display: none; }
+  .lateral { position: fixed; z-index: 40; inset: 0 auto 0 0; display: flex; flex-direction: column; width: var(--lateral); padding: 20px 14px; background: var(--hoja-suelta); overflow: hidden auto; scrollbar-width: none; }
+  .lateral[data-ida] { opacity: 0; transition: opacity .2s; }
+  .lateral-marca { display: flex; align-items: center; gap: 12px; height: 44px; padding-left: 9px; font-family: var(--font-display); font-size: 25px; font-weight: 700; letter-spacing: -.02em; }
+  .lateral-marca img { width: 38px; }
+  .lateral-anadir { flex: none; display: flex; align-items: center; justify-content: center; gap: 10px; height: 50px; margin: 18px 0; border-radius: 18px; background: var(--color-accent); color: var(--color-on-accent); font-weight: 700; }
+  .lateral-lista { position: relative; }
+  .lateral-lista > i { position: absolute; inset: 0 0 auto; height: 50px; border-radius: 18px; background: color-mix(in oklab, var(--color-accent) 13%, transparent); transform: translateY(calc(var(--i) * 54px)); transition: transform .5s var(--ease-out-soft), opacity .2s; }
+  .lateral-lista > a { position: relative; display: flex; align-items: center; gap: 14px; height: 50px; margin-bottom: 4px; padding: 0 17px; border-radius: 18px; font-weight: 600; color: var(--color-ink-dim); transition: color .2s, background-color .2s; }
+  .lateral-lista > a:hover { background: color-mix(in srgb, var(--color-ink) 5%, transparent); }
+  .lateral-lista > a[aria-current] { color: var(--color-accent); }
+  .lateral-lista b { margin-left: auto; min-width: 22px; padding: 4px 6px; border-radius: 99px; background: var(--color-accent); color: var(--color-on-accent); font-size: 12px; line-height: 14px; text-align: center; }
 }
+@media (900px <= width < 1240px) {
+  .lateral-marca { font-size: 0; }
+  .lateral-anadir > span, .lateral-lista a > span { display: none; }
+  .lateral-lista b { position: absolute; top: 2px; right: 0; }
+}
+@media (width >= 1240px) { :root { --lateral: 236px; } }
 /* El mini reproductor va encima de la barra, y baja cuando ella se va. */
 .sobre-la-barra { transform: translateY(-76px); transition: transform .38s var(--ease-out-soft); }
 :root[data-ficha="abierta"] .sobre-la-barra, :root[data-escribe] .sobre-la-barra { transform: none; }
@@ -569,7 +581,15 @@
 .ficha-redondo { pointer-events: auto; flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-top: 14px; border-radius: 50%; background: rgb(0 0 0 / .4); color: #fff; }
 .ficha-asa { position: absolute; z-index: 5; top: calc(env(safe-area-inset-top, 0px) + 6px); left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: rgb(255 255 255 / .5); pointer-events: none; }
 @media (width >= 900px) {
-  .ficha-hoja { inset: 18px 18px 18px auto; width: min(520px, 50vw); border-radius: var(--radius-xl3); }
+  /* Una hoja grande en medio: a un lado el libro y al otro lo suyo. */
+  .ficha-capa { --alto-ficha: min(860px, 100dvh - 56px); --ancho-cartel: clamp(320px, 34vw, 400px); }
+  .ficha-hoja { inset: calc((100dvh - var(--alto-ficha)) / 2) auto auto 50%; width: min(1120px, 100vw - 72px); height: var(--alto-ficha); margin-left: calc(min(1120px, 100vw - 72px) / -2); border-radius: var(--radius-xl3); }
+  .ficha-fondo::before { inset: 0 auto 0 0; width: var(--ancho-cartel); }
+  .ficha-cuerpo { display: grid; grid-template: 0 auto / var(--ancho-cartel) minmax(0, 1fr); }
+  .ficha-botones { grid-area: 1 / 1 / 2 / 3; }
+  .ficha-cartel { grid-area: 2 / 1; position: sticky; top: 0; height: var(--alto-ficha); align-items: center; align-content: center; padding-block: 34px; }
+  .ficha-portada { width: min(68%, 270px); }
+  .ficha-papel { grid-area: 2 / 2; min-height: var(--alto-ficha); border-radius: 0; padding: 44px 44px 40px; }
   .ficha-velo { background: rgb(0 0 0 / .33); }
   .ficha-asa { display: none; }
 }
@@ -947,8 +967,17 @@
 .suceso:active { transform: scale(.98); }
 .fila-suelta { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 50px; margin-top: 8px; border-radius: 20px; background: var(--hoja-suelta); font-weight: 600; }
 @media (width >= 900px) {
-  .inicio-columnas { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 0 40px; align-items: start; }
-  .inicio-columnas > section > .titulo-inicio, .inicio-columnas > section > div > .titulo-inicio { margin-top: 8px; }
+  .inicio-columnas { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 36px; align-items: start; }
+  .inicio-columnas > :nth-child(3) { grid-area: 1 / 2 / 3 / 3; }
+  .inicio-columnas > :nth-child(3) .titulo-inicio { margin-top: 8px; }
+  .comunidad > section > div > .titulo-inicio { margin-top: 26px; }
+  .gente { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
+  .sucesos { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 4px 44px; }
+}
+@media (width >= 1400px) {
+  .inicio-columnas { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto; }
+  .inicio-columnas > :nth-child(3) { grid-area: 1 / 3; }
+  .inicio-columnas > :nth-child(2) .titulo-inicio { margin-top: 8px; }
 }
 .hueco-tapa { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: .65; }
 .hueco-tapa > div { flex: none; width: 100%; }
@@ -969,8 +998,15 @@
 [aria-expanded="true"] > .monton { opacity: 0; transition: none; }
 @media (width >= 900px) {
   .cabecera-leyendo { margin: 18px 0 0; border-radius: 34px; }
-  .mesa, .mesa[data-n] { grid-auto-columns: 170px; justify-content: start; padding-inline: 20px; gap: 28px; }
-  .mesa[data-n="1"] { grid-auto-columns: 520px; }
+  /* Se reparten todo el ancho, cada uno con lo suyo al lado. */
+  .mesa, .mesa[data-n] { grid-auto-columns: minmax(270px, 1fr); padding-inline: 28px; gap: 32px; overflow: auto hidden; scrollbar-width: none; padding-bottom: 14px; }
+  .mesa[data-n] button { flex-direction: row; align-items: center; gap: 22px; }
+  .mesa[data-n] .mesa-libro { flex: none; width: 130px; }
+  .mesa[data-n="1"] .mesa-libro { width: 170px; }
+  .mesa[data-n] .mesa-dice { flex: 1; min-width: 0; margin: 0; }
+  .mesa[data-n] b { font-family: var(--font-display); font-size: 23px; font-weight: 700; line-height: 1.08; letter-spacing: -.02em; min-height: 0; -webkit-line-clamp: 3; }
+  .mesa[data-n] small { display: block; margin-top: 6px; font-size: 15px; }
+  .mesa[data-n] em span { display: inline; }
   .rejilla-libros { grid-template-columns: repeat(auto-fill, minmax(var(--portada-ancha, 140px), 1fr)); }
   :root[data-portadas="pequenas"] { --portada-ancha: 105px; }
   :root[data-portadas="grandes"] { --portada-ancha: 185px; }
