@@ -3,7 +3,8 @@ import { motion } from 'motion/react'
 import { api } from '../../platform/api'
 import { useLiveUpdates } from '../../platform/live'
 import { copiarAMiEstanteria, subirLomo, subirPortada, totalPages } from '../luniteca/shelf'
-import { Chip, Cover, StarRating } from '../luniteca/piezas'
+import { Chip, Cover, StarRating, Titular } from '../luniteca/piezas'
+import { usarCantos } from '../../platform/diseno'
 import { BotonGuardarlo } from '../luniteca/BookDetail'
 import { Pastilla, CamposFecha, Sinopsis } from '../luniteca/editores'
 import HojaInferior, { useHoja } from '../luniteca/HojaInferior'
@@ -47,6 +48,7 @@ export default function ClubBookDetail({
   onCerrar, onCambiado, onEliminada,
 }) {
   const club = entrada.club
+  const cantos = usarCantos()
   const libro = entrada.book
   const paginas = totalPages(entrada)
   const [sesiones, setSesiones] = useState(null)
@@ -93,20 +95,14 @@ export default function ClubBookDetail({
       vuelo={vuelo}
       clave={libro.id}
       portadaUrl={libro.cover_url}
+      cabeza={cantos && <Titular libro={libro} paginas={paginas} />}
       portada={<PortadaDelClub libro={libro} esAdmin={esAdmin} onAbrir={hojaPortada.abrir} />}
     >
       <div>
         <div>
-          <h2 className="text-center font-display text-[clamp(1.875rem,8.6vw,2.6rem)] font-bold leading-[1.05] tracking-[-0.02em] text-balance">{libro.title}</h2>
-          {libro.author && <p className="mt-2 text-center text-lg leading-snug">{libro.author}</p>}
+          {!cantos && <Titular libro={libro} paginas={paginas} />}
 
-          {(libro.genre || libro.year || paginas) && (
-            <p className="mt-1 text-center text-[15px] text-ink-dim">
-              {[libro.genre, paginas && `${paginas} páginas`, libro.year].filter(Boolean).join(' · ')}
-            </p>
-          )}
-
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+          <div className="al-centro mt-5 flex flex-wrap items-center justify-center gap-2">
             <EstadoDelClub club={club} esAdmin={esAdmin} onCambiar={cambiarEstado} />
             <FechasDelClub club={club} esAdmin={esAdmin} onActualizar={actualizar} />
             {club.proposed_by && (
@@ -139,7 +135,7 @@ export default function ClubBookDetail({
               de la lectura y lo primero que se viene a mirar en un libro
               antiguo. El desglose de quién puso qué va más abajo. */}
           {club.status === 'finished' && club.avg_rating != null && (
-            <div className="mt-5 flex flex-col items-center">
+            <div className="al-centro mt-5 flex flex-col items-center">
               <StarRating rating={club.avg_rating} size={36} />
               <p className="mt-1.5 text-[15px] text-ink-dim">
                 {club.avg_rating.toLocaleString('es')} de media entre {club.vote_count}

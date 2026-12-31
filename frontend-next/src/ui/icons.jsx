@@ -187,6 +187,14 @@ export const IconPlegarTodo = ({ expandir = false, ...p }) => (
   </svg>
 )
 
+export const IconPila = (p) => (
+  <svg {...base} {...p}>
+    <rect x="4" y="5" width="16" height="4" rx="1" />
+    <rect x="4" y="10" width="11" height="4" rx="1" />
+    <rect x="4" y="15" width="14" height="4" rx="1" />
+  </svg>
+)
+
 export const IconLomos = (p) => (
   <svg {...base} {...p}>
     <rect x="4" y="7" width="4" height="13" rx="1" />

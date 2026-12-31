@@ -1,0 +1,202 @@
+/* ── El diseño «Cantos» ──────────────────────────────────────────────────────
+   El otro diseño de la app (platform/diseno.js): los libros se ven de canto y
+   mandan los bloques de color planos, de lado a lado, sin sombras ni esquinas
+   redondas, con títulos estrechos y cifras enormes. Aquí van sus variables y las
+   formas que cambian respecto a index.css; todo bajo :root[data-diseno], para que
+   «Portadas» no se entere. Va fuera de capa: gana a las utilidades. */
+/* Un archivo por grosor y no la variable: WebKit no le aplicaba el grosor. */
+@font-face { font-family: 'Sofia'; font-weight: 100 500; font-display: swap; src: url('/fonts/sofia-400-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Sofia'; font-weight: 501 650; font-display: swap; src: url('/fonts/sofia-600-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Sofia'; font-weight: 651 900; font-display: swap; src: url('/fonts/sofia-700-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Sofia Extra'; font-weight: 100 900; font-display: swap; src: url('/fonts/sofia-x-latin.woff2') format('woff2'); }
+
+:root[data-diseno="cantos"] {
+  --r: 3px;
+  --radius-tapa: 2px; --radius-xl2: 3px; --radius-xl3: 3px;
+  --radius-sm: 2px; --radius-md: 3px; --radius-lg: 3px; --radius-xl: 3px; --radius-2xl: 3px; --radius-3xl: 3px;
+  --font-display: 'Sofia Extra', 'Arial Narrow', Impact, sans-serif;
+  --font-sans: 'Sofia', system-ui, -apple-system, sans-serif;
+  --color-bg: #ffffff; --color-surface: #efeff1; --color-surface-2: #dcdce0; --color-line: #d4d4d9;
+  --color-ink: #0f0f12; --color-ink-dim: #55555d; --color-ink-mute: #65656d; --color-want: #7c7c85;
+  --hoja-suelta: var(--color-surface);
+  --raya: var(--color-ink);
+}
+:root[data-diseno="cantos"][data-tema="oscuro"] {
+  --color-bg: #0d0d0f; --color-surface: #1e1e22; --color-surface-2: #303036; --color-line: #3a3a41;
+  --color-ink: #ffffff; --color-ink-dim: #b0b0b9; --color-ink-mute: #9c9ca5; --color-want: #92929b;
+}
+:root[data-diseno="cantos"][data-acento="terracota"] { --color-accent: #d3172b; --color-accent-soft: rgb(211 23 43 / .12); --color-accent-line: rgb(211 23 43 / .35); }
+:root[data-diseno="cantos"][data-acento="terracota"][data-tema="oscuro"] { --color-accent: #ff4557; --color-accent-soft: rgb(255 69 87 / .18); --color-accent-line: rgb(255 69 87 / .45); }
+
+/* ── Los cantos (cantos/Tira.jsx) ── */
+.tira-hueco { display: block; width: 100%; padding-bottom: 2px; text-align: left; }
+.tira {
+  --fondo: oklch(from var(--c) clamp(.3, l, .5) c h);
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; align-items: center; gap: 14px;
+  width: calc(100% - var(--corta) * 20%); height: calc(40px + var(--grosor) * 34px); padding: 0 14px 0 20px;
+  background: var(--fondo); color: #fff;
+  transition: background-color .35s, translate .35s var(--ease-out-soft);
+}
+.tira-hueco:active > .tira { translate: 10px 0; }
+.tira > b { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: 'Sofia Extra', 'Arial Narrow', sans-serif; font-size: calc(27px + var(--grosor) * 9px); font-weight: 800; line-height: 1.15; letter-spacing: -.005em; }
+.tira > em { flex: none; font-style: normal; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tira > em > small { margin-left: 1px; font-size: 12px; }
+.tira[data-como="leyendo"] { height: 84px; background: color-mix(in srgb, var(--fondo), #000 48%); }
+.tira[data-como="leyendo"] > i { position: absolute; z-index: -1; inset: 0; background: var(--fondo); transform-origin: 0 50%; transition: transform .5s var(--ease-out-soft); }
+.tira[data-como="leyendo"] > b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; font-size: 30px; line-height: .96; }
+.tira[data-como="leyendo"][data-largo] > b { font-size: 26px; }
+.tira[data-como="leyendo"] > em { font-family: 'Sofia Extra', sans-serif; font-size: 58px; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
+.tira[data-como="leyendo"] > em > small { font-size: 28px; }
+.tira[data-como="fina"] { height: calc(22px + var(--grosor) * 16px); padding: 0 10px 0 12px; }
+.tira[data-como="fina"] > b { font-size: 19px; font-weight: 700; }
+.tira[data-como="fina"] > em { font-size: 13px; }
+
+:root[data-diseno="cantos"] {
+  .cabecera-cantos .pila { margin-inline: -20px; }
+  .techo-titulo { font-size: 2.75rem; font-weight: 850; line-height: .95; letter-spacing: -.01em; }
+  .techo-cifra { display: flex; align-items: flex-end; gap: 12px; font-size: 17px; font-weight: 600; line-height: 1.15; }
+  .techo-cifra > b { font-family: var(--font-display); font-size: 104px; font-weight: 850; line-height: .74; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  header:has(.techo-cifra) { padding-bottom: 20px; }
+  .font-display { font-weight: 850; letter-spacing: -.005em; }
+
+  /* Formas: todo recto. */
+  .rounded-full, [class*="rounded-["], [class*="rounded-t-["] { border-radius: var(--r); }
+  .sombra-suelta, .sombra-pastilla, .relieve-portada, .nota-tapa, .mandos-vistas > i { box-shadow: none; }
+
+  /* La barra: pegada al borde, con una raya encima. */
+  @media (width < 900px) {
+    .con-barra { --barra: 84px; }
+    .barra { left: 0; right: 0; bottom: 0; height: calc(64px + max(env(safe-area-inset-bottom, 0px) - 10px, 0px)); padding: 0 0 max(env(safe-area-inset-bottom, 0px) - 10px, 0px); border-radius: 0; background: var(--color-bg); box-shadow: 0 -2px 0 var(--raya); }
+    .barra-boton { height: 64px; }
+    .barra-marca { left: 0; top: -2px; width: 20%; height: 6px; }
+    .barra-marca::before { inset: 0; border-radius: 0; background: var(--color-accent); }
+    .barra > button { width: 100%; height: 64px; border-radius: 0; }
+    .sobre-la-barra { transform: translateY(-62px); }
+  }
+  .barra-boton[aria-current] { color: var(--color-ink); }
+
+  /* La Luniteca */
+  .cabecera-leyendo { border-radius: 0; background: none; padding-bottom: 22px; }
+  .cabecera-tono { background: linear-gradient(color-mix(in srgb, var(--c1) 70%, #000) 12px, transparent 12px), color-mix(in srgb, var(--c1) 70%, #000); }
+  .mesa[data-n="1"] b { font-size: 44px; font-weight: 850; line-height: .9; }
+  .mandos { gap: 0; margin-top: 22px; }
+  .mandos-campo { border-radius: 0; background: none; padding-left: 0; box-shadow: inset 0 -2px 0 var(--raya); }
+  .mandos-campo:focus-within, .mandos-copia .mandos-campo { box-shadow: inset 0 -2px 0 var(--color-accent); }
+  .mandos-boton { border-radius: 0; }
+  .mandos-vistas { padding: 5px 0; border-radius: 0; background: none; box-shadow: inset 0 -2px 0 var(--raya); }
+  .mandos-vistas > i { left: 0; top: auto; bottom: 0; height: 6px; border-radius: 0; background: var(--color-accent); }
+  .mandos-vistas [aria-pressed="true"] { color: var(--color-ink); }
+
+  .seccion { --hoja-seccion: var(--color-bg); --sombra-hoja: linear-gradient(transparent, transparent); margin: 14px -20px 0; padding-inline: 20px; }
+  .seccion::before { inset: -14px 0 auto; }
+  .seccion-ano, &[data-tema="oscuro"] .seccion-ano { --hoja: var(--color-bg); margin: 0; padding-inline: 0; }
+  .seccion-ano + .seccion-ano { margin-top: 0; }
+  .seccion-ano + .seccion-ano::before { inset: 0 0 auto; height: 20px; }
+  .seccion-ano:last-child::after { inset: auto 0 -2px; height: 30px; background: var(--color-bg); }
+  .fondo-seccion, .seccion-ano > .fondo-seccion { --r: 0; }
+  .seccion .seccion-lote { padding-bottom: 12px; }
+  .seccion-lote[data-saliendo] { left: 20px; right: 20px; }
+  .seccion-ano > .seccion-lote[data-saliendo] { left: 0; right: 0; }
+  .seccion .pila { margin-inline: -20px; }
+  .plegado-cabeza { height: 62px; }
+  .seccion > .plegado-cabeza .font-display { font-size: 40px; line-height: 1; }
+  .seccion-ano > .plegado-cabeza { height: 52px; }
+  .seccion-ano > .plegado-cabeza .font-display { font-size: 28px; line-height: 1; }
+  .monton { display: none; }
+  .nota-tapa { top: 0; right: 0; border-radius: 0; }
+
+  /* La ficha: el título encima, en grande, y la portada apoyada abajo. */
+  .ficha-cartel { --ancha: min(40vw, 190px); display: grid; padding: calc(env(safe-area-inset-top, 0px) + 88px) 20px 22px; }
+  .ficha-cartel:not(:has(> .ficha-cabeza)) { justify-items: center; }
+  .ficha-fondo::before, .ficha-tinte { background: oklch(from var(--c) clamp(.3, l, .5) c h); }
+  .ficha-cabeza { position: relative; grid-area: 1 / 1; color: #fff; }
+  .ficha-cabeza + .ficha-portada { grid-area: 1 / 1; place-self: end start; }
+  .ficha-portada { width: var(--ancha); }
+  .ficha-portada .sombra-portada { box-shadow: 0 10px 24px -10px rgb(0 0 0 / .5); }
+  .titular { display: grid; grid-template-rows: auto minmax(calc(var(--ancha) * 1.72), auto) auto; padding: 0; text-align: left; }
+  .titular > h2 { margin-bottom: 20px; font-size: clamp(3.6rem, 19vw, 5.2rem); font-weight: 850; line-height: .84; letter-spacing: -.015em; text-align: left; overflow-wrap: anywhere; }
+  .titular[data-largo] > h2 { font-size: clamp(2.7rem, 13.5vw, 3.8rem); line-height: .88; }
+  .titular > :is(p, div) { margin: 0 0 0 calc(var(--ancha) + 18px); align-self: end; text-align: left; font-size: 19px; font-weight: 600; line-height: 1.2; }
+  .titular > div > small { margin-top: 6px; font-size: 15px; font-weight: 400; color: rgb(255 255 255 / .85); text-align: left; }
+  .ficha-papel { border-radius: 0; padding-inline: 20px; }
+  .ficha-papel :is(h3, h4).font-display { font-size: 28px; line-height: 1; }
+  .al-centro { justify-content: flex-start; }
+  .al-centro.flex-col { align-items: flex-start; }
+  .al-centro .origin-bottom { transform-origin: 0 50%; }
+  .ficha-redondo { border-radius: var(--r); }
+  .regla::before, .regla i { border-radius: 0; }
+  .regla b { border-radius: 3px; }
+
+  /* Inicio */
+  .titulo-inicio { margin: 34px 0 12px; padding-top: 12px; border-top: 2px solid var(--raya); font-size: 34px; font-weight: 850; letter-spacing: -.005em; }
+  .flex > .titulo-inicio { flex: 1; }
+  .suceso { padding: 9px 0; }
+  .fila-suelta, .seguir, .quedada, .ano-tuyo, .otros-leyendo > button, .quedada-dia { border-radius: var(--r); }
+
+  /* Comunidad, club y ajustes */
+  .gente { gap: 2px; margin-inline: -20px; }
+  .gente > a { min-height: 78px; padding: 12px 20px; border-radius: 0; background: var(--color-surface); box-shadow: inset 8px 0 0 var(--persona, var(--color-accent)); padding-left: 26px; }
+  .ajustes-hoja { border-radius: 0; background: none; padding: 4px 0 0; }
+  .vistazo { border-radius: 0; }
+
+  /* El chat */
+  .canal { margin-inline: -20px; width: calc(100% + 40px); border-radius: 0; }
+  .canal b.font-display { font-size: 3.5rem; line-height: .8; }
+  .burbuja, .burbuja[data-fin] { border-radius: 3px; }
+  .burbuja[data-fin="mia"] { border-bottom-right-radius: 0; }
+  .burbuja[data-fin="suya"] { border-bottom-left-radius: 0; }
+  .chat-campo, .chat-enviar, .chat-redondo, .chat-bajar { border-radius: 3px; }
+  .chat-cabeza { box-shadow: 0 2px 0 var(--raya); }
+  .mini-reproductor { border-radius: 3px; box-shadow: none; }
+}
+
+/* ── Inicio (cantos/InicioCantos.jsx) ── */
+.cartel-cantos { position: relative; isolation: isolate; overflow: hidden; display: block; width: calc(100% + 40px); margin: 6px -20px 2px; padding: 20px; text-align: left; color: #fff; --fondo: oklch(from var(--c) clamp(.3, l, .5) c h); background: color-mix(in srgb, var(--fondo), #000 48%); transition: background-color .35s; }
+.cartel-cantos > i { position: absolute; z-index: -1; inset: 0; background: var(--fondo); transform-origin: 0 50%; }
+.cartel-arriba { display: flex; align-items: flex-end; justify-content: space-between; min-height: 60px; }
+.cartel-arriba > b { font-family: var(--font-display); font-size: min(46vw, 210px); font-weight: 850; line-height: .74; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.cartel-arriba > b > small { font-size: .42em; letter-spacing: 0; }
+.cartel-tapa { flex: none; width: 27%; max-width: 130px; margin-left: auto; align-self: flex-start; }
+.cartel-cantos > strong { display: block; margin-top: 24px; font-family: var(--font-display); font-size: 50px; font-weight: 850; line-height: .88; letter-spacing: -.01em; text-wrap: balance; }
+.cartel-cantos > strong[data-largo] { font-size: 38px; }
+.cartel-dice { display: flex; justify-content: space-between; gap: 14px; margin-top: 12px; font-size: 16px; line-height: 1.3; }
+.cartel-dice > em { flex: none; font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; }
+.inicio-columnas .pila { margin-inline: -20px; }
+
+.quedada-cantos { display: flex; align-items: center; gap: 18px; margin: 0 -20px; padding: 18px 20px; background: var(--color-accent); color: var(--color-on-accent); }
+.quedada-cantos > b { flex: none; font-family: var(--font-display); font-size: 92px; font-weight: 850; line-height: .74; letter-spacing: -.03em; }
+.quedada-cantos > b > small { display: block; margin-top: 10px; font-size: 24px; line-height: 1; letter-spacing: 0; }
+.quedada-cantos > span { min-width: 0; font-size: 16px; line-height: 1.3; }
+.quedada-cantos strong { display: block; margin-bottom: 4px; font-family: var(--font-display); font-size: 32px; font-weight: 850; line-height: .95; }
+.quedada-cantos em { display: block; margin-top: 4px; font-style: normal; font-weight: 700; }
+
+.ano-cantos { display: flex; align-items: flex-end; gap: 14px; margin-top: 34px; padding-top: 22px; border-top: 2px solid var(--raya); }
+.ano-cantos > b { font-family: var(--font-display); font-size: 150px; font-weight: 850; line-height: .74; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.ano-cantos > p { font-size: 15px; line-height: 1.3; color: var(--color-ink-dim); }
+.ano-cantos strong { display: block; font-size: 18px; color: var(--color-ink); }
+.pila-ano { margin: 22px -20px 0 0; }
+.pila-ano > div { display: grid; grid-template-columns: 38px minmax(0, 1fr); align-items: center; }
+.pila-ano > div > small { font-size: 14px; font-weight: 600; color: var(--color-ink-dim); }
+.pila-ano[data-muchos] .tira { height: calc(18px + var(--grosor) * 10px); }
+.pila-ano[data-muchos] .tira > b { font-size: 16px; }
+
+/* ── Por dónde va cada uno del club (LecturaActual.jsx) ── */
+.carriles { position: relative; display: block; width: calc(100% + 40px); margin: 14px -20px 0; padding-bottom: 22px; text-align: left; }
+.carriles > span { position: relative; isolation: isolate; display: flex; align-items: center; gap: 12px; height: 46px; margin-bottom: 2px; padding: 0 20px; background: rgb(0 0 0 / .28); }
+.carriles > span > i { position: absolute; z-index: -1; inset: 0; background: rgb(255 255 255 / .2); transform-origin: 0 50%; }
+.carriles > span[data-yo] > i { background: rgb(255 255 255 / .42); }
+.carriles b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display); font-size: 24px; font-weight: 800; }
+.carriles em { font-style: normal; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.carriles > u { position: absolute; top: 0; bottom: 18px; width: 0; border-left: 3px solid #fff; text-decoration: none; }
+.carriles > u > span { position: absolute; bottom: -20px; left: 0; transform: translateX(-50%); font-size: 13px; font-weight: 700; }
+
+/* ── El cartel de un libro en su ficha, en «Portadas» ── */
+.titular { text-align: center; }
+:root:not([data-diseno="cantos"]) .titular {
+  > h2 { font-family: var(--font-display); font-size: clamp(1.875rem, 8.6vw, 2.6rem); font-weight: 700; line-height: 1.05; letter-spacing: -.02em; text-wrap: balance; }
+  p { margin-top: 8px; font-size: 1.125rem; line-height: 1.375; }
+  small { display: block; margin-top: 4px; font-size: 15px; line-height: 1.5; color: var(--color-ink-dim); }
+}
+:root[data-diseno="cantos"] .titular > h2 { font-family: var(--font-display); }
+:root[data-diseno="cantos"] .titular small { display: block; }

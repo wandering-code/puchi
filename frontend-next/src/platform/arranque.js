@@ -1,3 +1,5 @@
+import { cargarLetras } from './letras'
+
 // El arranque: el splash de index.html tapa la app hasta que lo que se va a ver
 // está entero, y entonces se quita de una vez. Antes se veía llegar por partes:
 // los huecos, luego los libros, las portadas una a una, el color de la cabecera.
@@ -39,7 +41,7 @@ const visibles = () => [...document.images].filter(i => !splash.contains(i) && a
 let letras = false
 function pedirLetras() {
   const ya = () => { letras = true }
-  Promise.all(['700 20px Gabarito', '400 16px Figtree', '700 16px Figtree'].map(f => document.fonts.load(f))).then(ya, ya)
+  cargarLetras(document.documentElement.dataset.diseno).then(ya, ya)
 }
 
 function entera() {

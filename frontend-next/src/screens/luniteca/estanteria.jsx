@@ -3,12 +3,14 @@ import { flushSync } from 'react-dom'
 import { usarPresente } from '../../platform/presente'
 import { usarPreferencia } from '../../platform/preferencias'
 import { ponerBarraDePantalla } from '../../platform/tema'
-import { IconChevron, IconEreader, IconFilter, IconGrid, IconLibroFisico, IconList, IconLomos, IconSearch, IconX } from '../../ui/icons'
+import { IconChevron, IconEreader, IconFilter, IconGrid, IconLibroFisico, IconList, IconLomos, IconPila, IconSearch, IconX } from '../../ui/icons'
 import { FORMATO_LABEL, progressPct, readingDatesLabel, totalPages } from './shelf'
 import { Cover } from './piezas'
 import { colorConocido, colorDePortada } from './colorPortada'
 import { COLOR_DE_ESTADO } from './secciones'
 import Lomos from './Lomos'
+import { usarCantos } from '../../platform/diseno'
+import { Pila } from '../cantos/Tira'
 
 // Las piezas de una estantería: la cabecera con lo que se está leyendo, los
 // mandos y los listados. Las comparten la tuya, la de cualquiera y la del club.
@@ -34,8 +36,14 @@ function moverDesde(e, a, z, opciones) {
 // ─── La vista ──────────────────────────────────────────────────────────────
 // Hay dos: la pedida, que mueve la pastilla al instante, y la pintada, que
 // llega en una transición de React para no bloquear el gesto.
+// Cada diseño tiene las suyas, y recuerda la que se eligió en él.
+export function usarVista() {
+  const cantos = usarCantos()
+  return usarPreferencia(cantos ? 'vistaCantos' : 'vista', cantos ? 'pila' : 'grid')
+}
+
 export function usarCambioDeVista() {
-  const [vista, setVista] = usarPreferencia('vista', 'grid')
+  const [vista, setVista] = usarVista()
   const [pedida, setPedida] = useState(null)
   const [cambiando, empezar] = useTransition()
   useEffect(() => { if (!cambiando) setPedida(null) }, [cambiando])
@@ -157,7 +165,8 @@ export const LibroEnMesa = memo(function LibroEnMesa({ entry, onAbrir, sinAvance
 
 // ─── Mandos ────────────────────────────────────────────────────────────────
 // Buscar, filtrar y las tres vistas. Se quedan arriba al bajar.
-const VISTAS = [['grid', IconGrid, 'Portadas'], ['list', IconList, 'Lista'], ['lomos', IconLomos, 'Lomos']]
+export const VISTAS = [['grid', IconGrid, 'Portadas'], ['list', IconList, 'Lista'], ['lomos', IconLomos, 'Lomos']]
+export const VISTAS_CANTOS = [['pila', IconPila, 'Pila'], ['lomos', IconLomos, 'Lomos'], ['grid', IconGrid, 'Portadas']]
 
 // Hasta dónde hay que bajar para que los mandos queden justo arriba, con los
 // listados debajo.
@@ -168,6 +177,7 @@ function alTope(zona, mandos, listados) {
 export function Mandos({ vista, onVista, query, onQuery, onAbrirHoja, filtrado, etiqueta = 'Buscar en tu estantería' }) {
   const raiz = useRef(null)
   const campo = useRef(null)
+  const vistas = usarCantos() ? VISTAS_CANTOS : VISTAS
 
   // Al buscar se ve un desplazamiento normal, pero el campo de verdad ya está
   // arriba y quieto desde ANTES de enfocarlo: si se moviera (aunque sea con
@@ -246,9 +256,9 @@ export function Mandos({ vista, onVista, query, onQuery, onAbrirHoja, filtrado, 
             </button>
           )}
       </label>
-      <div role="group" aria-label="Cómo se ven" className="mandos-vistas" style={{ '--i': Math.max(0, VISTAS.findIndex(([m]) => m === vista)) }}>
+      <div role="group" aria-label="Cómo se ven" className="mandos-vistas" style={{ '--i': Math.max(0, vistas.findIndex(([m]) => m === vista)) }}>
         <i aria-hidden />
-        {VISTAS.map(([modo, Icono, nombre]) => (
+        {vistas.map(([modo, Icono, nombre]) => (
           <button key={modo} type="button" onClick={() => onVista(modo)} aria-label={nombre} aria-pressed={vista === modo}>
             <Icono className="h-5 w-5" />
           </button>
@@ -395,7 +405,7 @@ export const Plegado = memo(function Plegado({ clave = null, titulo, detalle = n
     const hojas = []
     for (let e = sec; e && e !== listados; e = e.parentElement) if (e.matches('.seccion, .seccion-ano')) hojas.push([e, e.offsetHeight])
     const alto = sec.offsetHeight, arriba = sec.getBoundingClientRect().top
-    const desde = [...sec.querySelectorAll(':scope > .plegado-cabeza .monton > *')].map(m => m.getBoundingClientRect())
+    const desde = [...sec.querySelectorAll(':scope > .plegado-cabeza .monton > *')].map(m => m.getBoundingClientRect()).filter(r => r.width)
     flushSync(() => { ponerAbierta(abre); ponerSaliendo(!abre) })
     const lote = sec.querySelector(':scope > [data-lote]')
     const cambio = alto - sec.offsetHeight
@@ -442,6 +452,8 @@ export const Plegado = memo(function Plegado({ clave = null, titulo, detalle = n
     cajas.forEach(([e, z], i) => {
       const a = desde[i], suyo = e.style.transform || ''
       if (a) moverDesde(e, vista === 'lomos' ? { left: a.left, top: a.top, width: z.width, height: z.height } : a, z, { duration: 520 })
+      // Las franjas entran por el borde, una tras otra.
+      else if (vista === 'pila') e.animate([{ transform: 'translateX(-102%)' }, { transform: 'none' }], { duration: 480, delay: i * 26, easing: MUELLE, fill: 'backwards' })
       else e.animate([{ opacity: 0, transform: `translateY(-30px) scale(.9) ${suyo}` }, { opacity: 1, transform: suyo || 'none' }], { duration: 520, delay: 60 + i * 16, easing: MUELLE, fill: 'backwards' })
     })
   }
@@ -524,6 +536,7 @@ export function ListadosCargando() {
 }
 
 export const Coleccion = memo(function Coleccion({ entries, vista, onAbrir, generosDeAutor = null, conNota = false }) {
+  if (vista === 'pila') return <Pila entries={entries} onAbrir={onAbrir} />
   if (vista === 'lomos') return <Lomos entries={entries} onAbrir={onAbrir} generosDeAutor={generosDeAutor} />
   if (vista === 'list') return <div className="lista-libros">{entries.map(e => <FilaLibro key={e.id} entry={e} onAbrir={onAbrir} />)}</div>
   return <div className="rejilla-libros">{entries.map(e => <PortadaLibro key={e.id} entry={e} onAbrir={onAbrir} conNota={conNota} />)}</div>

@@ -14,6 +14,8 @@ import { FichaMia, usarMiEstanteria } from '../luniteca/miEstanteria'
 import { Cover } from '../luniteca/piezas'
 import { progressPct, totalPages } from '../luniteca/shelf'
 import Techo from '../Techo'
+import { usarCantos } from '../../platform/diseno'
+import { AnoCantos, QuedadaCantos, SeguirCantos } from '../cantos/InicioCantos'
 
 // Inicio: lo tuyo de un vistazo (qué lees y cómo va tu año), la quedada del
 // club si eres del club, y lo último que han hecho los demás. La guía de la app,
@@ -22,6 +24,8 @@ export default function Inicio() {
   const { player } = useAuth()
   const mia = usarMiEstanteria()
   const { shelf, abrirLibro } = mia
+  const cantos = usarCantos()
+  const Leyendo = cantos ? SeguirCantos : Seguir
   const leyendo = useMemo(() => (shelf || [])
     .filter(e => e.status === 'reading' || e.status === 'rereading')
     .sort((a, b) => (b.started_at || '').localeCompare(a.started_at || '')), [shelf])
@@ -32,7 +36,7 @@ export default function Inicio() {
       {shelf === null ? <Cargando /> : (
         <div className="inicio-columnas">
           <div>
-            <Seguir entries={leyendo} onAbrir={abrirLibro} />
+            <Leyendo entries={leyendo} onAbrir={abrirLibro} />
             {player?.club_member && <Quedada shelf={shelf} />}
             <TuAno shelf={shelf} onAbrir={abrirLibro} />
           </div>
@@ -110,6 +114,7 @@ function Seguir({ entries, onAbrir }) {
 
 // ─── El club ───────────────────────────────────────────────────────────────
 function Quedada({ shelf }) {
+  const cantos = usarCantos()
   const [club, ponerClub] = useState(() => recordado('club') ?? null)
   const cargar = useCallback(() => {
     api('/shelf/club').then(datos => {
@@ -127,6 +132,7 @@ function Quedada({ shelf }) {
   const cuando = sesion?.date ? new Date(`${sesion.date}T12:00`) : null
   const tuyo = shelf.find(e => e.book.id === actual.book.id)
   const faltan = faltanPara(actual, tuyo)
+  if (cantos) return <QuedadaCantos actual={actual} cuando={cuando} hasta={hasta} faltan={faltan} />
   return (
     <>
       <h3 className="titulo-inicio">El club</h3>
@@ -150,6 +156,7 @@ const MESES = [...'EFMAMJJASOND']
 const NOMBRES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
 function TuAno({ shelf, onAbrir }) {
+  const cantos = usarCantos()
   const { ano, libros } = useMemo(() => {
     const leidos = shelf.filter(e => e.status === 'read' && e.finished_at)
     const de = a => leidos.filter(e => e.finished_at.startsWith(String(a)))
@@ -159,7 +166,9 @@ function TuAno({ shelf, onAbrir }) {
     return { ano: a, libros: de(a).sort((x, y) => y.finished_at.localeCompare(x.finished_at)) }
   }, [shelf])
   const notas = libros.filter(e => e.rating > 0)
-  const paginas = libros.reduce((s, e) => s + (totalPages(e) || 0), 0)
+  const paginas = libros.reduce((s, e) => s + (totalPages(e) || 0), 0).toLocaleString('es-ES', { useGrouping: 'always' })
+  const media = notas.length ? (notas.reduce((s, e) => s + e.rating, 0) / notas.length).toFixed(1).replace('.', ',') : null
+  if (cantos) return <AnoCantos {...{ ano, libros, paginas, media, onAbrir }} />
   const meses = MESES.map((_, i) => libros.filter(e => Number(e.finished_at.slice(5, 7)) === i + 1))
   const masAlto = Math.max(...meses.map(m => m.length))
   // Hasta cuatro caben enteros; a partir de ahí se pisan para no crecer más.
@@ -170,8 +179,8 @@ function TuAno({ shelf, onAbrir }) {
       <section className="ano-tuyo">
         <div className="ano-cifras">
           <p><b>{libros.length}</b>{libros.length === 1 ? 'libro' : 'libros'}</p>
-          <p><b>{paginas.toLocaleString('es-ES', { useGrouping: 'always' })}</b>páginas</p>
-          <p><b>{notas.length ? (notas.reduce((s, e) => s + e.rating, 0) / notas.length).toFixed(1).replace('.', ',') : '–'}</b>nota media</p>
+          <p><b>{paginas}</b>páginas</p>
+          <p><b>{media || '–'}</b>nota media</p>
         </div>
         {libros.length > 0 && (
           <div className="ano-meses" style={{ '--pisa': pisa }}>

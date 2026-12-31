@@ -19,7 +19,7 @@ const CLAVE = 'luni_tema'
 // Son exactamente los --color-bg de index.css: con otro tono, aunque sea un
 // punto, la barra de estado se ve como una franja aparte sobre la cabecera, y
 // el splash (index.html, imágenes de arranque de iOS) no casaría con la app.
-const BARRA = { claro: '#ffffff', oscuro: '#141214' }
+const BARRA = { claro: '#ffffff', oscuro: 'var(--color-bg)' }
 
 export function temaGuardado() {
   try {
@@ -227,6 +227,7 @@ const IDS_SECCION = COLORES_SECCION.map(c => c.id)
 
 export const ASPECTO = {
   acento:   { clave: 'luni_acento',   valores: ACENTOS.map(a => a.id), porDefecto: 'terracota' },
+  diseno:   { clave: 'luni_diseno',   valores: ['portadas', 'cantos'], porDefecto: 'portadas' },
   portadas: { clave: 'luni_portadas', valores: ['pequenas', 'normales', 'grandes'], porDefecto: 'normales' },
   // El color de cada sección (data-color-reading, etc.). Por defecto, los de
   // siempre: Leyendo con el acento, Leídos en verde, Por leer en gris y
@@ -246,6 +247,7 @@ export function aspectoGuardado(que) {
 export function aplicarAspecto(que, valor) {
   const v = valido(que, valor)
   document.documentElement.dataset[que] = v
+  if (que === 'diseno') pintarBarra()
   try { localStorage.setItem(ASPECTO[que].clave, v) } catch { /* Safari en privado */ }
   return v
 }

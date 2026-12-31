@@ -24,7 +24,7 @@ const MUELLE = 'cubic-bezier(.22,1,.3,1)'
 
 export default function PantallaFicha({
   abierta, onCerrar, vuelo = null, portada, portadaUrl, clave, refCuerpo = null,
-  etiquetaCerrar = 'Cerrar', onX = onCerrar, accion = null, alPosarse, children,
+  cabeza = null, etiquetaCerrar = 'Cerrar', onX = onCerrar, accion = null, alPosarse, children,
 }) {
   const nodos = useRef({})
   const poner = nombre => n => { nodos.current[nombre] = n }
@@ -36,7 +36,7 @@ export default function PantallaFicha({
   const motor = useRef(null)
   motor.current ||= crearVuelo(() => vuelo?.buscar(), () => {
     const n = nodos.current
-    return { ...n, fondos: [n.fondo, n.tinte].filter(Boolean), botones: n.hoja ? [...n.hoja.querySelectorAll('[data-boton-ficha]')] : [] }
+    return { ...n, fondos: [n.fondo, n.tinte, n.cabeza].filter(Boolean), botones: n.hoja ? [...n.hoja.querySelectorAll('[data-boton-ficha]')] : [] }
   })
   const arrastrada = useRef(false)
   const alPosarseRef = useRef(alPosarse)
@@ -185,6 +185,8 @@ export default function PantallaFicha({
           <span data-boton-ficha className="ficha-accion">{accion}</span>
           <div ref={poner('cartel')} className="ficha-cartel">
             <i ref={poner('tinte')} className="ficha-tinte" aria-hidden />
+            {/* En «Cantos» el título va arriba, sobre el color. */}
+            {cabeza && <div ref={poner('cabeza')} className="ficha-cabeza">{cabeza}</div>}
             <div ref={poner('destino')} key={clave} data-portada-ficha className="ficha-portada">{portada}</div>
           </div>
           <div ref={poner('papel')} className="ficha-papel">

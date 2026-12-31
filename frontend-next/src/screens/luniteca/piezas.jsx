@@ -377,6 +377,21 @@ export function ProgressBar({ entry, pct: pctProp, className = '' }) {
   )
 }
 
+// Qué libro es, en su ficha: el título, quién lo escribe y la ficha técnica, que
+// es del libro compartido y no de la copia de cada uno.
+export function Titular({ libro, paginas }) {
+  const datos = [libro.genre, paginas && `${paginas} páginas`, libro.year].filter(Boolean)
+  return (
+    <div className="titular" data-largo={libro.title.length > 30 || undefined}>
+      <h2>{libro.title}</h2>
+      <div>
+        {libro.author && <p>{libro.author}</p>}
+        {datos.length > 0 && <small>{datos.join(' · ')}</small>}
+      </div>
+    </div>
+  )
+}
+
 // ─── Etiquetas ─────────────────────────────────────────────────────────────
 export function StatusDot({ status, className = '' }) {
   return (

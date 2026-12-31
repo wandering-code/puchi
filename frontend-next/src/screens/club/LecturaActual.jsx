@@ -6,6 +6,7 @@ import HojaInferior, { useHoja } from '../luniteca/HojaInferior'
 import { progressPct, totalPages } from '../luniteca/shelf'
 import { faltanPara } from './clubShelf'
 import ObjetivoDeLectura from './ObjetivoDeLectura'
+import { usarCantos } from '../../platform/diseno'
 
 // Lo que se viene a mirar entre quedada y quedada: qué libro toca, hasta qué
 // página, para cuándo, y por dónde va cada uno. Teñida del color del libro, como
@@ -59,10 +60,29 @@ const FILAS = 3
 function Carrera({ lecturas, yo, meta, pagina }) {
   const hoja = useHoja()
   const navegar = useNavigate()
+  const cantos = usarCantos()
   const gente = lecturas
     .map(l => ({ l, x: l.status === 'read' ? 1 : (progressPct(l) || 0) / 100 }))
     .sort((a, b) => a.x - b.x)
   if (!gente.length) return null
+  if (cantos) {
+    return (
+      <>
+        <button onClick={hoja.abrir} aria-label="Por dónde va cada uno" className="carriles">
+          {[...gente].reverse().map(({ l, x }) => (
+            <span key={l.player.id} data-yo={l.player.id === yo.id || undefined}>
+              <i style={{ transform: `scaleX(${x})` }} />
+              <Avatar jugador={l.player} size={30} />
+              <b>{l.player.id === yo.id ? 'Tú' : l.player.name}</b>
+              <em>{l.status === 'read' ? 'Terminado' : `${Math.round(x * 100)} %`}</em>
+            </span>
+          ))}
+          {meta != null && <u style={{ left: `${meta * 100}%` }}><span>{pagina}</span></u>}
+        </button>
+        <PorDondeVan {...{ hoja, gente, yo, navegar }} />
+      </>
+    )
+  }
   const ultimas = []
   for (const p of gente) {
     let y = 0
@@ -79,6 +99,13 @@ function Carrera({ lecturas, yo, meta, pagina }) {
           <span key={l.player.id} data-yo={l.player.id === yo.id || undefined} style={{ left: `${x * 100}%`, '--y': y }}><Avatar jugador={l.player} size={34} /></span>
         ))}
       </button>
+      <PorDondeVan {...{ hoja, gente, yo, navegar }} />
+    </>
+  )
+}
+
+function PorDondeVan({ hoja, gente, yo, navegar }) {
+  return (
       <HojaInferior abierta={hoja.abierta} titulo="Por dónde va cada uno" onCerrar={hoja.cerrar}>
         <div className="pb-2">
           {[...gente].reverse().map(({ l, x }) => {
@@ -105,6 +132,5 @@ function Carrera({ lecturas, yo, meta, pagina }) {
           })}
         </div>
       </HojaInferior>
-    </>
   )
 }

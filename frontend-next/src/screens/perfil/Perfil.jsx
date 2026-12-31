@@ -5,6 +5,8 @@ import { api } from '../../platform/api'
 import { useAuth } from '../../platform/auth'
 import { EMPTY_FILTERS, agruparEstanteria, copiarAMiEstanteria, generosDeAutores, opcionesDeFiltro } from '../luniteca/shelf'
 import { Aviso, CabeceraLeyendo, Listados, ListadosCargando, Mandos, SeccionesDeEstanteria, usarCambioDeVista } from '../luniteca/estanteria'
+import { usarCantos } from '../../platform/diseno'
+import { CabeceraCantos } from '../cantos/Tira'
 import BookDetail from '../luniteca/BookDetail'
 import HojaFiltros from '../luniteca/HojaFiltros'
 import { useHoja } from '../luniteca/HojaInferior'
@@ -121,6 +123,7 @@ export default function Perfil() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [libroPedido, idQuien])
 
+  const cantos = usarCantos()
   const buscado = useDeferredValue(query.trim())
   const grupos = useMemo(
     () => (shelf ? agruparEstanteria(shelf, { filters, query: buscado, sort }) : null),
@@ -138,7 +141,7 @@ export default function Perfil() {
   }
 
   const leyendo = (shelf || []).filter(e => e.status === 'reading' || e.status === 'rereading')
-  const conColor = leyendo.length > 0
+  const conColor = leyendo.length > 0 && !cantos
   const arriba = (
     <>
       {/* Volver a donde se venía: instalada como app no hay barra del navegador,
@@ -149,7 +152,7 @@ export default function Perfil() {
         </button>
         <Avatar jugador={quien} size={44} className={conColor ? '!border-transparent' : ''} />
         <div className="min-w-0">
-          <h2 className="truncate font-display text-[1.625rem] font-bold leading-tight tracking-[-0.02em]">{soyYo ? 'Tu estantería' : quien?.name || '\u00a0'}</h2>
+          <h2 className="techo-titulo truncate font-display text-[1.625rem] font-bold leading-tight tracking-[-0.02em]">{soyYo ? 'Tu estantería' : quien?.name || '\u00a0'}</h2>
           <p className={`truncate text-sm ${conColor ? 'text-white/80' : 'text-ink-dim'}`}>
             {numeros
               ? <>{numeros.books_read} {numeros.books_read === 1 ? 'libro leído' : 'libros leídos'} · {numeros.pages_read.toLocaleString('es-ES')} páginas</>
@@ -162,7 +165,8 @@ export default function Perfil() {
 
   return (
     <div className="pb-6">
-      {conColor ? <CabeceraLeyendo entries={leyendo} onAbrir={abrirLibro}>{arriba}</CabeceraLeyendo> : arriba}
+      {cantos ? <CabeceraCantos entries={leyendo} onAbrir={abrirLibro}>{arriba}</CabeceraCantos>
+        : conColor ? <CabeceraLeyendo entries={leyendo} onAbrir={abrirLibro}>{arriba}</CabeceraLeyendo> : arriba}
 
       {/* Las MISMAS herramientas que en tu estantería. */}
       <Mandos

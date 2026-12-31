@@ -2,8 +2,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../../platform/auth'
 import { api } from '../../platform/api'
 import { recordado, recordar } from '../../platform/memoria'
-import { usarPreferencia } from '../../platform/preferencias'
-import { CabeceraLeyendo, Mandos, SeccionesDeEstanteria } from '../luniteca/estanteria'
+import { CabeceraCantos } from '../cantos/Tira'
+import { usarCantos } from '../../platform/diseno'
+import Techo from '../Techo'
+import { CabeceraLeyendo, Mandos, SeccionesDeEstanteria, usarVista } from '../luniteca/estanteria'
 import { usarOrdenDeSecciones } from '../luniteca/secciones'
 import { generosDeAutores } from '../luniteca/shelf'
 
@@ -68,9 +70,11 @@ export default function Vistazo() {
 }
 
 function MiniLuniteca({ shelf }) {
-  const [vista] = usarPreferencia('vista', 'grid')
+  const [vista] = usarVista()
+  const cantos = usarCantos()
   const generos = useMemo(() => generosDeAutores(shelf), [shelf])
   const [secciones] = usarOrdenDeSecciones()
+  const verLeyendo = !secciones.ocultas.includes('reading')
   // Una muestra de cada sección, en el orden y con las que se vean.
   const { leyendo, grupos } = useMemo(() => {
     const de = (...estados) => shelf.filter(e => estados.includes(e.status))
@@ -88,8 +92,9 @@ function MiniLuniteca({ shelf }) {
   const titulo = <p className="pb-2 pt-4 font-display text-[1.625rem] font-bold tracking-[-0.02em]">Luniteca</p>
 
   return (
-    <div style={{ transform: `translateY(${leyendo.length && !secciones.ocultas.includes('reading') ? -BAJADA : 0}px)` }}>
-      {secciones.ocultas.includes('reading') ? titulo : <CabeceraLeyendo muestra entries={leyendo} onAbrir={nada}>{titulo}</CabeceraLeyendo>}
+    <div style={{ transform: `translateY(${leyendo.length && verLeyendo ? cantos ? -150 : -BAJADA : 0}px)` }}>
+      {cantos ? <CabeceraCantos entries={verLeyendo ? leyendo.slice(0, 2) : []} onAbrir={nada}><Techo titulo="Luniteca" cifra={shelf.length} dice={<>libros en<br />tu estantería</>} /></CabeceraCantos>
+        : !verLeyendo ? titulo : <CabeceraLeyendo muestra entries={leyendo} onAbrir={nada}>{titulo}</CabeceraLeyendo>}
       <Mandos vista={vista} onVista={nada} query="" onQuery={nada} onAbrirHoja={nada} filtrado={false} />
       <SeccionesDeEstanteria grupos={grupos} orden={secciones.visibles.filter(id => id !== 'reading')} vista={vista} onAbrir={nada} generosDeAutor={generos} />
     </div>

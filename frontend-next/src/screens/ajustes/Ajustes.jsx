@@ -4,7 +4,8 @@ import { useAuth } from '../../platform/auth'
 import { useVersion } from '../../platform/version'
 import { isIOS, isStandalone, safeInsets } from '../../platform/pwa'
 import { usarAspecto, usarPreferencia, usarTema } from '../../platform/preferencias'
-import { ACENTOS, COLORES_SECCION, cambiarDeTema, conCirculo } from '../../platform/tema'
+import { cargarLetras } from '../../platform/letras'
+import { ACENTOS, COLORES_SECCION, aplicarAspecto, cambiarDeTema, conCirculo } from '../../platform/tema'
 import { CON_AUDIOLIBROS } from '../../platform/variante'
 import { usarDecoracion, usarEventoDeTemporada } from '../../eventos/usarEvento'
 import { AvisosEnAjustes } from '../kokito/avisos/Avisos'
@@ -16,6 +17,8 @@ import HojaInferior, { useHoja } from '../luniteca/HojaInferior'
 import { IconCheck, IconChevron, IconExit, IconLuna, IconOjo, IconOjoTachado, IconSol } from '../../ui/icons'
 import Desplegable from '../../ui/Desplegable'
 import Lista from '../../ui/Lista'
+import { VISTAS, VISTAS_CANTOS, usarVista } from '../luniteca/estanteria'
+import { usarCantos } from '../../platform/diseno'
 import Vistazo from './Vistazo'
 import Techo from '../Techo'
 
@@ -39,6 +42,7 @@ export default function Ajustes() {
         <div>
         <h3 className="titulo-inicio">Aspecto</h3>
         <div className="ajustes-hoja">
+          <Diseno />
           <Tema />
           <Acento />
           <DecoracionDeTemporada />
@@ -113,6 +117,22 @@ function Fila({ nombre, valor, ...boton }) {
 
 // ── Aspecto ──────────────────────────────────────────────────────────────
 
+// Portadas o Cantos. Repinta la app entera, así que va con el mismo círculo que
+// el tema, y no empieza hasta tener las letras del otro.
+function Diseno() {
+  const [diseno, poner] = usarAspecto('diseno')
+  const elegir = async (siguiente, e) => {
+    if (siguiente === diseno) return
+    const caja = e.currentTarget.getBoundingClientRect()
+    await cargarLetras(siguiente)
+    conCirculo({ x: caja.left + caja.width / 2, y: caja.top + caja.height / 2 }, 'encendiendo', () => {
+      flushSync(() => poner(siguiente))
+      aplicarAspecto('diseno', siguiente)
+    })
+  }
+  return <Segmentado etiqueta="Diseño" opciones={[{ id: 'portadas', nombre: 'Portadas' }, { id: 'cantos', nombre: 'Cantos' }]} elegida={diseno} onElegir={elegir} />
+}
+
 // Claro u oscuro. El mismo círculo que el botón del menú, abierto desde el
 // botón que se toca (ver cambiarDeTema en platform/tema.js).
 function Tema() {
@@ -178,14 +198,15 @@ function Acento() {
 // La misma preferencia que el selector de la barra de la Luniteca. Debajo, lo que
 // solo se nota en esa vista.
 function Vista() {
-  const [vista, poner] = usarPreferencia('vista', 'grid')
+  const [vista, poner] = usarVista()
+  const vistas = usarCantos() ? VISTAS_CANTOS : VISTAS
   const [portadas, ponerPortadas] = usarAspecto('portadas')
   const [torcidos, ponerTorcidos] = usarLomosTorcidos()
   return (
     <div>
       <Segmentado
         etiqueta="Cómo ves los libros"
-        opciones={[{ id: 'grid', nombre: 'Portadas' }, { id: 'list', nombre: 'Lista' }, { id: 'lomos', nombre: 'Lomos' }]}
+        opciones={vistas.map(([id, , nombre]) => ({ id, nombre }))}
         elegida={vista}
         onElegir={id => poner(id)}
       />

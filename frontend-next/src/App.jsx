@@ -52,6 +52,7 @@ export default function App() {
   // Y el resto del aspecto (acento, textura, tamaño de portadas).
   usarAspecto('acento')
   usarAspecto('portadas')
+  usarAspecto('diseno')
   usarAspecto('colorReading')
   usarAspecto('colorRead')
   usarAspecto('colorWant')

@@ -7,7 +7,8 @@ import {
   etiquetaFormato, paginaDesdeLado, paginaEnLado, readingDatesLabel, statusPatch,
   totalEreader, totalFisico, totalPages,
 } from './shelf'
-import { Chip, Cover, EditableRating, StarRating, StatusChip } from './piezas'
+import { Chip, Cover, EditableRating, StarRating, StatusChip, Titular } from './piezas'
+import { usarCantos } from '../../platform/diseno'
 import { EditorCarpeta, EditorEstado, EditorFechas, EditorFormato, EditorLecturas, EditorPrecio, Segmentos, Sinopsis } from './editores'
 import { IconCheck, IconPencil } from '../../ui/icons'
 import Avatar from '../../ui/Avatar'
@@ -31,6 +32,7 @@ export default function BookDetail({
   vuelo = null, soloLectura = false, deQuien = null, onGuardarEnMiEstanteria,
   onLibroAnadido, onAbrirLibro,
 }) {
+  const cantos = usarCantos()
   const libro = entry.book
   const paginas = totalPages(entry)
 
@@ -98,6 +100,7 @@ export default function BookDetail({
       alPosarse={setPosada}
       clave={libro.id}
       portadaUrl={libro.cover_url}
+      cabeza={cantos && <Titular libro={libro} paginas={paginas} />}
       portada={<Cover url={libro.cover_url} title={libro.title} priority relieve realce={false} ajustar className="sombra-portada" />}
       // Editando, la ✕ sale de la edición y no de la ficha: si cerrara del todo
       // se perderían los cambios sin avisar.
@@ -123,18 +126,11 @@ export default function BookDetail({
         />
       ) : (
         <div ref={contenido}>
-          <h2 className="text-center font-display text-[clamp(1.875rem,8.6vw,2.6rem)] font-bold leading-[1.05] tracking-[-0.02em] text-balance">{libro.title}</h2>
-          {libro.author && <p className="mt-2 text-center text-lg leading-snug">{libro.author}</p>}
-          {/* La ficha técnica es del libro compartido, no de tu copia. */}
-          {(libro.genre || libro.year || paginas) && (
-            <p className="mt-1 text-center text-[15px] text-ink-dim">
-              {[libro.genre, paginas && `${paginas} páginas`, libro.year].filter(Boolean).join(' · ')}
-            </p>
-          )}
+          {!cantos && <Titular libro={libro} paginas={paginas} />}
           {/* De quién es lo que se está mirando: si no, no se sabe de quién son
               esas fechas ni esa nota. */}
           {soloLectura && deQuien && (
-            <p className="mt-3 flex items-center justify-center gap-2 text-[15px] text-ink-dim">
+            <p className="al-centro mt-3 flex items-center justify-center gap-2 text-[15px] text-ink-dim">
               <Avatar jugador={deQuien} size={26} />
               En la estantería de {deQuien.name}
             </p>
@@ -150,14 +146,14 @@ export default function BookDetail({
 
           {/* En la estantería de otra persona, un libro sin puntuar no dice nada. */}
           {puedePuntuar && !(soloLectura && !(entry.rating > 0)) && (
-            <div className="mt-3 flex justify-center">
+            <div className="al-centro mt-3 flex justify-center">
               {soloLectura
                 ? <span className="py-2"><StarRating rating={entry.rating} size={36} /></span>
                 : <EditableRating centrada rating={entry.rating} onChange={v => onActualizar({ rating: v })} />}
             </div>
           )}
 
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <div className="al-centro mt-4 flex flex-wrap justify-center gap-2">
             {soloLectura ? (
               <>
                 <StatusChip status={entry.status} />

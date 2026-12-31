@@ -9,6 +9,8 @@ import { FichaMia, usarMiEstanteria } from './miEstanteria'
 import { usarOrdenDeSecciones } from './secciones'
 import { Aviso, CabeceraLeyendo, Listados, ListadosCargando, Mandos, SeccionesDeEstanteria, usarCambioDeVista } from './estanteria'
 import Techo from '../Techo'
+import { usarCantos } from '../../platform/diseno'
+import { CabeceraCantos } from '../cantos/Tira'
 import { useHoja } from './HojaInferior'
 import { usarLibrosConAudio } from '../kokito/escuchar/librosConAudio'
 
@@ -84,6 +86,7 @@ export default function Luniteca() {
   // Mientras carga se pinta la misma pantalla, no un esqueleto aparte: al
   // llegar los datos no se recoloca nada.
   const cargando = shelf === null
+  const cantos = usarCantos()
   const conCabecera = !secciones.ocultas.includes('reading')
   // Sobre la estantería entera: la cabecera no cambia al buscar ni al filtrar.
   const leyendo = useMemo(() => (shelf || []).filter(e => e.status === 'reading' || e.status === 'rereading'), [shelf])
@@ -99,7 +102,11 @@ export default function Luniteca() {
 
   return (
     <div className="pb-6">
-      {conCabecera && !cargando
+      {cantos ? (
+        <CabeceraCantos entries={conCabecera ? leyendo : []} onAbrir={abrirLibro} vacia={conCabecera && !cargando && 'No tienes ningún libro empezado.'}>
+          <Techo titulo="Luniteca" cifra={shelf?.length ?? '\u00a0'} dice={<>{shelf?.length === 1 ? 'libro' : 'libros'} en<br />tu estantería</>} />
+        </CabeceraCantos>
+      ) : conCabecera && !cargando
         ? <CabeceraLeyendo entries={leyendo} onAbrir={abrirLibro}><Techo sobreColor titulo="Luniteca" /></CabeceraLeyendo>
         : <Techo titulo="Luniteca" />}
 

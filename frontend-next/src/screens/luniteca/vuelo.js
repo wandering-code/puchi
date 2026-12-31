@@ -6,7 +6,8 @@ import { ponerFicha } from '../../ui/barra'
 //
 // Desde portadas o lista, la portada tocada vuela hasta su sitio en la ficha.
 // Desde los lomos el libro es un libro: sale de la balda por arriba, gira y
-// enseña la portada. Al cerrar, lo mismo al revés, hasta su hueco exacto. Si se
+// enseña la portada. En «Cantos» está tumbado en una pila: sale de lado y,
+// mientras gira, se pone de pie. Al cerrar, lo mismo al revés, hasta su hueco exacto. Si se
 // cierra a medio abrir, la misma animación marcha atrás desde donde va.
 const MUELLE = 'cubic-bezier(.22,1,.3,1)'
 
@@ -61,20 +62,30 @@ function copiar(e) {
 // se nota.
 function sacar(cartel, destino, origen, a, b, abriendo) {
   const c = cartel.getBoundingClientRect()
-  const s = a.height / b.height, x = a.right - b.left, y = a.top + a.height / 2 - b.top - b.height / 2
-  const torcido = /rotate\(([-\d.]+)deg\)/.exec(origen.style.transform)?.[1] || 0
-  const caja = document.createElement('div'), lomo = origen.cloneNode(true), cara = copiar(destino.firstElementChild)
+  // Tumbado es el mismo libro girado un cuarto de vuelta: el lomo mide de alto lo
+  // que la franja de ancho, y la bisagra queda en su borde de arriba.
+  const tumbado = origen.hasAttribute('data-tumbado')
+  const ancho = tumbado ? a.height : a.width, alto = tumbado ? a.width : a.height
+  const s = alto / b.height, y = (tumbado ? a.top : a.top + a.height / 2) - b.top - b.height / 2
+  const x = (tumbado ? a.left + a.width / 2 : a.right) - b.left
+  const torcido = tumbado ? -90 : /rotate\(([-\d.]+)deg\)/.exec(origen.style.transform)?.[1] || 0
+  const caja = document.createElement('div'), lomo = tumbado ? document.createElement('div') : origen.cloneNode(true), cara = copiar(destino.firstElementChild)
   caja.className = 'libro3d'
   caja.setAttribute('aria-hidden', 'true')
   Object.assign(caja.style, { left: `${b.left - c.left}px`, top: `${b.top - c.top}px`, width: `${b.width}px`, height: `${b.height}px` })
   Object.assign(cara.style, { position: 'absolute', inset: 0, width: '100%', height: '100%', aspectRatio: 'auto', transition: 'none', transformOrigin: '0 50%' })
-  Object.assign(lomo.style, { position: 'absolute', right: '100%', top: `${(b.height - a.height) / 2}px`, width: `${a.width}px`, height: `${a.height}px`, opacity: 1, transition: 'none', transform: 'none', transformOrigin: '100% 50%' })
+  Object.assign(lomo.style, { position: 'absolute', right: '100%', top: `${(b.height - alto) / 2}px`, width: `${ancho}px`, height: `${alto}px`, opacity: 1, transition: 'none', transform: 'none', transformOrigin: '100% 50%' })
+  if (tumbado) {
+    const franja = origen.cloneNode(true)
+    Object.assign(franja.style, { position: 'absolute', left: `${(ancho - alto) / 2}px`, top: `${(alto - ancho) / 2}px`, width: `${alto}px`, height: `${ancho}px`, opacity: 1, transform: 'rotate(90deg)' })
+    lomo.append(franja)
+  }
   caja.append(cara, lomo)
   cartel.append(caja)
   destino.style.opacity = 0
   const girar = (cual, resta, k) => {
     const pose = (px, py, z, g, giro = 0) => ({ transform: `translate(${px}px, ${py}px) rotate(${giro}deg) scale(${z}) perspective(1300px) rotateY(${g - resta}deg) scale(${k})` })
-    const dentro = pose(x, y, s, 90, torcido), fuera = pose(x, y - 38, s * 1.03, 90), frente = pose(0, 0, 1, 0)
+    const dentro = pose(x, y, s, 90, torcido), fuera = tumbado ? pose(x + 34, y, s, 90, -90) : pose(x, y - 38, s * 1.03, 90), frente = pose(0, 0, 1, 0)
     return cual.animate(abriendo
       ? [{ ...dentro, easing: 'cubic-bezier(.3, 0, .3, 1)' }, { ...fuera, offset: 0.27, easing: 'cubic-bezier(.4, .1, .15, 1)' }, frente]
       : [{ ...frente, easing: 'cubic-bezier(.45, .05, .25, 1)' }, { ...fuera, offset: 0.7, easing: 'cubic-bezier(.5, 0, .4, 1)' }, dentro], { duration: abriendo ? 780 : 700, fill: 'both' })
@@ -100,6 +111,22 @@ function buscadorDelante(a, kf, duration) {
 
 const barra = ponerFicha
 
+// En «Cantos» no se funde nada: el color del libro crece desde donde estaba (la
+// franja, el lomo o la portada) hasta ser la cabecera, y a su paso destapa el
+// título, que ya está en su sitio. `a`: desde dónde.
+function crecer({ tinte, cabeza, fondo }, a) {
+  const t = tinte.getBoundingClientRect(), c = cabeza.getBoundingClientRect()
+  const ventana = r => `inset(${r.top - c.top}px ${c.right - r.right}px ${c.bottom - r.bottom}px ${r.left - c.left}px)`
+  tinte.style.transformOrigin = '0 0'
+  return [
+    [tinte, [{ transform: `translate(${a.left - t.left}px, ${a.top - t.top}px) scale(${a.width / t.width}, ${a.height / t.height})` }, { transform: 'none' }]],
+    [cabeza, [{ clipPath: ventana(a) }, { clipPath: ventana(t) }]],
+    // Lo que hay detrás solo hace falta al tirar de la ficha, ya abierta.
+    [fondo, [{ opacity: 0 }, { opacity: 0 }]],
+  ]
+}
+const creciendo = n => n.cabeza && innerWidth < 900
+
 // `piezas()` da los nodos de la ficha: hoja, cartel, destino (el hueco de la
 // portada), fondos, papel y botones.
 export function crearVuelo(buscar, piezas) {
@@ -119,9 +146,9 @@ export function crearVuelo(buscar, piezas) {
 
   function ir() {
     barra('abierta')
-    const { hoja, cartel, destino, fondos, papel, botones } = piezas(), origen = buscar()
+    const nodos = piezas(), { hoja, cartel, destino, fondos, papel, botones } = nodos, origen = buscar()
     if (!destino || !origen) return false
-    const canto = origen.hasAttribute('data-canto')
+    const canto = origen.matches('[data-canto], [data-tumbado]')
     const a = canto ? cajaSinGiro(origen) : origen.getBoundingClientRect(), b = destino.getBoundingClientRect()
     if (!seVe(a) || !b.width) return false
     const todo = [], espera = canto ? 155 : 0
@@ -134,7 +161,8 @@ export function crearVuelo(buscar, piezas) {
       mover(destino, [{ transform: marco(a, b) }, { transform: 'none' }], { duration: 560 })
     }
     esconder(origen); escondido = origen
-    for (const e of fondos) mover(e, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: espera, easing: 'ease-out' })
+    if (creciendo(nodos)) for (const [e, kf] of crecer(nodos, a)) mover(e, kf, { duration: 600, delay: espera && 60, easing: 'cubic-bezier(.5, 0, .15, 1)' })
+    else for (const e of fondos) mover(e, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: espera, easing: 'ease-out' })
     // El papel sube y baja entero, sin transparentarse: así no se mezcla su
     // texto con el de la lista.
     const hueco = Math.max(0, hoja.getBoundingClientRect().bottom - papel.getBoundingClientRect().top)
@@ -165,9 +193,9 @@ export function crearVuelo(buscar, piezas) {
     }
     if (abriendo) { abriendo[0].onfinish = null; abriendo.forEach(x => x.cancel()); abriendo = null }
     ensenar(); limpiar(); barra(null)
-    const { capa, destino, fondos, papel, botones } = piezas(), origen = buscar()
+    const nodos = piezas(), { capa, destino, fondos, papel, botones } = nodos, origen = buscar()
     if (!destino || !origen) return false
-    const canto = origen.hasAttribute('data-canto')
+    const canto = origen.matches('[data-canto], [data-tumbado]')
     const a = canto ? cajaSinGiro(origen) : origen.getBoundingClientRect(), r = destino.getBoundingClientRect()
     if (!seVe(a) || !r.width) return false
     // Si se ha bajado por la ficha, la portada queda fuera de la pantalla:
@@ -192,7 +220,8 @@ export function crearVuelo(buscar, piezas) {
     esconder(origen); escondido = origen
     barra('vuelve')
     buscadorDelante(a, [{ opacity: arrastrada ? 1 : 0 }, { opacity: 0, offset: 0.25 }, { opacity: 0, offset: 0.45 }, { opacity: 1, offset: 0.7 }, { opacity: 1 }], canto ? 740 : 460)
-    for (const e of fondos) mover(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out' })
+    if (creciendo(nodos)) for (const [e, [de, hasta]] of crecer(nodos, a)) mover(e, [hasta, de], { duration: 420, easing: 'cubic-bezier(.45, 0, .2, 1)' })
+    else for (const e of fondos) mover(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out' })
     const hueco = Math.max(0, innerHeight - papel.getBoundingClientRect().top)
     mover(papel, [{ transform: 'none' }, { transform: `translateY(${hueco}px)` }], { duration: 340, easing: 'cubic-bezier(.45, 0, .7, .5)' })
     for (const e of botones) mover(e, [{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: 'linear' })

@@ -51,7 +51,7 @@ export function Gente({ gente }) {
   return (
     <div className="gente">
       {gente.map(({ jugador, leyendo, cuantos, esteAno, libros }) => (
-        <Link key={jugador.id} to={`/quien/${jugador.id}`} data-pulsa="0.98" aria-label={`Estantería de ${jugador.name}`}>
+        <Link key={jugador.id} to={`/quien/${jugador.id}`} data-pulsa="0.98" aria-label={`Estantería de ${jugador.name}`} style={{ '--persona': jugador.color }}>
           <Avatar jugador={jugador} size={48} />
           <span className="min-w-0 flex-1">
             <b className="block truncate font-semibold leading-tight">{jugador.name}</b>
