@@ -13,6 +13,8 @@ import { useHoja } from '../luniteca/HojaInferior'
 import { useCapa } from '../../platform/capas'
 import { usarVuelo } from '../luniteca/usarVuelo'
 import { IconArrowLeft } from '../../ui/icons'
+import Top5 from '../top5/Top5'
+import { usarMiTop } from '../top5/datos'
 import Avatar from '../../ui/Avatar'
 
 // La estantería de otra persona, con sus números. Se llega desde Actividad, y
@@ -64,10 +66,11 @@ export default function Perfil() {
   const enFicha = abierto || ultimaFicha.current
   // El libro sale de la balda también aquí: con la vista de lomos puesta, que
   // en la estantería de otro se abrieran de golpe cantaba.
-  const { vuelo, abrirLibro, abrirSinVuelo, cerrarFicha } = usarVuelo(ficha)
+  const { vuelo, abrirLibro, abrirSinVuelo, abrirEncima, cerrarFicha } = usarVuelo(ficha)
 
   const idQuien = Number(id)
   const soyYo = player?.id === idQuien
+  const [miTop, ponerTop] = usarMiTop()
 
   useEffect(() => {
     let vigente = true
@@ -167,6 +170,11 @@ export default function Perfil() {
     <div className="pb-6">
       {cantos ? <CabeceraCantos entries={leyendo} onAbrir={abrirLibro}>{arriba}</CabeceraCantos>
         : conColor ? <CabeceraLeyendo entries={leyendo} onAbrir={abrirLibro}>{arriba}</CabeceraLeyendo> : arriba}
+
+      <Top5
+        idQuien={idQuien} top={soyYo ? miTop : quien?.customization?.next?.top5} shelf={shelf}
+        tuyo={soyYo} onCambiar={ponerTop} onVerLibro={abrirEncima} tapado={!!abierto}
+      />
 
       {/* Las MISMAS herramientas que en tu estantería. */}
       <Mandos

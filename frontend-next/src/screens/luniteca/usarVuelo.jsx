@@ -25,6 +25,14 @@ export function usarVuelo(ficha) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ficha.abrir])
 
+  // Encima de algo que tapa la lista (la vitrina del top 5): sube y baja, y no
+  // busca su sitio en la lista, que no se ve.
+  const abrirEncima = useCallback(entrada => {
+    tocado.current = { id: null, nodo: null, sinVuelo: true }
+    ficha.abrir(entrada)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ficha.abrir])
+
   // Pasar a otro libro con la ficha ya abierta (sus sugerencias): al cerrar
   // vuelve al sitio del nuevo, si se ve; si no, la ficha baja.
   const cambiarSinVuelo = useCallback(entrada => {
@@ -46,7 +54,7 @@ export function usarVuelo(ficha) {
     },
   }
 
-  return { vuelo: vuelo.current, abrirLibro, abrirSinVuelo, cambiarSinVuelo, cerrarFicha: ficha.cerrar }
+  return { vuelo: vuelo.current, abrirLibro, abrirSinVuelo, abrirEncima, cambiarSinVuelo, cerrarFicha: ficha.cerrar }
 }
 
 const seVe = n => {

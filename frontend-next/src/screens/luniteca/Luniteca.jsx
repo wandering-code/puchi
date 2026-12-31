@@ -8,6 +8,9 @@ import { precargarProporciones } from './proporcionLomo'
 import { FichaMia, usarMiEstanteria } from './miEstanteria'
 import { usarOrdenDeSecciones } from './secciones'
 import { Aviso, CabeceraLeyendo, Listados, ListadosCargando, Mandos, SeccionesDeEstanteria, usarCambioDeVista } from './estanteria'
+import Top5 from '../top5/Top5'
+import { usarMiTop } from '../top5/datos'
+import { useAuth } from '../../platform/auth'
 import Techo from '../Techo'
 import { usarCantos } from '../../platform/diseno'
 import { CabeceraCantos } from '../cantos/Tira'
@@ -16,6 +19,8 @@ import { usarLibrosConAudio } from '../kokito/escuchar/librosConAudio'
 
 export default function Luniteca() {
   const mia = usarMiEstanteria()
+  const { player } = useAuth()
+  const [top, ponerTop] = usarMiTop()
   const { shelf, error, huboEspera, abrirLibro, abrirSinVuelo } = mia
 
   // La vista es de la cuenta, no del navegador: si eliges lomos, los ves aquí
@@ -109,6 +114,8 @@ export default function Luniteca() {
       ) : conCabecera && !cargando
         ? <CabeceraLeyendo entries={leyendo} onAbrir={abrirLibro}><Techo sobreColor titulo="Luniteca" /></CabeceraLeyendo>
         : <Techo titulo="Luniteca" />}
+
+      <Top5 idQuien={player.id} top={top} shelf={shelf} tuyo onCambiar={ponerTop} onVerLibro={mia.abrirEncima} tapado={!!mia.abierto} />
 
       <Mandos
         vista={vistaPedida} onVista={cambiarVista}

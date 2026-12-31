@@ -166,7 +166,7 @@ export function usarMiEstanteria() {
   // La animación de abrir un libro desde la vista de lomos vive en su propio
   // hook, porque la comparten esta estantería y la de cualquiera (ver
   // luniteca/usarVuelo).
-  const { vuelo, abrirLibro, abrirSinVuelo, cambiarSinVuelo, cerrarFicha } = usarVuelo(ficha)
+  const { vuelo, abrirLibro, abrirSinVuelo, abrirEncima, cambiarSinVuelo, cerrarFicha } = usarVuelo(ficha)
 
   const libroAnadido = useCallback((entrada) => {
     setShelf(prev => (prev || []).some(x => x.id === entrada.id) ? prev : [...(prev || []), entrada])
@@ -177,7 +177,7 @@ export function usarMiEstanteria() {
   // Lo que se añade desde el + de la barra. Sin entrada, han entrado muchos.
   usarAltas(useCallback(entrada => { if (entrada) libroAnadido(entrada); else cargar() }, [libroAnadido, cargar]))
 
-  return { shelf, error, huboEspera, abierto, enFicha, vuelo, abrirLibro, abrirSinVuelo, cambiarSinVuelo, cerrarFicha, guardarLibro, eliminarEntrada, actualizarEntrada, libroAnadido }
+  return { shelf, error, huboEspera, abierto, enFicha, vuelo, abrirLibro, abrirSinVuelo, abrirEncima, cambiarSinVuelo, cerrarFicha, guardarLibro, eliminarEntrada, actualizarEntrada, libroAnadido }
 }
 
 // `opciones`: las carpetas y los géneros que ya se usan, si quien la pinta los

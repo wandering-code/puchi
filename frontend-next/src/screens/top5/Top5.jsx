@@ -1,0 +1,130 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import './top5.css'
+import { trasArranque } from '../../platform/arranque'
+import { useCapa } from '../../platform/capas'
+import { usarCantos } from '../../platform/diseno'
+import { colorConocido, colorDePortada } from '../luniteca/colorPortada'
+import { proporcionConocida, proporcionFoto } from '../luniteca/proporcionLomo'
+import { oscurecer } from '../luniteca/estanteria'
+import { useHoja } from '../luniteca/HojaInferior'
+import { IconPencil } from '../../ui/icons'
+import EditorTop from './EditorTop'
+import Vitrina from './Vitrina'
+import { librosDelTop, medidasReales, usarContraportadas } from './datos'
+
+const SIN_COLOR = '#4a3f44'
+const FORMA = .655
+// Cuánto ocupa cada uno en la franja: en «Portadas», el ancho de la tapa; en
+// «Cantos», el largo de la tira.
+const ANCHOS = [23.5, 19.5, 18, 16.5, 15]
+
+// El top 5 de una persona, entre lo que está leyendo y su estantería: una franja
+// pequeña que, al tocarla, se abre en una vitrina con los libros en 3D. Sin top,
+// los demás no ven nada y su dueño, cómo elegirlo.
+export default function Top5({ idQuien, top, shelf, tuyo = false, onCambiar, onVerLibro, tapado = false }) {
+  const cantos = usarCantos()
+  const elegidos = useMemo(() => librosDelTop(top, shelf), [top, shelf])
+  const fotos = usarContraportadas(idQuien)
+  const libros = usarLibros(elegidos, fotos)
+  const vitrina = useCapa(false)
+  const [montada, setMontada] = useState(false)
+  if (vitrina.abierta && !montada) setMontada(true)
+  const editor = useHoja()
+  const fila = useRef(null)
+  const sitioDe = useCallback(i => { const e = fila.current?.children[i]; return e?.querySelector('.top5-libro') || e }, [])
+
+  if (!shelf || (!elegidos.length && !tuyo)) return null
+  if (!elegidos.length) {
+    return (
+      <>
+        <button className="top5 top5-vacio" data-pulsa="0.98" onClick={editor.abrir}>
+          <span><b>Tu top 5</b><small>Elige tus favoritos y saldrán aquí, en tu perfil.</small></span>
+          <i>Elegir</i>
+        </button>
+        <EditorTop abierta={editor.abierta} onCerrar={editor.cerrar} top={top} shelf={shelf} onCambiar={onCambiar} />
+      </>
+    )
+  }
+  return (
+    <section className="top5" data-fuera={montada || undefined}>
+      <header>
+        <h3>{tuyo ? 'Tu top 5' : 'Su top 5'}</h3>
+        {tuyo && <button onClick={editor.abrir} aria-label="Cambiar tu top 5" data-pulsa="0.9"><IconPencil className="h-[18px] w-[18px]" /></button>}
+      </header>
+      <button className="top5-abre" aria-label={`Abrir la vitrina: ${elegidos.map(x => x.entry.book.title).join(', ')}`} onClick={() => vitrina.abrir()}>
+        <span className="top5-fila" ref={fila}>
+          {libros.map((l, i) => (cantos
+            ? <span key={l.libro} className="top5-tira" style={{ '--c': l.color, width: `${100 - i * 7}%` }}>{i + 1}&ensp;{l.entry.book.title}</span>
+            : (
+              <span key={l.libro} className="top5-hueco" style={{ '--c': l.color, '--w': ANCHOS[i] }}>
+                <span className="top5-libro" style={{ aspectRatio: l.forma }}>
+                  <i style={l.entry.book.cover_url ? { backgroundImage: `url("${l.entry.book.cover_url}")` } : undefined} />
+                  <u>{i + 1}</u>
+                </span>
+                <span className="top5-dice"><b>{l.entry.book.title}</b><small>{l.entry.book.author}</small></span>
+              </span>
+            )))}
+        </span>
+      </button>
+      {montada && (
+        <Vitrina
+          libros={libros} cantos={cantos} abierta={vitrina.abierta} pausada={tapado} sitioDe={sitioDe}
+          onCerrar={() => vitrina.cerrar()} onFin={() => setMontada(false)} onVerLibro={onVerLibro}
+        />
+      )}
+      {tuyo && <EditorTop abierta={editor.abierta} onCerrar={editor.cerrar} top={top} shelf={shelf} onCambiar={onCambiar} />}
+    </section>
+  )
+}
+
+// Todo lo que hace falta de cada uno para dibujarlo: color, forma de la portada,
+// medidas, y lo de detrás. Las imágenes se traen por adelantado: al abrir tienen
+// que estar.
+function usarLibros(elegidos, fotos) {
+  const [, repintar] = useState(0)
+  const artes = useRef(new Map())
+  useEffect(() => {
+    let vale = true
+    const listo = () => { if (vale) repintar(n => n + 1) }
+    trasArranque(() => {
+      for (const { entry } of elegidos) {
+        const { cover_url: portada, spine_url: lomo } = entry.book, foto = fotos[entry.book.id]
+        for (const url of [portada, lomo, foto]) if (url) { const img = new Image(); img.src = url; img.decode?.().catch(() => {}) }
+        if (!portada) continue
+        if (colorConocido(portada) === undefined) colorDePortada(portada, { ahora: true }).then(listo)
+        if (!proporcionConocida(portada)) proporcionFoto(portada).then(listo)
+        if (!foto && !artes.current.has(portada)) { artes.current.set(portada, null); difuminar(portada).then(a => { artes.current.set(portada, a); listo() }) }
+      }
+    })
+    return () => { vale = false }
+  }, [elegidos, fotos])
+  return elegidos.map(x => {
+    const { book } = x.entry
+    const paleta = colorConocido(book.cover_url), color = paleta?.color || SIN_COLOR
+    return {
+      ...x, ...medidasReales(x.entry, x.tapa), color, fondo: oscurecer(color), letra: paleta?.luz >= 58 ? '#1b1517' : '#fff',
+      forma: Math.min(.82, Math.max(.56, proporcionConocida(book.cover_url) || FORMA)),
+      foto: fotos[book.id] || null, arte: artes.current.get(book.cover_url) || null,
+    }
+  })
+}
+
+// La portada del revés y en unos pocos píxeles, que al estirarse queda difuminada.
+function difuminar(url) {
+  return new Promise(res => {
+    const img = new Image()
+    if (new URL(url, location.href).origin !== location.origin) img.crossOrigin = 'anonymous'
+    img.onerror = () => res(null)
+    img.onload = () => {
+      try {
+        const l = document.createElement('canvas'), c = l.getContext('2d')
+        l.width = 14; l.height = 21
+        c.imageSmoothingQuality = 'high'
+        c.translate(14, 0); c.scale(-1, 1)
+        c.drawImage(img, 0, 0, 14, 21)
+        res(l.toDataURL())
+      } catch { res(null) }
+    }
+    img.src = url
+  })
+}

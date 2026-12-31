@@ -114,7 +114,7 @@ export function CabeceraTenida({ urls, muestra = false, techo, children, fondo =
 const SIN_COLOR = '#4a3f44'
 // El velo de la cabecera, 30 % de negro, sobre un color cualquiera de CSS.
 let lienzo = null
-function oscurecer(color) {
+export function oscurecer(color) {
   lienzo ||= document.createElement('canvas').getContext('2d', { willReadFrequently: true })
   lienzo.fillStyle = color
   lienzo.fillRect(0, 0, 1, 1)

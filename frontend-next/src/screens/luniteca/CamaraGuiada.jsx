@@ -119,7 +119,7 @@ export default function CamaraGuiada({ abierta, ...props }) {
   )
 }
 
-function Visor({ tipo = 'lomo', libro, onFoto, onCerrar, onGaleria, onCamaraSistema }) {
+function Visor({ tipo = 'lomo', nombre = tipo, libro, onFoto, onCerrar, onGaleria, onCamaraSistema }) {
   const video = useRef(null)
   const zona = useRef(null)
   const marco = useRef(null)
@@ -353,7 +353,7 @@ function Visor({ tipo = 'lomo', libro, onFoto, onCerrar, onGaleria, onCamaraSist
       <div className="absolute inset-x-0 top-0 flex items-center gap-2 px-3" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 10px)' }}>
         <Redondo onClick={onCerrar} etiqueta="Cerrar la cámara"><IconX className="h-5 w-5" /></Redondo>
         <div className="flex-1 text-center">
-          <p className="text-[15px] font-semibold drop-shadow">{tipo === 'lomo' ? 'Lomo' : 'Portada'}</p>
+          <p className="text-[15px] font-semibold drop-shadow"><span className="capitalize">{nombre}</span></p>
           <Estado nivelValido={nivelValido} recto={recto} inclinado={inclinado} nivel={nivel} conNivel={conNivel} sinSensores={sinSensores} />
         </div>
         {!error && (
@@ -371,7 +371,7 @@ function Visor({ tipo = 'lomo', libro, onFoto, onCerrar, onGaleria, onCamaraSist
       {!error && (
         <div className="absolute inset-x-0 bottom-0 px-6" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 22px)' }}>
           <p className="mb-4 text-center text-[13px] text-white/80 drop-shadow">
-            {tipo === 'lomo' ? 'Mete el lomo en el marco, centrado en el eje' : 'Mete la portada en el marco'}
+            {tipo === 'lomo' ? 'Mete el lomo en el marco, centrado en el eje' : `Mete la ${nombre} en el marco`}
           </p>
           <div className="flex items-center justify-between">
             <button

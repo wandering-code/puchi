@@ -4,6 +4,8 @@ import { api } from '../../platform/api'
 import { Cover } from './piezas'
 import { useHoja } from './HojaInferior'
 import SelectorPortada from './SelectorPortada'
+import SelectorContraportada from '../top5/SelectorContraportada'
+import { usarMisContraportadas } from '../top5/datos'
 import SelectorLomo from './SelectorLomo'
 import { MM_MAX, MM_MIN, TAMANOS, medidas, usarAnchoLomo } from './Lomos'
 import { IconRefresh, IconX } from '../../ui/icons'
@@ -45,6 +47,8 @@ export default function BookEditForm({ entry, generos, onGuardar, onCancelar, on
   const [guardando, setGuardando] = useState(false)
   const portada = useHoja()
   const lomo = useHoja()
+  const detras = useHoja()
+  const [contraportadas] = usarMisContraportadas()
   // Mismo tamaño que ve la estantería para este libro (ver medidas() en
   // Lomos.jsx) — pero contando el tamaño que hay en el BORRADOR, no el
   // guardado: así al tocar "Tapa dura" el lomo de la muestra crece en el
@@ -105,6 +109,7 @@ export default function BookEditForm({ entry, generos, onGuardar, onCancelar, on
         Toca la portada o el lomo para cambiarlos — lo que elijas se guarda en tu copia, el
         resto del club sigue con la suya. El lomo, si no le pones una foto de verdad (tuya o
         de otro del club, recortada en el momento), se genera solo a partir de la portada.
+        La contraportada es la que se ve al darle la vuelta en la vitrina de un top 5.
       </p>
 
       <div className="mt-3 flex items-end gap-4">
@@ -127,6 +132,17 @@ export default function BookEditForm({ entry, generos, onGuardar, onCancelar, on
             <div className="h-full w-full" style={{ backgroundImage: `url(${spineMostrado})`, backgroundSize: 'cover' }} />
           )}
         </motion.button>
+        {/* Se guarda en el momento, no con el resto: no es un dato del libro. */}
+        <button
+          type="button"
+          onClick={detras.abrir}
+          data-pulsa="0.96"
+          className="flex w-24 shrink-0 items-center justify-center overflow-hidden rounded-tapa bg-surface-2 p-2 text-center text-[13px] font-semibold leading-tight text-ink-dim"
+          style={{ aspectRatio: 2 / 3, ...(contraportadas[libro.id] ? { background: `url("${contraportadas[libro.id]}") center/100% 100%` } : {}) }}
+          aria-label={contraportadas[libro.id] ? 'Cambiar la contraportada' : 'Poner la contraportada'}
+        >
+          {!contraportadas[libro.id] && 'Foto de la contra\u00adportada'}
+        </button>
       </div>
 
       <RellenarDatos borrador={borrador} setBorrador={setBorrador} />
@@ -230,6 +246,8 @@ export default function BookEditForm({ entry, generos, onGuardar, onCancelar, on
         onElegir={(url, { cerrar = true } = {}) => { setBorrador(b => ({ ...b, cover_url: url })); if (cerrar) portada.cerrar() }}
         onPorDefecto={url => setPorDefecto(p => ({ ...p, cover: url }))}
       />
+
+      <SelectorContraportada abierta={detras.abierta} libro={libro} onCerrar={detras.cerrar} />
 
       <SelectorLomo
         abierta={lomo.abierta}

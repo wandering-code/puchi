@@ -13,6 +13,7 @@ import { EditorCarpeta, EditorEstado, EditorFechas, EditorFormato, EditorLectura
 import { IconCheck, IconPencil } from '../../ui/icons'
 import Avatar from '../../ui/Avatar'
 import BookEditForm from './BookEditForm'
+import BotonTop from '../top5/BotonTop'
 import PantallaFicha from './PantallaFicha'
 import HojaInferior, { useHoja } from './HojaInferior'
 import { HojaSugerencia, Relacionados, useRelacionados } from './Relacionados'
@@ -169,6 +170,7 @@ export default function BookDetail({
                 <EditorFormato entry={entry} onActualizar={onActualizar} />
                 <EditorPrecio entry={entry} onActualizar={onActualizar} />
                 {llevaLecturas && <EditorLecturas entry={entry} onActualizar={onActualizar} />}
+                {puedePuntuar && <BotonTop entry={entry} />}
               </>
             )}
           </div>

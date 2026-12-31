@@ -41,7 +41,7 @@ export function AccionesFoto({ tipo, onCamara, onGaleria, desactivado = false })
         <span className="min-w-0 flex-1">
           <span className="block text-[15px] font-semibold">Hacer una foto</span>
           <span className="block text-[12px] opacity-80">
-            {tipo === 'lomo' ? 'Con marco y nivel, para que el lomo salga recto' : 'Con marco y nivel, para que la portada salga recta'}
+            {tipo === 'lomo' ? 'Con marco y nivel, para que el lomo salga recto' : 'Con marco y nivel, para que salga recta'}
           </span>
         </span>
       </motion.button>
