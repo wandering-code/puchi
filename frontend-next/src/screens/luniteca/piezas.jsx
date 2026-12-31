@@ -53,14 +53,15 @@ export const RELIEVE_LIBRO = relieveLibro()
 // (la ficha grande de un libro), ese recorte no aporta nada y solo esconde
 // parte de la imagen sin motivo (visto: "El perfume", con una portada más
 // alargada que 2/3, perdía título y pie por el recorte). Con `ajustar` la
-// (`enHueco`: lo mismo dentro de un .hueco-tapa, el sitio fijo que ocupa cada
-// portada en los listados: se ve entera, apoyada abajo, y si es muy alta se
-// estrecha para no salirse. Lleva data-tapa: es lo que vuela a la ficha, y al
-// tener las dos la misma forma no se recorta por el camino.)
 // caja adopta la proporción REAL de la portada en cuanto se conoce (antes de
 // eso, mientras carga, se usa 2/3 como reserva) y no se recorta nada.
-// La forma del hueco: la misma que .hueco-tapa y .mesa-libro en index.css.
-const HUECO_TAPA = 0.62
+// `enHueco`: la de los listados. Todas ocupan lo mismo y se ven enteras: la
+// imagen se ajusta a la forma común (casi todas se le parecen, y no se nota).
+// Las muy distintas, como las cuadradas, se verían deformadas: van con su forma
+// dentro del mismo marco, sobre ellas mismas desenfocadas. Lleva data-tapa, que
+// es lo que vuela a la ficha; al ir y volver solo se escala, no se recorta.
+const HUECO_TAPA = 0.65   // la misma que .hueco-tapa, en index.css
+const PARECIDA = 0.13
 
 export function Cover({ url, title, className = '', priority = false, urgente = false, relieve = false, realce = true, ajustar = false, enHueco = false }) {
   ajustar ||= enHueco
@@ -77,12 +78,15 @@ export function Cover({ url, title, className = '', priority = false, urgente = 
   // marcada como cargada.
   if (urlPrevia !== url) { setUrlPrevia(url); setRoto(false); setCargada(yaVista(url)); setRatioNatural(ajustar ? proporcionConocida(url) : null) }
   const hayImagen = !!url && !roto
+  const rara = enHueco && hayImagen && !!ratioNatural && Math.abs(ratioNatural / HUECO_TAPA - 1) > PARECIDA
+  const forma = enHueco && !rara ? HUECO_TAPA : ratioNatural || 2 / 3
+  const anchura = rara ? `${Math.min(1, ratioNatural / HUECO_TAPA) * 100}%` : undefined
 
-  return (
+  const caja = (
     <div
       data-tapa={enHueco || undefined}
       className={`relative overflow-hidden rounded-tapa bg-surface-2 ${realce ? 'relieve-portada' : ''} ${ajustar ? '' : 'aspect-[2/3]'} ${className}`}
-      style={ajustar ? { aspectRatio: ratioNatural || 2 / 3, width: enHueco ? `${Math.min(1, (ratioNatural || 2 / 3) / HUECO_TAPA) * 100}%` : undefined } : undefined}
+      style={ajustar ? { aspectRatio: forma, width: anchura } : undefined}
     >
       {/* Sin portada se pinta el título dentro del hueco. En la cuadrícula el
           título ya no va debajo (la portada identifica el libro de sobra), así
@@ -118,7 +122,7 @@ export function Cover({ url, title, className = '', priority = false, urgente = 
               setRatioNatural(ratio)
               recordarProporcion(url, ratio)
             }}
-            className={`absolute inset-0 h-full w-full transition-opacity duration-[250ms] ${cargada ? 'opacity-100' : 'opacity-0'} ${ajustar ? 'object-contain' : 'object-cover'}`}
+            className={`absolute inset-0 h-full w-full transition-opacity duration-[250ms] ${cargada ? 'opacity-100' : 'opacity-0'} ${enHueco ? 'object-fill' : ajustar ? 'object-contain' : 'object-cover'}`}
           />
         </>
       )}
@@ -139,6 +143,13 @@ export function Cover({ url, title, className = '', priority = false, urgente = 
         style={{ boxShadow: 'inset 0 0 0 1px var(--filo-portada)' }}
       />
     </div>
+  )
+  if (!enHueco) return caja
+  return (
+    <span className="hueco-tapa">
+      {rara && <img src={url} alt="" aria-hidden className="hueco-fondo" />}
+      {caja}
+    </span>
   )
 }
 

@@ -768,7 +768,7 @@
 .mesa { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; padding: 10px 20px 0; }
 .mesa button { display: flex; flex-direction: column; min-width: 0; text-align: left; }
 .mesa button:active .mesa-libro { transform: scale(.97); }
-.mesa-libro { display: flex; align-items: flex-end; aspect-ratio: .62; min-height: 0; width: 100%; transition: transform .35s var(--ease-out-soft); }
+.mesa-libro { display: block; width: 100%; transition: transform .35s var(--ease-out-soft); }
 .mesa-libro .rounded-tapa { box-shadow: 0 2px 4px rgb(0 0 0 / .33), 0 18px 26px -12px rgb(0 0 0 / .73); }
 .mesa-dice { display: block; width: 100%; margin-top: 13px; }
 .mesa-dice b { font-weight: 600; font-size: 15px; line-height: 1.2; min-height: 2.4em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
@@ -807,8 +807,10 @@
 /* Con fondo propio y de lado a lado: al plegar y desplegar, unas pasan por
    encima de otras. */
 .seccion { position: relative; margin-inline: -20px; padding-inline: 20px; background: var(--color-bg); }
-.hueco-tapa { display: flex; align-items: flex-end; aspect-ratio: .62; }
-.hueco-tapa > *, .mesa-libro > * { flex: none; }
+.hueco-tapa { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: .65; }
+.hueco-tapa > div { flex: none; width: 100%; }
+.hueco-tapa:has(> .hueco-fondo) { overflow: hidden; border-radius: var(--radius-tapa); }
+.hueco-fondo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(9px) brightness(.8); transform: scale(1.25); }
 .rejilla-libros { display: grid; grid-template-columns: repeat(var(--portadas-por-fila, 3), minmax(0, 1fr)); gap: 18px 14px; }
 :root[data-portadas="pequenas"] { --portadas-por-fila: 4; }
 :root[data-portadas="grandes"] { --portadas-por-fila: 2; }

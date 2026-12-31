@@ -418,7 +418,7 @@ export function Aviso({ titulo, texto }) {
 export function ListadosCargando() {
   return (
     <div aria-hidden className="pt-[68px]">
-      <div className="rejilla-libros">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="aspect-[.62] animate-pulse rounded-tapa bg-surface-2" />)}</div>
+      <div className="rejilla-libros">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="aspect-[.65] animate-pulse rounded-tapa bg-surface-2" />)}</div>
     </div>
   )
 }
@@ -437,7 +437,7 @@ const PortadaLibro = memo(function PortadaLibro({ entry, onAbrir, conNota = fals
   return (
     <button data-libro={entry.id} onPointerDown={() => prepararColor(entry)} onClick={ev => onAbrir(entry, ev.currentTarget)} aria-label={entry.book.title} className="libro-pulsa block w-full text-left">
       {/* `priority`: con carga perezosa, al bajar deprisa se veían llegar. */}
-      <span className="hueco-tapa"><Cover url={entry.book.cover_url} title={entry.book.title} priority enHueco /></span>
+      <Cover url={entry.book.cover_url} title={entry.book.title} priority enHueco />
       {conNota && <span className="mt-[7px] block h-5 text-[13px] font-semibold leading-5 text-ink-dim">{entry.rating > 0 && `★ ${conComa(entry.rating)}`}</span>}
     </button>
   )
@@ -447,7 +447,7 @@ const FilaLibro = memo(function FilaLibro({ entry, onAbrir }) {
   const fechas = readingDatesLabel(entry), paginas = totalPages(entry)
   return (
     <button data-libro={entry.id} onPointerDown={() => prepararColor(entry)} onClick={ev => onAbrir(entry, ev.currentTarget)} className="libro-pulsa flex w-full items-center gap-4 py-2 text-left">
-      <span className="hueco-tapa w-[50px] shrink-0"><Cover url={entry.book.cover_url} priority enHueco /></span>
+      <span className="block w-[50px] shrink-0"><Cover url={entry.book.cover_url} priority enHueco /></span>
       <span className="min-w-0 flex-1">
         <b className="line-clamp-2 text-base font-semibold leading-tight">{entry.book.title}</b>
         <span className="mt-0.5 block truncate text-sm text-ink-dim">{entry.book.author || 'Sin autor'}</span>
