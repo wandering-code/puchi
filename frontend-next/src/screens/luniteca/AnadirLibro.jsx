@@ -144,7 +144,7 @@ function Buscador({ consulta, onAnadido, alClub, estanteria, onMano, onImportar 
       {libros === null
         ? Array.from({ length: 4 }).map((_, i) => (
           <div key={i} className="flex items-center gap-4 py-[11px]" aria-hidden>
-            <div className="aspect-[2/3] w-[62px] shrink-0 animate-pulse rounded-tapa bg-surface-2" />
+            <div className="aspect-[.65] w-[62px] shrink-0 animate-pulse rounded-tapa bg-surface-2" />
             <div className="flex-1 space-y-2.5"><div className="h-4 w-3/4 animate-pulse rounded bg-surface-2" /><div className="h-3.5 w-1/2 animate-pulse rounded bg-surface-2" /></div>
           </div>
         ))
@@ -191,22 +191,26 @@ function Inicio({ alClub, estanteria, onAnadido, onMano, onImportar }) {
   const [mios, setMios] = useState(() => new Set(estanteria.map(e => e.book?.id)))
   const conTuyos = useRef(estanteria.length > 0)
   if (!conTuyos.current && estanteria.length) { conTuyos.current = true; setMios(new Set(estanteria.map(e => e.book?.id))) }
-  const libros = useMemo(() => (todos || []).filter(b => !mios.has(b.id)).slice(0, 18), [todos, mios])
+  // De tres en tres: sin una última fila a medias.
+  const libros = useMemo(() => {
+    const suyos = (todos || []).filter(b => !mios.has(b.id)).slice(0, 18)
+    return suyos.length > 3 ? suyos.slice(0, suyos.length - suyos.length % 3) : suyos
+  }, [todos, mios])
   return (
     <>
       {libros.length > 0 && (
         <>
           <h3 className="mb-3 mt-3 font-display text-xl font-bold tracking-[-0.02em]">Lo último que ha pasado por aquí</h3>
-          <div className="columns-3 gap-3">
+          <div className="grid grid-cols-3 gap-x-3.5 gap-y-[18px]">
             {libros.map((b, i) => (
               <button
                 key={b.id}
                 onClick={() => { setElegido(b); hoja.abrir() }}
                 aria-label={`${b.title}, ver y añadir`}
-                className="entra libro-pulsa mb-3 block w-full break-inside-avoid"
+                className="entra libro-pulsa block w-full"
                 style={{ '--entra-desde': 'translateY(22px) scale(.94)', '--entra-dura': '500ms', '--entra-espera': `${80 + i * 22}ms` }}
               >
-                <Cover url={b.cover_url} title={b.title} priority ajustar />
+                <Cover url={b.cover_url} title={b.title} priority enHueco />
               </button>
             ))}
           </div>
@@ -264,7 +268,7 @@ function Resultado({ libro, onAnadido, alClub }) {
   const datos = [libro.year, libro.num_pages && `${libro.num_pages} páginas`].filter(Boolean).join(' · ')
   return (
     <div className="flex items-center gap-4 py-[11px]">
-      <div className="w-[62px] shrink-0"><Cover url={libro.cover_url} title={libro.title} /></div>
+      <div className="w-[62px] shrink-0"><Cover url={libro.cover_url} title={libro.title} enHueco /></div>
       <div className="min-w-0 flex-1">
         <p className="line-clamp-3 text-base font-semibold leading-tight">{libro.title}</p>
         <p className="mt-0.5 truncate text-sm text-ink-dim">{libro.author || 'Sin autor'}</p>
