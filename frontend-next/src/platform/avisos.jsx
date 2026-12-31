@@ -1,8 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { LLEGADA, SALIDA } from '../ui/curvas'
-import { tf } from '../ui/transformar'
+import { SALIDA } from '../ui/curvas'
 import Lista from '../ui/Lista'
 
 // Los avisos de toda Puchi: un mensaje nuevo mientras estás en la Luniteca,
@@ -97,14 +96,15 @@ function Pila({ avisos, onCerrar }) {
 }
 
 function Tarjeta({ aviso, onCerrar }) {
-  const { titulo, texto, color, icono, acciones, onTocar, espera, progreso, duracion, vez } = aviso
+  const { titulo, texto, icono, acciones, onTocar, espera, progreso, duracion, vez } = aviso
 
   return (
     <motion.div
-      initial={{ opacity: 0, transform: tf({ y: -24, scale: 0.97 }) }}
-      animate={{ opacity: 1, transform: tf({ y: 0, scale: 1 }) }}
-      exit={{ opacity: 0, transform: tf({ y: -16, scale: 0.97 }), transition: SALIDA }}
-      transition={LLEGADA}
+      // Baja entero desde fuera de la pantalla y se va por donde vino.
+      initial={{ transform: 'translateY(-220%)' }}
+      animate={{ transform: 'translateY(0%)' }}
+      exit={{ transform: 'translateY(-220%)', transition: SALIDA }}
+      transition={{ duration: 0.45, ease: [0.22, 1, 0.3, 1] }}
       // Solo hacia arriba, que es de donde ha venido: un aviso de paso se
       // aparta con el mismo gesto con el que llegó. El que espera no se
       // arrastra — se contesta.
@@ -112,12 +112,7 @@ function Tarjeta({ aviso, onCerrar }) {
       dragConstraints={{ top: 0, bottom: 0 }}
       dragElastic={{ top: 0.5, bottom: 0 }}
       onDragEnd={(_, info) => { if (info.offset.y < -40 || info.velocity.y < -400) onCerrar() }}
-      className="pointer-events-auto relative mt-2 w-full max-w-md overflow-hidden rounded-xl3 border border-line bg-surface/95 sombra-panel"
-      style={{
-        // Teñida del color de quien la manda: reconocer de quién es un aviso
-        // sin leer el nombre es la mitad de para qué sirve.
-        borderColor: color ? `color-mix(in srgb, ${color} 35%, var(--color-line))` : undefined,
-      }}
+      className="pointer-events-auto relative mt-2 w-full max-w-md overflow-hidden rounded-xl3 bg-surface ring-1 ring-line sombra-panel"
     >
       <button
         onClick={onTocar ? () => { onTocar(); onCerrar() } : undefined}
@@ -126,14 +121,14 @@ function Tarjeta({ aviso, onCerrar }) {
       >
         {icono}
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold" style={{ color: color || 'var(--color-ink)' }}>
+          <span className="block truncate text-base font-semibold leading-snug">
             {titulo}
           </span>
-          {texto && <span className="mt-0.5 block truncate text-[13px] text-ink-dim">{texto}</span>}
+          {texto && <span className="block truncate text-[15px] leading-snug text-ink-dim">{texto}</span>}
         </span>
       </button>
 
-      {acciones && <div className="flex gap-2 border-t border-line px-3.5 py-2.5">{acciones}</div>}
+      {acciones && <div className="flex gap-2 px-3.5 pb-3.5">{acciones}</div>}
 
       {progreso && !espera && (
         <span

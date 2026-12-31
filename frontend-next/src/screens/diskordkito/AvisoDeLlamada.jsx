@@ -47,14 +47,14 @@ export default function AvisoDeLlamada() {
         <>
           <button
             onClick={() => { rechazar(); cerrar('llamada-entrante') }}
-            className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl2 border border-line text-sm font-semibold text-danger"
+            className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl2 bg-surface-2 text-[15px] font-semibold text-ink"
           >
             <IconColgar className="h-[18px] w-[18px]" />
             Ahora no
           </button>
           <button
             onClick={() => { aceptar(); cerrar('llamada-entrante') }}
-            className="flex h-11 flex-[1.3] items-center justify-center gap-2 rounded-xl2 bg-read text-sm font-semibold text-white"
+            className="flex h-11 flex-[1.3] items-center justify-center gap-2 rounded-xl2 bg-read text-[15px] font-semibold text-bg"
           >
             {tipo === 'video' ? <IconVideoCamara className="h-[18px] w-[18px]" /> : <IconTelefono className="h-[18px] w-[18px]" />}
             Contestar
@@ -117,13 +117,13 @@ export default function AvisoDeLlamada() {
         <>
           <button
             onClick={() => { grupo.descartarEntrante(); cerrar('llamada-del-club') }}
-            className="h-11 flex-1 rounded-xl2 border border-line text-sm text-ink-dim"
+            className="h-11 flex-1 rounded-xl2 bg-surface-2 text-[15px] font-semibold text-ink"
           >
             Ahora no
           </button>
           <button
             onClick={() => { grupo.entrar(grupo.entrante.tipo); cerrar('llamada-del-club') }}
-            className="flex h-11 flex-[1.3] items-center justify-center gap-2 rounded-xl2 bg-read text-sm font-semibold text-white"
+            className="flex h-11 flex-[1.3] items-center justify-center gap-2 rounded-xl2 bg-read text-[15px] font-semibold text-bg"
           >
             {grupo.entrante.tipo === 'video' ? <IconVideoCamara className="h-[18px] w-[18px]" /> : <IconTelefono className="h-[18px] w-[18px]" />}
             Entrar
@@ -200,13 +200,13 @@ export default function AvisoDeLlamada() {
         <>
           <button
             onClick={() => cerrar('llamada-del-club')}
-            className="h-11 flex-1 rounded-xl2 border border-line text-sm text-ink-dim"
+            className="h-11 flex-1 rounded-xl2 bg-surface-2 text-[15px] font-semibold text-ink"
           >
             Ahora no
           </button>
           <button
             onClick={() => { grupo.entrar(grupo.tipo); cerrar('llamada-del-club') }}
-            className="flex h-11 flex-[1.3] items-center justify-center gap-2 rounded-xl2 bg-read text-sm font-semibold text-white"
+            className="flex h-11 flex-[1.3] items-center justify-center gap-2 rounded-xl2 bg-read text-[15px] font-semibold text-bg"
           >
             {grupo.tipo === 'video' ? <IconVideoCamara className="h-[18px] w-[18px]" /> : <IconTelefono className="h-[18px] w-[18px]" />}
             Entrar

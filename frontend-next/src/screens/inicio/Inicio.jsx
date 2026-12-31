@@ -85,7 +85,7 @@ const BLOQUES = [
     resumen: 'Para hablar con el club, en grupo o de tú a tú.',
     ir: 'Ir a Diskordkito',
     funciones: [
-      ['Quién está', 'Arriba ves quién está conectado; toca a alguien y habláis.'],
+      ['Quién está', 'Quien está en línea lleva un punto verde; toca a alguien y habláis.'],
       ['Canal y privados', 'El canal de todo el club y una conversación aparte con cada uno.'],
       ['Llamadas', 'De voz o con vídeo, con una persona o con varias a la vez.'],
       ['Te enteras estés donde estés', 'Los mensajes y las llamadas te avisan en cualquier pantalla de la app.'],

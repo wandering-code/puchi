@@ -21,7 +21,11 @@ function conectar() {
   const ws = new WebSocket(url)
   socket = ws
 
-  ws.onopen = () => { intentos = 0 }
+  ws.onopen = () => {
+    intentos = 0
+    // Lo que se haya dicho con el socket cerrado no llega solo: el chat lo pide.
+    window.dispatchEvent(new CustomEvent('puchi:ws', { detail: { type: 'conectado' } }))
+  }
   ws.onmessage = (ev) => {
     let msg
     try { msg = JSON.parse(ev.data) } catch { return }

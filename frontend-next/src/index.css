@@ -591,12 +591,35 @@
 /* Sobre una cabecera de color, los botones van en blanco. */
 .sobre-color button { color: #fff; }
 
-/* Igual que pb-kb pero con un respiro propio: para lo que se queda PEGADO
-   abajo del todo, como el campo de escribir del chat. Con pb-kb a secas, sin
-   teclado y en un móvil sin zona segura por abajo, la caja queda rozando el
-   borde de la pantalla (y en Safari, pegada a su barra de herramientas). Se
-   veía apretado en una captura del iPhone. */
-@utility pb-escritura { padding-bottom: calc(var(--kb, 0px) + env(safe-area-inset-bottom, 0px) + 0.625rem + var(--mini, 0px)); }
+/* ── Diskordkito ─────────────────────────────────────────────────────────── */
+/* La tarjeta del club: el color de su libro, oscurecido hasta que el blanco se lea. */
+.canal { background: oklch(from color-mix(in srgb, var(--c), #000 22%) min(l, .46) c h); transition: background-color .4s; }
+.canal[aria-current] { box-shadow: 0 0 0 3px var(--color-bg), 0 0 0 5px var(--color-ink); }
+
+/* La cabecera está quieta; los mensajes y el campo son una lámina que sube con
+   el teclado (y se aparta del mini reproductor) por detrás de ella. */
+.chat { display: flex; flex-direction: column; --aparta: max(var(--mini, 0px), var(--kb, 0px) - env(safe-area-inset-bottom, 0px)); }
+.chat[data-suelta] { --aparta: var(--mini, 0px); }
+.chat-cabeza { position: relative; z-index: 2; flex: none; display: flex; align-items: center; gap: 12px; padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 10px; background: var(--color-bg); box-shadow: 0 1px 0 var(--color-line); }
+.chat[data-suelta] .chat-cabeza { padding: 14px 18px; }
+.chat-redondo { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+.chat-tramo { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.chat-lamina { height: 100%; display: flex; flex-direction: column; transform: translateY(calc(var(--aparta) * -1)); transition: transform .38s var(--ease-out-soft); }
+.chat-rueda { position: absolute; inset: 0; display: flex; flex-direction: column-reverse; overflow: hidden auto; overscroll-behavior: contain; overflow-anchor: none; touch-action: pan-y; }
+.chat-hilo { flex: none; padding: 4px 14px 8px; }
+/* Lo que la lámina esconde por arriba, para poder llegar al primer mensaje. */
+.chat-hueco { flex: none; height: var(--aparta); }
+.burbuja { max-width: 100%; padding: 10px 16px; border-radius: 22px; font-size: 16px; line-height: 1.38; white-space: pre-wrap; overflow-wrap: anywhere; }
+.burbuja[data-fin="mia"] { border-bottom-right-radius: 7px; }
+.burbuja[data-fin="suya"] { border-bottom-left-radius: 7px; }
+.chat-pie { position: relative; z-index: 1; flex: none; padding: 8px 12px calc(env(safe-area-inset-bottom, 0px) + 10px); background: var(--color-bg); }
+.chat-campo { display: flex; align-items: flex-end; gap: 8px; padding: 5px 5px 5px 18px; border-radius: 27px; background: var(--color-surface); }
+.chat-campo textarea { flex: 1; min-width: 0; min-height: 44px; padding: 11px 0; resize: none; background: none; outline: 0; font-size: 16px; line-height: 22px; color: var(--color-ink); }
+.chat-campo textarea::placeholder { color: var(--color-ink-dim); opacity: 1; }
+.chat-enviar { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--color-ink-mute); transition: background-color .2s, color .2s, transform .35s var(--ease-out-soft); }
+.chat-enviar[data-hay] { background: var(--color-accent); color: var(--color-on-accent); }
+.chat-bajar { position: absolute; right: 14px; bottom: 10px; display: flex; align-items: center; gap: 6px; height: 44px; min-width: 44px; padding: 0 12px; justify-content: center; border-radius: 22px; background: var(--color-bg); font-size: 14px; font-weight: 600; box-shadow: 0 6px 20px -6px rgb(0 0 0 / .4), 0 0 0 1px var(--color-line); transform: translateY(56px); visibility: hidden; transition: transform .35s var(--ease-out-soft), visibility 0s .35s; }
+.chat-bajar[data-visible] { transform: none; visibility: visible; transition-delay: 0s; }
 
 /* Tiras de portadas que se deslizan de lado (ver Relacionados.jsx): sin barra
    de desplazamiento, que en escritorio se pintaba debajo de las portadas. */

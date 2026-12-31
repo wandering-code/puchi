@@ -27,7 +27,7 @@ const HUECO = 'max(2rem, env(safe-area-inset-top))'
 
 export default function PantallaInferior({
   abierta = true, onCerrar, cabecera, children, pie = null,
-  aparicion = 'subir', visible = true, refCuerpo = null, desdeAbajo = false,
+  aparicion = 'subir', visible = true, refCuerpo = null,
   // Por defecto 50. El reproductor de audiolibros va a 55: se abre desde la
   // ficha de un libro, que también es una PantallaInferior, y tiene que
   // quedar encima aunque esté montado antes en la página.
@@ -131,11 +131,8 @@ export default function PantallaInferior({
   useLayoutEffect(() => {
     // El primer render no es un movimiento: la ficha nace donde le toca.
     if (!estrenada.current) { estrenada.current = true; if (!abierta) return }
-    // Al abrirse llega siempre por el principio… salvo un chat, donde el
-    // principio es el final: lo último dicho es lo que se viene a leer.
-    if (abierta && cuerpo.current) {
-      cuerpo.current.scrollTop = desdeAbajo ? cuerpo.current.scrollHeight : 0
-    }
+    // Al abrirse llega siempre por el principio.
+    if (abierta && cuerpo.current) cuerpo.current.scrollTop = 0
     // Si se cerró arrastrando, la capa de dentro se quedó donde se soltó (ver
     // el panel, abajo): vuelve a su sitio ahora, con la pantalla aún fuera.
     if (abierta) arrastre.y.set(0)

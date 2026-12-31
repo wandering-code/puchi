@@ -528,6 +528,7 @@ Las reglas del teclado, en `src/platform/viewport.js`:
 - **Un campo no se mueve mientras se enfoca.** Si tiene que cambiar de sitio, ya está
   en el nuevo antes de enfocarlo, y lo que se anima es una copia.
 - Nada va pegado al teclado, salvo el campo del chat. La barra inferior se esconde.
+- Diskordkito (`.chat` en `index.css`): la cabecera está quieta y los mensajes y el campo son una lámina que sube con un transform. Los mensajes van en `column-reverse`: el cero del scroll es lo último.
 
 ### Al abrir, y la franja de arriba
 
