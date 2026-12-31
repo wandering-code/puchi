@@ -123,18 +123,18 @@ export default function BookDetail({
         />
       ) : (
         <div ref={contenido}>
-          <h2 className="font-display text-[clamp(1.875rem,8.6vw,2.6rem)] font-bold leading-[1.05] tracking-[-0.02em] text-balance">{libro.title}</h2>
-          {libro.author && <p className="mt-2 text-lg leading-snug">{libro.author}</p>}
+          <h2 className="text-center font-display text-[clamp(1.875rem,8.6vw,2.6rem)] font-bold leading-[1.05] tracking-[-0.02em] text-balance">{libro.title}</h2>
+          {libro.author && <p className="mt-2 text-center text-lg leading-snug">{libro.author}</p>}
           {/* La ficha técnica es del libro compartido, no de tu copia. */}
           {(libro.genre || libro.year || paginas) && (
-            <p className="mt-1 text-[15px] text-ink-dim">
+            <p className="mt-1 text-center text-[15px] text-ink-dim">
               {[libro.genre, paginas && `${paginas} páginas`, libro.year].filter(Boolean).join(' · ')}
             </p>
           )}
           {/* De quién es lo que se está mirando: si no, no se sabe de quién son
               esas fechas ni esa nota. */}
           {soloLectura && deQuien && (
-            <p className="mt-3 flex items-center gap-2 text-[15px] text-ink-dim">
+            <p className="mt-3 flex items-center justify-center gap-2 text-[15px] text-ink-dim">
               <Avatar jugador={deQuien} size={26} />
               En la estantería de {deQuien.name}
             </p>
@@ -150,14 +150,14 @@ export default function BookDetail({
 
           {/* En la estantería de otra persona, un libro sin puntuar no dice nada. */}
           {puedePuntuar && !(soloLectura && !(entry.rating > 0)) && (
-            <div className="mt-3">
+            <div className="mt-3 flex justify-center">
               {soloLectura
-                ? <span className="flex items-center gap-4 py-2"><StarRating rating={entry.rating} size={36} /><strong className="font-display text-[1.375rem] font-bold leading-none">{entry.rating.toLocaleString('es')}</strong></span>
-                : <EditableRating rating={entry.rating} onChange={v => onActualizar({ rating: v })} />}
+                ? <span className="flex flex-col items-center gap-2 py-2"><StarRating rating={entry.rating} size={36} /><strong className="font-display text-[1.375rem] font-bold leading-none">{entry.rating.toLocaleString('es')}</strong></span>
+                : <EditableRating centrada rating={entry.rating} onChange={v => onActualizar({ rating: v })} />}
             </div>
           )}
 
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
             {soloLectura ? (
               <>
                 <StatusChip status={entry.status} />

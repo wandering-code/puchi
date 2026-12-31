@@ -16,10 +16,12 @@ const seVe = r => r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right 
 // Lo de la lista se esconde con opacity y, al volver, se recoloca en su mismo
 // sitio del DOM: con visibility, Safari en el iPhone no repintaba los lomos al
 // enseñarlos otra vez y la balda se quedaba con huecos en blanco.
-const esconder = e => { e.style.opacity = 0 }
+const nota = (e, v) => { const n = e.parentNode?.querySelector(':scope > .nota-tapa'); if (n) n.style.opacity = v }
+const esconder = e => { e.style.opacity = 0; nota(e, 0) }
 const mostrar = e => {
   if (!e || e.style.opacity !== '0') return
   e.style.opacity = ''
+  nota(e, '')
   const p = e.parentNode, tras = e.nextSibling
   if (p) { e.remove(); p.insertBefore(e, tras) }
 }

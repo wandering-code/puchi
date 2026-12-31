@@ -1,3 +1,4 @@
+import { idiomaDe } from './editores'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { api } from '../../platform/api'
@@ -440,7 +441,7 @@ export function HojaSugerencia({ hoja, onAnadido, onAbrirLibro }) {
             </div>
           </div>
           {v.synopsis ? (
-            <p className="mt-5 whitespace-pre-line text-[15px] leading-[1.7] text-ink-dim">{textoPlano(v.synopsis)}</p>
+            <p lang={idiomaDe(v.synopsis)} className="mt-5 whitespace-pre-line hyphens-auto text-justify text-[15px] leading-[1.7] text-ink-dim">{textoPlano(v.synopsis)}</p>
           ) : (
             <p className="mt-5 text-sm text-ink-mute">Sin sinopsis.</p>
           )}

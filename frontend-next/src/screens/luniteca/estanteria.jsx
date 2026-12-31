@@ -438,6 +438,7 @@ export const Plegado = memo(function Plegado({ clave = null, titulo, detalle = n
       return
     }
     const cajas = [...lote.querySelectorAll('[data-libro]')].slice(0, 15).map(e => (e.matches('[data-tapa]') ? e : e.querySelector('[data-tapa]'))).filter(Boolean).map(e => [e, e.getBoundingClientRect()])
+    for (const x of lote.querySelectorAll('.nota-tapa')) x.animate([{ opacity: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1 }], 640)
     cajas.forEach(([e, z], i) => {
       const a = desde[i], suyo = e.style.transform || ''
       if (a) moverDesde(e, vista === 'lomos' ? { left: a.left, top: a.top, width: z.width, height: z.height } : a, z, { duration: 520 })
@@ -536,8 +537,7 @@ const PortadaLibro = memo(function PortadaLibro({ entry, onAbrir, conNota = fals
   return (
     <button data-libro={entry.id} onPointerDown={() => prepararColor(entry)} onClick={ev => onAbrir(entry, ev.currentTarget)} aria-label={entry.book.title} className="libro-pulsa block w-full text-left">
       {/* `priority`: con carga perezosa, al bajar deprisa se veían llegar. */}
-      <Cover url={entry.book.cover_url} title={entry.book.title} priority enHueco />
-      {conNota && <span className="mt-[7px] block h-5 text-[13px] font-semibold leading-5 text-ink-dim">{entry.rating > 0 && `★ ${conComa(entry.rating)}`}</span>}
+      <Cover url={entry.book.cover_url} title={entry.book.title} priority enHueco nota={conNota ? entry.rating : 0} />
     </button>
   )
 })

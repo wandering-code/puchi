@@ -505,6 +505,10 @@ const LINEAS_PLEGADA = 6
 // fondo que tapa el texto nuevo se desliza hacia abajo, destapándolo, junto
 // con lo que hay debajo (ver ui/telon.js). Se ve igual que si creciera, pero
 // es todo `transform`, a la frecuencia de la pantalla. Al plegar, al revés.
+// Justificada, las palabras largas se parten para no dejar huecos, y para
+// partirlas bien hay que decir en qué idioma está. Aquí las hay en dos.
+export const idiomaDe = texto => (/\b(the|and|with|his|her)\b/i.test(texto || '') ? 'en' : 'es')
+
 export function Sinopsis({ texto }) {
   const [abierta, setAbierta] = useState(false)
   const [altura, setAltura] = useState(null)
@@ -574,7 +578,7 @@ export function Sinopsis({ texto }) {
         className="relative overflow-hidden"
         style={{ height: entera || !desborda ? undefined : alturaPlegada }}
       >
-        <p ref={setNodo} className="whitespace-pre-line text-[15px] leading-[1.7] text-ink-dim">
+        <p ref={setNodo} lang={idiomaDe(texto)} className="whitespace-pre-line hyphens-auto text-justify text-[15px] leading-[1.7] text-ink-dim">
           {texto}
         </p>
         {desborda && (

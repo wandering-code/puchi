@@ -60,10 +60,12 @@ export const RELIEVE_LIBRO = relieveLibro()
 // Las muy distintas, como las cuadradas, se verían deformadas: van con su forma
 // dentro del mismo marco, sobre ellas mismas desenfocadas. Lleva data-tapa, que
 // es lo que vuela a la ficha; al ir y volver solo se escala, no se recorta.
+// `nota`: la puntuación, en su esquina. No vuela: se queda en el marco y se va y
+// vuelve con un fundido (vuelo.js).
 const HUECO_TAPA = 0.65   // la misma que .hueco-tapa, en index.css
 const PARECIDA = 0.13
 
-export function Cover({ url, title, className = '', priority = false, urgente = false, relieve = false, realce = true, ajustar = false, enHueco = false }) {
+export function Cover({ url, title, className = '', priority = false, urgente = false, relieve = false, realce = true, ajustar = false, enHueco = false, nota = 0 }) {
   ajustar ||= enHueco
   const [roto, setRoto] = useState(false)
   const [cargada, setCargada] = useState(() => yaVista(url))
@@ -149,6 +151,7 @@ export function Cover({ url, title, className = '', priority = false, urgente = 
     <span className="hueco-tapa">
       {rara && <img src={url} alt="" aria-hidden className="hueco-fondo" />}
       {caja}
+      {nota > 0 && <span className="nota-tapa">{nota.toLocaleString('es')}</span>}
     </span>
   )
 }
@@ -266,7 +269,7 @@ function FilaEstrellas({ valor, size }) {
 const MANTENER_MS = 180
 const ZOOM_PUNTUACION = 1.14
 
-export function EditableRating({ rating, onChange, size = 40 }) {
+export function EditableRating({ rating, onChange, size = 40, centrada = false }) {
   const [editando, setEditando] = useState(false)
   const [previo, setPrevio] = useState(null)
   const fila = useRef(null)
@@ -299,7 +302,8 @@ export function EditableRating({ rating, onChange, size = 40 }) {
   const mostrado = editando ? previo : (rating || 0)
 
   return (
-    <span className="flex items-center gap-4">
+    // Centrada, la nota va debajo: al lado, las estrellas se correrían al ponerla.
+    <span className={centrada ? 'flex flex-col items-center gap-1' : 'flex items-center gap-4'}>
     <motion.div
       ref={fila}
       data-propio
@@ -333,7 +337,7 @@ export function EditableRating({ rating, onChange, size = 40 }) {
       // sube o baja tiene que poder desplazar la ficha. Con touch-none, tocar
       // justo encima de las estrellas dejaba la ficha clavada, y no había forma
       // de adivinar por qué.
-      className="-ml-0.5 inline-flex origin-left touch-pan-y select-none items-center py-2"
+      className={`${centrada ? 'origin-bottom' : '-ml-0.5 origin-left'} inline-flex touch-pan-y select-none items-center py-2`}
       role="slider"
       aria-label="Puntuación"
       aria-valuemin={0}
@@ -342,27 +346,9 @@ export function EditableRating({ rating, onChange, size = 40 }) {
     >
       <FilaEstrellas valor={mostrado} size={size} />
     </motion.div>
-    <strong className="whitespace-nowrap font-display text-[1.375rem] font-bold leading-none tabular-nums transition-transform duration-300 ease-out-soft" style={{ transform: editando ? 'translateX(26px)' : 'none' }}>
+    <strong className="whitespace-nowrap font-display text-[1.375rem] font-bold leading-none tabular-nums transition-transform duration-300 ease-out-soft" style={{ transform: editando && !centrada ? 'translateX(26px)' : 'none' }}>
       {mostrado ? mostrado.toLocaleString('es') : 'Sin nota'}
     </strong>
-    </span>
-  )
-}
-
-// Tu puntuación, en la esquina de la portada. Un número se lee de un vistazo
-// en una cuadrícula donde cada portada mide 76px; cinco estrellas a ese tamaño
-// hay que pararse a contarlas. Con coma decimal, que es como se escribe en
-// español (4,5 y no 4.5).
-export function NotaBadge({ rating }) {
-  if (!rating) return null
-  return (
-    // Sin z-index: con z-10 competía de tú a tú con la barra de herramientas
-    // pegada arriba y, al ir después en el documento, ganaba — las notas se
-    // veían pasar POR ENCIMA de la barra al hacer scroll. Va después de la
-    // portada en el marcado, que es todo lo que necesita para pintarse encima
-    // de ella.
-    <span className="absolute right-1 top-1 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold leading-none text-on-accent shadow-sm">
-      {rating.toLocaleString('es')}
     </span>
   )
 }
@@ -436,7 +422,7 @@ export function PagesLabel({ entry, modo = 'paginas' }) {
 // la barra y la etiqueta; en los lomos, ver Lomos.jsx.
 
 // La pastilla con el porcentaje o las páginas. En tinta y no en el acento:
-// la de la nota (NotaBadge) es naranja y va en la misma esquina, y un «83%»
+// la de la nota (.nota-tapa) es naranja y va en la misma esquina, y un «83%»
 // del mismo color se confundía con una puntuación.
 // Tocarla cambia de una forma a
 // la otra (la misma preferencia que en las tarjetas). Es un <span>, no un

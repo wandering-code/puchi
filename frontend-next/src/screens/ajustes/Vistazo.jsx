@@ -17,7 +17,10 @@ import { generosDeAutores } from '../luniteca/shelf'
 // más grande y se encoge, para que quepan la cabecera y una sección y media
 // en el hueco. Fija arriba mientras se recorren las opciones de debajo.
 const ESCALA = 0.52
-const ALTO = 310
+const ALTO = 250
+// La cabecera ocupa casi todo el hueco y no cambia con lo que se elige: se
+// enseña solo su final, como si se hubiera bajado un poco.
+const BAJADA = 290
 const nada = () => {}
 
 export default function Vistazo() {
@@ -48,7 +51,7 @@ export default function Vistazo() {
 
   return (
     <div className="sticky top-0 z-20 -mx-5 bg-bg px-5 pb-3 pt-[calc(env(safe-area-inset-top,0px)+var(--aire-techo,0px)+8px)]">
-      <div ref={caja} className="relative overflow-hidden rounded-xl3 border border-line bg-bg sombra-pastilla" style={{ height: ALTO }}>
+      <div ref={caja} className="relative overflow-hidden rounded-[28px] bg-bg shadow-[0_0_0_1px_rgb(0_0_0/.04),0_14px_30px_-18px_rgb(0_0_0/.45)]" style={{ height: ALTO }}>
         {ancho > 0 && shelf && (
           <div
             inert
@@ -59,11 +62,7 @@ export default function Vistazo() {
             <MiniLuniteca shelf={shelf} />
           </div>
         )}
-        {/* Que se lea como lo que es: una muestra, no la pantalla de verdad. */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-bg to-transparent" />
-        <span className="pointer-events-none absolute bottom-2.5 right-3 rounded-full border border-line bg-surface px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-ink-mute">
-          Vista previa
-        </span>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-bg to-transparent" />
       </div>
     </div>
   )
@@ -90,7 +89,7 @@ function MiniLuniteca({ shelf }) {
   const titulo = <p className="pb-2 pt-4 font-display text-[1.625rem] font-bold tracking-[-0.02em]">Luniteca</p>
 
   return (
-    <div>
+    <div style={{ transform: `translateY(${leyendo.length && !secciones.ocultas.includes('reading') ? -BAJADA : 0}px)` }}>
       {secciones.ocultas.includes('reading') ? titulo : <CabeceraLeyendo muestra entries={leyendo} onAbrir={nada}>{titulo}</CabeceraLeyendo>}
       <Mandos vista={vista} onVista={nada} query="" onQuery={nada} onAbrirHoja={nada} filtrado={false} />
       <SeccionesDeEstanteria grupos={grupos} orden={secciones.visibles.filter(id => id !== 'reading')} vista={vista} onAbrir={nada} generosDeAutor={generos} />

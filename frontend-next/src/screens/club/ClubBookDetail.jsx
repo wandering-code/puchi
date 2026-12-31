@@ -97,16 +97,16 @@ export default function ClubBookDetail({
     >
       <div>
         <div>
-          <h2 className="font-display text-[clamp(1.875rem,8.6vw,2.6rem)] font-bold leading-[1.05] tracking-[-0.02em] text-balance">{libro.title}</h2>
-          {libro.author && <p className="mt-2 text-lg leading-snug">{libro.author}</p>}
+          <h2 className="text-center font-display text-[clamp(1.875rem,8.6vw,2.6rem)] font-bold leading-[1.05] tracking-[-0.02em] text-balance">{libro.title}</h2>
+          {libro.author && <p className="mt-2 text-center text-lg leading-snug">{libro.author}</p>}
 
           {(libro.genre || libro.year || paginas) && (
-            <p className="mt-1 text-[15px] text-ink-dim">
+            <p className="mt-1 text-center text-[15px] text-ink-dim">
               {[libro.genre, paginas && `${paginas} páginas`, libro.year].filter(Boolean).join(' · ')}
             </p>
           )}
 
-          <div className="mt-5 flex flex-wrap items-center gap-2">
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
             <EstadoDelClub club={club} esAdmin={esAdmin} onCambiar={cambiarEstado} />
             <FechasDelClub club={club} esAdmin={esAdmin} onActualizar={actualizar} />
             {club.proposed_by && (
@@ -139,7 +139,7 @@ export default function ClubBookDetail({
               de la lectura y lo primero que se viene a mirar en un libro
               antiguo. El desglose de quién puso qué va más abajo. */}
           {club.status === 'finished' && club.avg_rating != null && (
-            <div className="mt-5">
+            <div className="mt-5 flex flex-col items-center">
               <StarRating rating={club.avg_rating} size={36} />
               <p className="mt-1.5 text-[15px] text-ink-dim">
                 {club.avg_rating.toLocaleString('es')} de media entre {club.vote_count}
@@ -226,12 +226,12 @@ function AspectoDelClub({ entrada, portada, onActualizar }) {
 
   return (
     <>
-      <div className="mt-4 flex gap-2">
+      <div className="mt-4 flex justify-center gap-2">
         <Pastilla onClick={portada.abrir}>Portada</Pastilla>
         <Pastilla onClick={lomo.abrir}>Lomo</Pastilla>
         <Pastilla onClick={tamano.abrir}>Tamaño</Pastilla>
       </div>
-      <p className="mt-2 text-sm leading-snug text-ink-dim">
+      <p className="mt-2 text-center text-sm leading-snug text-ink-dim">
         Lo que elijas se ve así en el club, para todos. En la estantería de cada uno el libro no cambia.
       </p>
 

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { motion } from 'motion/react'
 import { useAuth } from '../../platform/auth'
 import { useVersion } from '../../platform/version'
 import { isIOS, isStandalone, safeInsets } from '../../platform/pwa'
@@ -13,142 +12,100 @@ import { SECCIONES_ESTANTERIA, usarOrdenDeSecciones } from '../luniteca/seccione
 import { usarLomosTorcidos } from '../luniteca/Lomos'
 import { seccionesDe } from '../secciones'
 import Interruptor from '../../ui/Interruptor'
-import Pastilla from '../../ui/Pastilla'
-import { IconChevron, IconExit, IconLuna, IconOjo, IconOjoTachado, IconSol } from '../../ui/icons'
+import HojaInferior, { useHoja } from '../luniteca/HojaInferior'
+import { IconCheck, IconChevron, IconExit, IconLuna, IconOjo, IconOjoTachado, IconSol } from '../../ui/icons'
 import Desplegable from '../../ui/Desplegable'
 import Lista from '../../ui/Lista'
 import Vistazo from './Vistazo'
 import Techo from '../Techo'
 
-// Ajustes, en tres partes:
-// - Personalización: el aspecto de toda la app y cómo se ve la estantería,
-//   con una vista previa fija arriba (Vistazo) que cambia al tocar cada
-//   opción, para elegir sin tener que ir a mirarlo a la Luniteca.
-// - General: con qué pantalla se abre, la decoración de temporada…
-// - Cuenta: el diagnóstico y cerrar sesión.
+// Ajustes: cómo se ve la app, cómo se ve la estantería y lo demás.
+//
+// Las dos primeras llevan arriba una vista previa fija (Vistazo) que cambia al
+// tocar cada opción, para elegir sin ir a mirarlo a la Luniteca. Lo que es una
+// lista larga (con qué se abre, los avisos, el diagnóstico) va en su hoja, y en
+// la fila se ve lo que hay puesto.
 export default function Ajustes() {
   const { player, logout } = useAuth()
-  const [info, setInfo] = useState(() => snapshot())
-  const sello = useVersion()
-
-  useEffect(() => {
-    const id = setInterval(() => setInfo(snapshot()), 500)
-    return () => clearInterval(id)
-  }, [])
-
   return (
-    <div className="pb-8">
-      <Techo titulo="Ajustes" nota={`Sesión de ${player?.name}.`} />
+    <div className="ajustes pb-8">
+      <Techo titulo="Ajustes" />
 
-      {/* La vista previa se queda fija SOLO mientras se recorre la
-          personalización: es su contenedor el que la acota (sticky dentro de
-          esta sección), y al pasar a General se va con ella. */}
+      {/* La vista previa se queda fija SOLO mientras se recorre lo que cambia
+          en ella: es su contenedor el que la acota (sticky dentro de esta
+          sección). */}
       <section>
         <Vistazo />
-        <Apartado titulo="Aspecto">
-          <Tarjeta>
-            <Tema />
-            <Acento />
-          </Tarjeta>
-        </Apartado>
+        <h3 className="titulo-inicio">Aspecto</h3>
+        <div className="ajustes-hoja">
+          <Tema />
+          <Acento />
+          <DecoracionDeTemporada />
+        </div>
 
-        <Apartado titulo="Estantería">
-          <Tarjeta>
-            <Vista />
-            <TamanoPortadas />
-            <div className="px-4 py-3"><LomosTorcidos /></div>
-          </Tarjeta>
-          <Tarjeta titulo="Secciones" nota="El orden en que salen, su color y cuáles se ven. Las ocultas no se borran: sus libros siguen en tu cuenta.">
-            <OrdenDeSecciones />
-          </Tarjeta>
-        </Apartado>
+        <h3 className="titulo-inicio">Estantería</h3>
+        <div className="ajustes-hoja">
+          <Vista />
+          <OrdenDeSecciones />
+        </div>
       </section>
 
-      <Apartado titulo="General">
-        <PantallaDeInicio />
-        <DecoracionDeTemporada />
-        {CON_AUDIOLIBROS && <AvisosEnAjustes />}
-      </Apartado>
-
-      <Apartado titulo="Cuenta">
-        <Tarjeta titulo="Diagnóstico">
-          <dl className="divide-y divide-[color:var(--color-line)] text-sm">
-            {Object.entries({ ...info, versión: sello.version, compilado: sello.compilado }).map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-4 px-4 py-2.5">
-                <dt className="text-ink-mute">{k}</dt>
-                <dd className="text-right font-mono text-[13px] text-ink">{String(v)}</dd>
-              </div>
-            ))}
-          </dl>
-        </Tarjeta>
-
-        <motion.button
-          data-pulsa="0.97"
-          onClick={logout}
-          className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl2 border border-line text-danger"
-        >
+      <div>
+        <h3 className="titulo-inicio">General</h3>
+        <div className="ajustes-hoja">
+          <PantallaDeInicio />
+          {CON_AUDIOLIBROS && <Avisos />}
+          <Diagnostico />
+        </div>
+        <button data-pulsa="0.97" onClick={logout} className="fila-suelta text-danger">
           <IconExit className="h-5 w-5" />
-          Cerrar sesión
-        </motion.button>
-        <p className="mt-2 px-1 text-xs text-ink-mute">
-          La sesión es la misma que la de la Puchi actual: al cerrarla aquí, se cierra también allí.
-        </p>
-      </Apartado>
+          Cerrar la sesión de {player?.name}
+        </button>
+      </div>
     </div>
   )
 }
 
 // ── Piezas de la pantalla ────────────────────────────────────────────────
 
-function Apartado({ titulo, children }) {
+// Un nombre y, debajo, sus opciones. La pastilla de la elegida se desliza de una
+// a otra (solo transform, en la GPU).
+function Segmentado({ etiqueta, opciones, elegida, onElegir }) {
+  const i = opciones.findIndex(o => o.id === elegida)
   return (
-    <div className="mt-8">
-      <h3 className="px-1 font-display text-lg font-bold tracking-[-0.01em]">{titulo}</h3>
-      {children}
-    </div>
-  )
-}
-
-// Una tarjeta de opciones. Sus filas van separadas por una raya.
-function Tarjeta({ titulo, nota, children }) {
-  return (
-    <div className="mt-3 overflow-hidden rounded-xl2 bg-surface">
-      {titulo && (
-        <p className="border-b border-line px-4 py-2 text-xs uppercase tracking-wider text-ink-mute">{titulo}</p>
-      )}
-      <div className="flex flex-col divide-y divide-[color:var(--color-line)]">{children}</div>
-      {nota && <p className="border-t border-line px-4 py-2.5 text-xs leading-relaxed text-ink-mute">{nota}</p>}
-    </div>
-  )
-}
-
-// Una fila con su nombre y, debajo, un selector de varias opciones en
-// botones. La elegida lleva una pastilla que se desliza de una a otra (Pastilla:
-// solo transform, en la GPU).
-function Segmentado({ etiqueta, nota, grupo, opciones, elegida, onElegir }) {
-  return (
-    <div className="px-4 py-3">
-      <p className="text-sm font-semibold text-ink">{etiqueta}</p>
-      {nota && <p className="mt-0.5 text-xs leading-relaxed text-ink-mute">{nota}</p>}
-      <div role="radiogroup" aria-label={etiqueta} className="mt-2.5 grid gap-1 rounded-full bg-surface-2/70 p-1" style={{ gridTemplateColumns: `repeat(${opciones.length}, minmax(0, 1fr))` }}>
-        {opciones.map(({ id, nombre, Icono }) => {
-          const activa = elegida === id
-          return (
-            <button
-              key={id}
-              role="radio"
-              aria-checked={activa}
-              onClick={e => onElegir(id, e)}
-              className={`relative flex h-9 items-center justify-center gap-1.5 rounded-full px-2 text-[13px] transition-colors ${activa ? 'font-semibold text-accent' : 'text-ink-dim'}`}
-            >
-              {activa && <Pastilla grupo={grupo} className="absolute inset-0 rounded-full bg-surface sombra-pastilla" />}
-              {Icono && <Icono className="relative h-[15px] w-[15px] shrink-0" />}
-              <span className="relative truncate">{nombre}</span>
-            </button>
-          )
-        })}
+    <div>
+      <p className="font-semibold">{etiqueta}</p>
+      <div role="radiogroup" aria-label={etiqueta} className="relative mt-2.5 grid rounded-[20px] bg-surface p-1" style={{ gridTemplateColumns: `repeat(${opciones.length}, minmax(0, 1fr))` }}>
+        <span
+          aria-hidden
+          className="absolute inset-y-1 left-1 rounded-2xl bg-accent transition-transform duration-[420ms] ease-out-soft"
+          style={{ width: `calc((100% - 8px) / ${opciones.length})`, transform: `translateX(${Math.max(0, i) * 100}%)` }}
+        />
+        {opciones.map(({ id, nombre, Icono }) => (
+          <button
+            key={id}
+            role="radio"
+            aria-checked={elegida === id}
+            onClick={e => onElegir(id, e)}
+            className={`relative flex h-11 items-center justify-center gap-2 text-[15px] font-semibold transition-colors ${elegida === id ? 'text-on-accent' : 'text-ink'}`}
+          >
+            {Icono && <Icono className="h-[18px] w-[18px] shrink-0" />}
+            <span className="truncate">{nombre}</span>
+          </button>
+        ))}
       </div>
     </div>
+  )
+}
+
+// Una fila que abre algo: su nombre y, a la derecha, lo que hay puesto.
+function Fila({ nombre, valor, ...boton }) {
+  return (
+    <button data-pulsa="0.98" className="flex min-h-11 w-full items-center gap-3 text-left" {...boton}>
+      <span className="flex-1 font-semibold">{nombre}</span>
+      {valor && <span className="truncate text-[15px] text-ink-dim">{valor}</span>}
+      <IconChevron className={`h-4 w-4 shrink-0 text-ink-mute transition-transform duration-300 ${boton['aria-expanded'] == null ? '-rotate-90' : boton['aria-expanded'] ? 'rotate-180' : ''}`} />
+    </button>
   )
 }
 
@@ -170,7 +127,6 @@ function Tema() {
   return (
     <Segmentado
       etiqueta="Tema"
-      grupo="ajustes-tema"
       opciones={[{ id: 'claro', nombre: 'Claro', Icono: IconSol }, { id: 'oscuro', nombre: 'Oscuro', Icono: IconLuna }]}
       elegida={tema}
       onElegir={elegir}
@@ -185,13 +141,8 @@ function Acento() {
   const [tema] = usarTema()
   const elegido = ACENTOS.find(a => a.id === acento) || ACENTOS[0]
   return (
-    <div className="px-4 py-3">
-      <p className="text-sm font-semibold text-ink">Color</p>
-      <p className="mt-0.5 text-xs leading-relaxed text-ink-mute">
-        El de los botones y lo que está elegido. Ahora: {elegido.nombre.toLowerCase()}.
-      </p>
-      {/* Repartidas a lo ancho, en una fila: las seis caben en el móvil más
-          estrecho (375px) sin saltar a otra línea. */}
+    <div>
+      <p className="flex justify-between gap-3 font-semibold">Color<span className="text-[15px] font-normal text-ink-dim">{elegido.nombre}</span></p>
       <div role="radiogroup" aria-label="Color" className="mt-3 flex justify-between">
         {ACENTOS.map(a => {
           const activo = a.id === acento
@@ -222,51 +173,36 @@ function Acento() {
 
 // ── Estantería ───────────────────────────────────────────────────────────
 
-// La misma preferencia que el selector de la barra de la Luniteca.
+// La misma preferencia que el selector de la barra de la Luniteca. Debajo, lo que
+// solo se nota en esa vista.
 function Vista() {
   const [vista, poner] = usarPreferencia('vista', 'grid')
+  const [portadas, ponerPortadas] = usarAspecto('portadas')
+  const [torcidos, ponerTorcidos] = usarLomosTorcidos()
   return (
-    <Segmentado
-      etiqueta="Vista"
-      grupo="ajustes-vista"
-      opciones={[
-        { id: 'grid', nombre: 'Portadas' },
-        { id: 'list', nombre: 'Lista' },
-        { id: 'lomos', nombre: 'Lomos' },
-      ]}
-      elegida={vista}
-      onElegir={id => poner(id)}
-    />
-  )
-}
-
-function TamanoPortadas() {
-  const [portadas, poner] = usarAspecto('portadas')
-  return (
-    <Segmentado
-      etiqueta="Tamaño de las portadas"
-      nota="Cuántas caben por fila en la vista de portadas."
-      grupo="ajustes-portadas"
-      opciones={[
-        { id: 'pequenas', nombre: 'Pequeñas' },
-        { id: 'normales', nombre: 'Normales' },
-        { id: 'grandes', nombre: 'Grandes' },
-      ]}
-      elegida={portadas}
-      onElegir={id => poner(id)}
-    />
-  )
-}
-
-function LomosTorcidos() {
-  const [torcidos, poner] = usarLomosTorcidos()
-  return (
-    <Interruptor
-      puesto={torcidos}
-      onCambiar={poner}
-      etiqueta="Algunos lomos torcidos"
-      nota="En la estantería, uno de cada siete se apoya un poco, como en una balda de verdad."
-    />
+    <div>
+      <Segmentado
+        etiqueta="Cómo ves los libros"
+        opciones={[{ id: 'grid', nombre: 'Portadas' }, { id: 'list', nombre: 'Lista' }, { id: 'lomos', nombre: 'Lomos' }]}
+        elegida={vista}
+        onElegir={id => poner(id)}
+      />
+      <Desplegable abierto={vista === 'grid'}>
+        <div className="pt-5">
+          <Segmentado
+            etiqueta="Tamaño de las portadas"
+            opciones={[{ id: 'pequenas', nombre: 'Pequeñas' }, { id: 'normales', nombre: 'Normales' }, { id: 'grandes', nombre: 'Grandes' }]}
+            elegida={portadas}
+            onElegir={id => ponerPortadas(id)}
+          />
+        </div>
+      </Desplegable>
+      <Desplegable abierto={vista === 'lomos'}>
+        <div className="pt-5">
+          <Interruptor puesto={torcidos} onCambiar={ponerTorcidos} etiqueta="Algunos lomos torcidos" nota="Uno de cada siete se apoya un poco, como en una balda." />
+        </div>
+      </Desplegable>
+    </div>
   )
 }
 
@@ -278,6 +214,7 @@ const CLAVE_COLOR = { reading: 'colorReading', read: 'colorRead', want: 'colorWa
 function OrdenDeSecciones() {
   const [{ orden, ocultas }, cambiar] = usarOrdenDeSecciones()
   const [conColores, setConColores] = useState(null)
+  const [abierto, setAbierto] = useState(false)
   const mover = (id, d) => {
     const i = orden.indexOf(id)
     const j = i + d
@@ -288,7 +225,10 @@ function OrdenDeSecciones() {
   }
   const alternar = id => cambiar({ ocultas: ocultas.includes(id) ? ocultas.filter(x => x !== id) : [...ocultas, id] })
   return (
-    <Lista className="flex flex-col divide-y divide-[color:var(--color-line)]">
+    <div>
+      <Fila nombre="Secciones" valor={ocultas.length > 0 ? `${ocultas.length} ${ocultas.length === 1 ? 'oculta' : 'ocultas'}` : 'Orden y color'} aria-expanded={abierto} onClick={() => setAbierto(!abierto)} />
+      <Desplegable abierto={abierto}>
+    <Lista className="flex flex-col pt-2">
       {orden.map((id, i) => (
         <FilaSeccion
           key={id}
@@ -305,6 +245,9 @@ function OrdenDeSecciones() {
         />
       ))}
     </Lista>
+      <p className="pt-2 text-sm leading-snug text-ink-dim">Las ocultas no se borran: sus libros siguen en tu cuenta.</p>
+      </Desplegable>
+    </div>
   )
 }
 
@@ -314,18 +257,18 @@ function FilaSeccion({ id, nombre, primera, ultima, oculta, onSubir, onBajar, on
   const Ojo = oculta ? IconOjoTachado : IconOjo
   return (
     <div>
-      <div className="flex items-center gap-3 px-4 py-2.5">
+      <div className="flex items-center gap-2 py-1.5">
         {/* La muestra es el color de verdad de la sección (su variable CSS). */}
         <button
           onClick={onColores}
           aria-label={`Color de ${nombre}: ${elegido?.nombre || ''}`}
           aria-expanded={coloresAbiertos}
           data-pulsa="0.9"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface"
         >
           <span className="h-5 w-5 rounded-full" style={{ background: `var(--color-seccion-${id})` }} />
         </button>
-        <span className={`min-w-0 flex-1 truncate text-sm font-semibold transition-opacity ${oculta ? 'text-ink-mute opacity-60' : 'text-ink'}`}>
+        <span className={`min-w-0 flex-1 truncate pl-1 font-semibold transition-opacity ${oculta ? 'text-ink-mute opacity-60' : 'text-ink'}`}>
           {nombre}
           {oculta && <span className="ml-1.5 text-xs font-normal">· oculta</span>}
         </span>
@@ -340,7 +283,7 @@ function FilaSeccion({ id, nombre, primera, ultima, oculta, onSubir, onBajar, on
         </BotonFila>
       </div>
       <Desplegable abierto={coloresAbiertos}>
-        <div role="radiogroup" aria-label={`Color de ${nombre}`} className="flex flex-wrap gap-2.5 px-4 pb-3.5 pt-0.5">
+        <div role="radiogroup" aria-label={`Color de ${nombre}`} className="flex flex-wrap gap-2.5 pb-3.5 pt-0.5">
           {COLORES_SECCION.map(c => {
             const activo = c.id === color
             return (
@@ -374,7 +317,7 @@ function BotonFila({ onClick, desactivado = false, activo = false, etiqueta, chi
       disabled={desactivado}
       aria-label={etiqueta}
       data-pulsa="0.88"
-      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-30 ${activo ? 'text-accent' : 'text-ink-dim'}`}
+      className={`flex h-11 w-10 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-30 ${activo ? 'text-accent' : 'text-ink-dim'}`}
     >
       {children}
     </button>
@@ -400,24 +343,8 @@ function DecoracionDeTemporada() {
     : 'Puesta desde Administración, fuera de su fecha.'
   const cambiar = v => conCirculo(dedo.current, 'encendiendo', () => flushSync(() => poner(v)))
   return (
-    <div className="mt-3 overflow-hidden rounded-xl2 bg-surface">
-      <p className="border-b border-line px-4 py-2 text-xs uppercase tracking-wider text-ink-mute">
-        Temporada
-      </p>
-      <div
-        className="px-4 py-3"
-        onPointerDown={e => { dedo.current = { x: e.clientX, y: e.clientY } }}
-      >
-        <Interruptor
-          puesto={puesta}
-          onCambiar={cambiar}
-          etiqueta={`Decoración de ${evento.nombre}`}
-          nota={evento.descripcion}
-        />
-      </div>
-      <p className="border-t border-line px-4 py-2.5 text-xs text-ink-mute">
-        {pie}
-      </p>
+    <div onPointerDown={e => { dedo.current = { x: e.clientX, y: e.clientY } }}>
+      <Interruptor puesto={puesta} onCambiar={cambiar} etiqueta={`Decoración de ${evento.nombre}`} nota={pie} />
     </div>
   )
 }
@@ -431,48 +358,68 @@ function DecoracionDeTemporada() {
 function PantallaDeInicio() {
   const { player } = useAuth()
   const [elegida, elegir] = usarPreferencia('inicio', '/')
+  const hoja = useHoja()
   const opciones = useMemo(() => seccionesDe(player).filter(s => s.to !== '/guia'), [player])
   // La guardada puede haber dejado de valer (se perdió el acceso al club): se
   // enseña Inicio como puesta, que es lo que va a pasar de verdad al arrancar.
   const actual = opciones.some(o => o.to === elegida) ? elegida : '/'
 
   return (
-    <div className="mt-3 overflow-hidden rounded-xl2 bg-surface">
-      <p className="border-b border-line px-4 py-2 text-xs uppercase tracking-wider text-ink-mute">
-        Al abrir Puchi
-      </p>
-      <div className="flex flex-col divide-y divide-[color:var(--color-line)]">
-        {opciones.map(({ to, label, Icon, resumen }) => {
-          const activa = actual === to
-          return (
-            <button
-              key={to}
-              onClick={() => elegir(to)}
-              className="flex items-center gap-3 px-4 py-3 text-left"
-            >
-              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors ${activa ? 'border-accent bg-accent' : 'border-line'}`}>
-                {activa && (
-                  <Pastilla grupo="inicio-elegida" className="h-2 w-2 rounded-full bg-on-accent" />
-                )}
-              </span>
-              <Icon className={`h-[18px] w-[18px] shrink-0 ${activa ? 'text-accent' : 'text-ink-mute'}`} />
-              <span className="min-w-0">
-                <span className={`block text-sm font-semibold ${activa ? 'text-accent' : 'text-ink'}`}>{label}</span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-ink-mute">{resumen}</span>
-              </span>
+    <>
+      <Fila nombre="Al abrir Puchi" valor={opciones.find(o => o.to === actual).label} onClick={hoja.abrir} />
+      <HojaInferior abierta={hoja.abierta} titulo="Al abrir Puchi" onCerrar={hoja.cerrar}>
+        <div role="radiogroup" aria-label="Al abrir Puchi" className="pb-2">
+          {opciones.map(({ to, label, Icon }) => (
+            <button key={to} role="radio" aria-checked={actual === to} onClick={() => { elegir(to); hoja.cerrar() }} data-pulsa="0.98" className="flex h-[56px] w-full items-center gap-3.5 text-left">
+              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${actual === to ? 'bg-accent-soft text-accent' : 'bg-surface text-ink-dim'}`}><Icon className="h-5 w-5" /></span>
+              <span className="min-w-0 flex-1 truncate font-semibold">{label}</span>
+              {actual === to && <IconCheck className="h-5 w-5 shrink-0 text-accent" />}
             </button>
-          )
-        })}
-      </div>
-      <p className="border-t border-line px-4 py-2.5 text-xs leading-relaxed text-ink-mute">
-        Se aplica la próxima vez que abras la app. Entrar en Inicio desde el menú sigue llevándote
-        a Inicio, elijas lo que elijas aquí.
-      </p>
-    </div>
+          ))}
+        </div>
+      </HojaInferior>
+    </>
+  )
+}
+
+function Avisos() {
+  const hoja = useHoja()
+  return (
+    <>
+      <Fila nombre="Avisos" onClick={hoja.abrir} />
+      <HojaInferior abierta={hoja.abierta} titulo="Avisos" onCerrar={hoja.cerrar}><AvisosEnAjustes /></HojaInferior>
+    </>
   )
 }
 
 // ── Diagnóstico ──────────────────────────────────────────────────────────
+
+// Lo que hace falta saber cuando algo va mal en un móvil concreto.
+function Diagnostico() {
+  const sello = useVersion()
+  const hoja = useHoja()
+  const [info, setInfo] = useState(snapshot)
+  useEffect(() => {
+    if (!hoja.abierta) return
+    const id = setInterval(() => setInfo(snapshot()), 500)
+    return () => clearInterval(id)
+  }, [hoja.abierta])
+  return (
+    <>
+      <Fila nombre="Versión" valor={sello.version} onClick={hoja.abrir} />
+      <HojaInferior abierta={hoja.abierta} titulo="Diagnóstico" onCerrar={hoja.cerrar}>
+        <dl className="pb-3 text-[15px]">
+          {Object.entries({ versión: sello.version, compilado: sello.compilado, ...info }).map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-4 py-2">
+              <dt className="text-ink-dim">{k}</dt>
+              <dd className="text-right font-semibold tabular-nums">{String(v)}</dd>
+            </div>
+          ))}
+        </dl>
+      </HojaInferior>
+    </>
+  )
+}
 
 function snapshot() {
   const cs = getComputedStyle(document.documentElement)
