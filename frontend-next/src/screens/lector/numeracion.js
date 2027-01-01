@@ -1,9 +1,19 @@
+import { paginaEnLado, totalEreader, totalPages } from '../luniteca/shelf'
+
 // Las páginas del libro, que no son las pantallas del lector: una pantalla con
 // letra grande es media página, y la página no cambia al cambiar la letra.
 //
 // Si el EPUB trae la numeración del papel, esa; si no, el texto repartido entre
 // las páginas que tiene el libro en Puchi. `g` es un carácter del libro entero.
 const CARACTERES_POR_PAGINA = 1500
+
+// Las mismas que enseña la ficha: en un libro que se lleva en eReader, las suyas.
+export function paginasDeLaFicha(entry) {
+  const lado = entry.reading_format === 'ereader' && totalEreader(entry) ? 'ereader' : 'fisico'
+  return { lado, paginas: lado === 'ereader' ? totalEreader(entry) : totalPages(entry), va: entry.status === 'read' ? 0 : paginaEnLado(entry, lado) || 0 }
+}
+// Por dónde se abre: donde se dejó y, si no se ha leído aquí, por la página de la ficha.
+export const porDondeSeAbre = (libro, numeros, va) => libro.pos || (va > 1 ? enDocumento(libro, numeros.sitio(va)) : { doc: 0, car: 0 })
 
 export function crearNumeracion(libro, paginasDelLibro) {
   const papel = libro.pages, ultima = papel.length ? papel[papel.length - 1][0] : 0

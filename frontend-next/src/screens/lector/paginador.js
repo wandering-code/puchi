@@ -1,4 +1,5 @@
 import { LLEGADA, enCss } from '../../ui/curvas'
+import { levantarPanel, medir, paginaDe, primero } from './panel'
 
 // Reparte un EPUB en páginas del tamaño de la pantalla y las pasa con el dedo.
 //
@@ -16,30 +17,6 @@ const TIRA = 9, CUANTO = .22, SOLTAR = .35
 const entre = (a, x, b) => Math.max(a, Math.min(b, x))
 const MOVER = `transform ${enCss(LLEGADA)}`
 
-// La base va antes que los estilos del libro, y lo que no se negocia, después.
-const BASE = `
-:host { position: absolute; top: 0; contain: layout style; }
-.doc { text-align: justify; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word; }
-p { margin: 0 0 .5em; } h1, h2, h3, h4 { text-align: left; line-height: 1.2; hyphens: none; -webkit-hyphens: none; }
-blockquote { margin: 1em 1.5em; } table { max-width: 100%; border-collapse: collapse; } pre { white-space: pre-wrap; }
-`
-const fijo = ({ ancho, alto, lado, arriba, abajo, letra, interlineado, tinta, fondo, acento, fuente, mezcla }) => `
-.doc {
-  box-sizing: border-box !important; width: ${ancho}px !important; height: ${alto}px !important; max-width: none !important;
-  margin: 0 !important; padding: ${arriba}px ${lado}px ${abajo}px !important; border: 0 !important; float: none !important; display: block !important;
-  columns: auto !important; column-width: ${ancho - 2 * lado}px !important; column-gap: ${2 * lado}px !important; column-fill: auto !important;
-  font-size: ${letra}px !important; line-height: ${interlineado} !important; color: ${tinta}; background: ${fondo};
-  orphans: 2; widows: 2; -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
-}
-.doc * { line-height: inherit; max-width: 100%; }
-.doc :is(h1, h2, h3, h4, h5, h6) { line-height: 1.2; break-after: avoid; break-inside: avoid; }
-.doc :is(img) { max-height: ${Math.floor((alto - arriba - abajo) * .98)}px !important; object-fit: contain; break-inside: avoid; mix-blend-mode: ${mezcla}; }
-.doc a { color: inherit; text-decoration: none; } .doc a[data-doc] { color: ${acento}; cursor: pointer; }
-${fuente ? `.doc, .doc :not(pre, code, kbd, samp) { font-family: ${fuente} !important; }` : ''}
-.senal { position: absolute; border-radius: 3px; background: ${acento}; opacity: 0; pointer-events: none; animation: senal 2.4s ease-out; }
-@keyframes senal { 0%, 60% { opacity: .35; } 100% { opacity: 0; } }
-`
-
 // `docs`: cuántos hay. `cargar(n)`: promesa de { html, css, clase, lengua, anclas }.
 // `urlDe(imagen)`. `medidas()`: lo que necesita `fijo`.
 // Avisa con alPasar({ doc, car, pagina, paginas, leyendo, final }), alTocar(),
@@ -55,96 +32,16 @@ export function crearPaginador({ caja, docs, cargar, urlDe, medidas, alPasar, al
   let pendiente = 0, saltando = false, limpieza = 0
   const donde = () => act.x + pagina * m.ancho
 
-  // ── Un panel ──
+  // ── Un panel (panel.js) ──
   async function levantar(n) {
-    const datos = await cargar(n)
     const host = document.createElement('div')
     host.style.visibility = 'hidden'
-    const raiz = host.attachShadow({ mode: 'open' })
-    const fija = document.createElement('style'), libro = document.createElement('style'), base = document.createElement('style'), doc = document.createElement('div')
-    base.textContent = BASE
-    libro.textContent = datos.css
-    fija.textContent = fijo(m)
-    doc.className = `doc ${datos.clase}`
-    doc.lang = datos.lengua || 'es'
-    doc.innerHTML = datos.html
-    const p = { n, host, raiz, fija, doc, anclas: datos.anclas, x: 0, paginas: 1, nodos: [], con: m }
-    const fotos = [...doc.querySelectorAll('img[data-res]')]
-    for (const i of fotos) { i.draggable = false; i.src = urlDe(i.dataset.res) }
-    raiz.append(base, libro, fija, doc)
-    pista.append(host)
-    // Las fotos cambian el reparto: se esperan, pero no para siempre.
-    if (fotos.length) {
-      let tarde = false
-      await Promise.race([Promise.all(fotos.map(i => i.decode().catch(() => {}))), new Promise(k => setTimeout(() => { tarde = true; k() }, 4000))])
-      if (tarde) for (const i of fotos) if (!i.complete) i.addEventListener('load', () => { if (vivo && p.host.isConnected) recolocar() }, { once: true })
-    }
-    await document.fonts?.ready
-    medir(p)
+    const p = await levantarPanel({ n, host, datos: await cargar(n), urlDe, m: () => m, montar: () => pista.append(host), tarde: () => { if (vivo) recolocar() } })
+    vestir(p)
     return p
   }
-  function medir(p) {
-    if (p.con !== m) { p.fija.textContent = fijo(m); p.con = m }
-    p.host.style.height = `${m.alto}px`
-    const izq = p.doc.getBoundingClientRect().left
-    p.de = r => Math.max(0, Math.floor((r.left - izq + 1) / m.ancho))
-    p.nodos = []
-    let n = 0, ultima = 0
-    const r = document.createRange(), paseo = document.createTreeWalker(p.doc, NodeFilter.SHOW_TEXT)
-    while (paseo.nextNode()) {
-      const nodo = paseo.currentNode, desde = n
-      n += nodo.length
-      if (!/\S/.test(nodo.data)) continue
-      r.selectNodeContents(nodo)
-      const cajas = r.getClientRects()
-      if (!cajas.length) continue
-      const a = p.de(cajas[0]), b = p.de(cajas[cajas.length - 1])
-      p.nodos.push({ nodo, desde, a, b })
-      ultima = Math.max(ultima, b)
-    }
-    for (const i of p.doc.querySelectorAll('img')) { const c = i.getBoundingClientRect(); if (c.width) ultima = Math.max(ultima, p.de(c)) }
-    p.largo = n
-    p.paginas = ultima + 1
-    // Con su papel debajo de todas las páginas: las fotos se funden con él.
-    p.host.style.width = `${p.paginas * m.ancho}px`; p.host.style.background = m.papel
-  }
-  // Un carácter del documento: su nodo y la caja donde está dibujado.
-  function caracter(p, car) {
-    let i = p.nodos.findIndex(x => x.desde + x.nodo.length > car)
-    if (i < 0) return null
-    const r = document.createRange()
-    for (; i < p.nodos.length; i++) {
-      const { nodo, desde } = p.nodos[i]
-      for (let c = Math.max(0, car - desde), tope = Math.min(nodo.length, c + 400); c < tope; c++) {
-        r.setStart(nodo, c); r.setEnd(nodo, c + 1)
-        const k = r.getClientRects()[0]
-        if (k && /\S/.test(nodo.data[c])) return k
-      }
-    }
-    return null
-  }
-  // Medir con el panel movido no importa: todo va contra su propio borde.
-  function paginaDe(p, car) {
-    if (!car) return 0
-    const k = caracter(p, car)
-    if (!k) return p.paginas - 1
-    return Math.min(p.paginas - 1, Math.max(0, Math.floor((k.left - p.doc.getBoundingClientRect().left + 1) / m.ancho)))
-  }
-  function primero(p, pag) {
-    if (!pag) return 0
-    const x = p.nodos.find(y => y.b >= pag)
-    if (!x) return p.largo
-    if (x.a >= pag) return x.desde
-    const r = document.createRange(), izq = p.doc.getBoundingClientRect().left
-    let no = 0, si = x.nodo.length
-    while (si - no > 1) {
-      const c = (si + no) >> 1
-      r.setStart(x.nodo, c); r.setEnd(x.nodo, c + 1)
-      const cajas = r.getClientRects(), k = cajas[cajas.length - 1]
-      if (k && Math.floor((k.left - izq + 1) / m.ancho) >= pag) si = c; else no = c
-    }
-    return x.desde + si
-  }
+  // Con su papel debajo de todas las páginas: las fotos se funden con él.
+  const vestir = p => { p.host.style.width = `${p.paginas * m.ancho}px`; p.host.style.height = `${m.alto}px`; p.host.style.background = m.papel }
 
   // ── Los de los lados ──
   const poner = (p, x) => { p.x = x; p.host.style.left = `${x}px`; p.host.style.visibility = ''; p.host.style.clipPath = '' }
@@ -251,11 +148,11 @@ export function crearPaginador({ caja, docs, cargar, urlDe, medidas, alPasar, al
     m = medidas()
     if (!act) return
     dedo = null
-    medir(act)
+    medir(act, m); vestir(act)
     pagina = paginaDe(act, ancla.car)
     poner(act, 0)
-    if (sig) { medir(sig); poner(sig, act.paginas * m.ancho) }
-    if (ant) { medir(ant); poner(ant, -ant.paginas * m.ancho) }
+    if (sig) { medir(sig, m); vestir(sig); poner(sig, act.paginas * m.ancho) }
+    if (ant) { medir(ant, m); vestir(ant); poner(ant, -ant.paginas * m.ancho) }
     llevar(false)
     avisar(false)
   }

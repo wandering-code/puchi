@@ -5,6 +5,7 @@
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .lector[data-dentro] { transform: none; }
+.lector[data-sobre-3d] { z-index: 59; }
 /* El relleno es lo que se aparta el texto de los bordes: lo lee Lector.jsx. */
 .lec-caja { position: absolute; inset: 0; overflow: hidden; touch-action: none; padding: calc(env(safe-area-inset-top, 0px) + 46px) 0 calc(env(safe-area-inset-bottom, 0px) + 44px); opacity: 0; transition: opacity .2s; }
 .lec-caja[data-listo] { opacity: 1; }

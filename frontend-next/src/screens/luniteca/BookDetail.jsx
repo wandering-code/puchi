@@ -122,7 +122,7 @@ export default function BookDetail({
     cabeza: cantos && <Titular libro={e.book} paginas={totalPages(e)} cifras={cifrasDe(e)} />,
     portada: conLibro3D(
       <><Cover url={e.book.cover_url} title={e.book.title} priority relieve realce={false} ajustar className="sombra-portada" />{marcado(e, !deAhora || asoma)}</>,
-      deAhora && !editando && { marca: marca && seEstaLeyendo(e) ? marca : null, entry: e, tuyo: !soloLectura, idQuien: deQuien?.id ?? player?.id, lista: abierta && posada },
+      deAhora && !editando && { marca: marca && seEstaLeyendo(e) ? marca : null, entry: e, tuyo: !soloLectura, idQuien: deQuien?.id ?? player?.id, lista: abierta && posada, onActualizar: actualizar },
     ),
     // El lápiz solo si hay con qué guardar: desde la actividad se abre tu
     // propio registro, pero los datos del LIBRO (que son de todo el club) se

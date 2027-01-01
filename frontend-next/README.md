@@ -38,7 +38,8 @@ nginx directamente, igual que el frontend actual.
   mano; falta el escáner de código de barras).
 - **Leer un EPUB**: cada uno sube el suyo desde la edición de un libro de su estantería
   (solo lo ve quien lo sube) y lo lee en la app, página a página. Lector en
-  `screens/lector/`, servidor en `backend/epubs.py`.
+  `screens/lector/`, servidor en `backend/epubs.py`. También se abre en la vista 3D y se pasan
+  las hojas (`screens/top5/libreta.js`).
 - **Lo social**: Actividad, perfiles y la estantería de otra persona, que se ve y se
   maneja igual que la tuya (mismas vistas, misma barra de herramientas, filtros y
   búsqueda propios que se deshacen al salir) pero sin poder editar nada suyo.

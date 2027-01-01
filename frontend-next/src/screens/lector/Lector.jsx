@@ -10,9 +10,9 @@ import { algoEncima } from '../../ui/barra'
 import { IconCheck, IconChevron, IconList, IconMarcador, IconSearch, IconTrash } from '../../ui/icons'
 import HojaInferior from '../luniteca/HojaInferior'
 import { Segmentos } from '../luniteca/editores'
-import { paginaDesdeLado, paginaEnLado, statusPatch, totalEreader, totalPages } from '../luniteca/shelf'
+import { paginaDesdeLado, statusPatch } from '../luniteca/shelf'
 import { apuntarFrac } from './datos'
-import { crearNumeracion, enDocumento, enElIndice, enElLibro } from './numeracion'
+import { crearNumeracion, paginasDeLaFicha, porDondeSeAbre, enDocumento, enElIndice, enElLibro } from './numeracion'
 import { crearPaginador } from './paginador'
 
 // El lector: el libro a pantalla completa, página a página. Los lados pasan de
@@ -35,7 +35,8 @@ const GUSTOS = { letra: 'clasica', tam: 4, lado: 1, linea: 1, fondo: null }
 // Lo ancho que puede ser un renglón sin que cueste encontrar el siguiente.
 const RENGLON = 620
 
-export default function Lector({ entry, abierta, onCerrar, onFuera, onActualizar }) {
+// `desde`: por dónde abrirlo, si no es por donde se dejó. `onLugar`: dónde se está.
+export default function Lector({ entry, abierta, desde = null, onCerrar, onFuera, onActualizar, onLugar }) {
   const id = entry.book.id
   const [guardados, ponerGustos] = usarPreferencia('lector', null)
   const gustos = { ...GUSTOS, ...guardados }
@@ -51,9 +52,7 @@ export default function Lector({ entry, abierta, onCerrar, onFuera, onActualizar
   const [aviso, setAviso] = useState(null)
   const indice = useCapa(), buscar = useCapa(), aspecto = useCapa(), fin = useCapa()
   const caja = useRef(null), motor = useRef(null)
-  // Las mismas que enseña la ficha: en un libro que se lleva en eReader, las suyas.
-  const ladoFicha = entry.reading_format === 'ereader' && totalEreader(entry) ? 'ereader' : 'fisico'
-  const paginas = ladoFicha === 'ereader' ? totalEreader(entry) : totalPages(entry)
+  const { lado: ladoFicha, paginas, va: ficha } = paginasDeLaFicha(entry)
   const numeros = useMemo(() => libro && crearNumeracion(libro, paginas), [libro, paginas])
 
   // ── Entrar y salir ──
@@ -108,6 +107,7 @@ export default function Lector({ entry, abierta, onCerrar, onFuera, onActualizar
   const alPasar = useRef(null)
   alPasar.current = l => {
     setLugar(l)
+    onLugar?.(l)
     const g = enElLibro(libro, l), pagina = l.final ? numeros.total : numeros.pagina(g)
     porGuardar.current = { frac: g / libro.total, body: { v: libro.v, doc: l.doc, car: l.car, page: l.leyendo ? paginaDesdeLado(entry, ladoFicha, pagina) : undefined } }
     clearTimeout(reloj.current)
@@ -149,12 +149,11 @@ export default function Lector({ entry, abierta, onCerrar, onFuera, onActualizar
       alLimite: lado => { if (lado > 0) fin.abrir() },
     })
     motor.current = m
-    const n = crearNumeracion(libro, paginas), ficha = entry.status === 'read' ? 0 : paginaEnLado(entry, ladoFicha) || 0
-    const empieza = libro.pos || (ficha > 1 ? enDocumento(libro, n.sitio(ficha)) : { doc: 0, car: 0 })
+    const n = crearNumeracion(libro, paginas), empieza = desde || porDondeSeAbre(libro, n, ficha)
     m.ir(empieza.doc, empieza.car, { animar: false })
       .then(() => {
         // Se ha seguido en papel: se ofrece, no se salta solo.
-        if (libro.pos && ficha > n.pagina(enElLibro(libro, libro.pos)) + 1) setAviso({ texto: `En la ficha vas por la ${ficha}. Ir ahí`, sitio: enDocumento(libro, n.sitio(ficha)), quedan: 2 })
+        if (!desde && libro.pos && ficha > n.pagina(enElLibro(libro, libro.pos)) + 1) setAviso({ texto: `En la ficha vas por la ${ficha}. Ir ahí`, sitio: enDocumento(libro, n.sitio(ficha)), quedan: 2 })
       })
       .catch(e => setError(e.message))
     let antes = `${el.clientWidth}x${el.clientHeight}`, t = 0
@@ -202,7 +201,7 @@ export default function Lector({ entry, abierta, onCerrar, onFuera, onActualizar
 
   return createPortal(
     <div
-      className="lector" role="dialog" aria-label={`Leyendo ${entry.book.title}`} inert={!abierta || undefined} data-dentro={dentro || undefined} data-mandos={mandos || undefined} data-aviso={(listo && (aviso || error)) ? '' : undefined}
+      className="lector" data-sobre-3d={desde ? '' : undefined} role="dialog" aria-label={`Leyendo ${entry.book.title}`} inert={!abierta || undefined} data-dentro={dentro || undefined} data-mandos={mandos || undefined} data-aviso={(listo && (aviso || error)) ? '' : undefined}
       style={{ '--lec-fondo': color.fondo, '--lec-tinta': color.tinta, '--lec-suave': color.suave, '--lec-tarjeta': color.tarjeta, '--lec-acento': color.acento }}
     >
       <p className="lec-cabeza" aria-hidden>{libro?.toc[cap]?.t || entry.book.title}</p>
