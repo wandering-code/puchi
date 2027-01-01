@@ -1,15 +1,20 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { api } from '../../platform/api'
+import { useAuth } from '../../platform/auth'
+import { recordado } from '../../platform/memoria'
 import { IconCheck } from '../../ui/icons'
+import { Cover } from '../luniteca/piezas'
 import HojaInferior, { useHoja } from '../luniteca/HojaInferior'
 import { MARCAPAGINAS, marcaDe } from './catalogo'
-import { usarMiMarcapaginas } from './datos'
-import { elPintor, traer } from './pintor'
+import { seEstaLeyendo, usarMiMarcapaginas } from './datos'
+import Asoma from './Asoma'
 
 // Elegir marcapáginas, en Ajustes. El catálogo está en catalogo.js.
 export default function FilaMarcapaginas({ Fila }) {
   const [elegido, elegir] = usarMiMarcapaginas()
   const hoja = useHoja()
   const puesto = marcaDe(elegido)
+  const libro = usarUnLibro(hoja.abierta)
   return (
     <>
       <Fila nombre="Marcapáginas" valor={puesto?.nombre || 'Ninguno'} onClick={hoja.abrir} />
@@ -20,7 +25,7 @@ export default function FilaMarcapaginas({ Fila }) {
             const activo = (puesto?.id || null) === (m?.id || null)
             return (
               <button key={m?.id || 'ninguno'} role="radio" aria-checked={activo} data-pulsa="0.97" onClick={() => elegir(m?.id || null)} className={`relative flex flex-col overflow-hidden rounded-[20px] border-2 bg-surface text-left transition-colors ${activo ? 'border-accent' : 'border-transparent'}`}>
-                <span className="grid h-44 w-full place-items-center">{m ? <Muestra marca={m} /> : <span className="h-28 w-[74px] rounded-[4px] border-2 border-dashed border-current text-ink-mute opacity-50" />}</span>
+                <span className="grid h-[268px] w-full place-items-center">{libro && <Muestra marca={m} entry={libro} />}</span>
                 <span className="px-3.5 pb-3.5">
                   <b className="block font-semibold leading-tight">{m?.nombre || 'Ninguno'}</b>
                   <span className="mt-1 block text-sm leading-snug text-ink-dim">{m?.detalle || 'Los libros, sin nada'}</span>
@@ -35,27 +40,30 @@ export default function FilaMarcapaginas({ Fila }) {
   )
 }
 
-// Puesto en un libro pequeño, para que se vean las dos puntas.
-const MM = 1.35, LIBRO = 48
-function Muestra({ marca }) {
-  const lienzo = useRef(null)
-  const [fallo, setFallo] = useState(false)
-  const ancho = 92 * MM, alto = (44 + LIBRO + 10 + marca.abajo.alto) * MM * .9
+// Un libro de verdad con el marcapáginas puesto, el mismo que se ve en la ficha:
+// el que se está leyendo o, si no hay, el primero con portada.
+function usarUnLibro(hace) {
+  const { player } = useAuth()
+  const clave = `luniteca:${player?.id}`
+  const [estanteria, setEstanteria] = useState(() => recordado(clave) ?? null)
   useEffect(() => {
+    if (!hace || estanteria || !player?.id) return
     let vale = true
-    traer(marca).promesa.then(m => {
-      const pintor = vale && m && elPintor()
-      if (!pintor) { if (vale) setFallo(true); return }
-      const mm = MM * .9, nada = new DOMMatrix()
-      // Un libro tan corto que se ve todo; lo que cuelga, como en uno de tapa dura.
-      pintor.foto(lienzo.current, marca, { ancho, alto, x: ancho / 2, y: (44 + LIBRO / 2) * mm, lejos: 0, dpr: Math.min(3, devicePixelRatio || 1) }, { W: 70 * mm, H: LIBRO * mm, h: 20 * mm, q: 0, s: 0, b: 0, mm, alto: 235 }, .5, nada, nada)
-    })
+    api(`/shelf/personal?player_id=${player.id}`).then(l => { if (vale) setEstanteria(Array.isArray(l) ? l : []) }).catch(() => { if (vale) setEstanteria([]) })
     return () => { vale = false }
-  }, [marca, ancho, alto])
+  }, [hace, estanteria, player?.id, clave])
+  if (!estanteria) return null
+  const con = estanteria.filter(e => e.book?.cover_url)
+  return con.find(seEstaLeyendo) || con[0] || SIN_LIBRO
+}
+const SIN_LIBRO = { book: { title: '' } }
+
+// Siempre como un tapa dura, que es como están pensadas las medidas.
+function Muestra({ marca, entry }) {
   return (
-    <span className="relative block" style={{ width: ancho, height: alto }}>
-      <i className="absolute rounded-[3px] bg-accent opacity-85" style={{ left: ancho / 2 - 35 * MM * .9, top: 44 * MM * .9, width: 70 * MM * .9, height: LIBRO * MM * .9 }} />
-      {!fallo && <canvas ref={lienzo} className="absolute inset-0 h-full w-full" />}
+    <span className="relative isolate block w-[112px]">
+      <Cover url={entry.book.cover_url} title={entry.book.title} priority ajustar className="shadow-[0_10px_22px_-10px_rgb(0_0_0/.5)]" />
+      {marca && <Asoma marca={marca} alto={235} fuera />}
     </span>
   )
 }

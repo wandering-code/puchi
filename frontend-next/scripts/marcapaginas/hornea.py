@@ -12,6 +12,8 @@ for n, (nom, raiz) in enumerate(raices.items()):
     partes = [o for o in sc.objects if o.type in ('CURVE', 'MESH') and not o.name.endswith('_pelo') and desciende(o, raiz)]
     bpy.ops.object.select_all(action='DESELECT')
     for o in partes:
+        if o.name == 'tapa_dentro':   # con grosor: por los huecos del punto se veían las páginas
+            g = o.modifiers.new('g', 'SOLIDIFY'); g.thickness = 1.1; g.offset = 0
         if o.type == 'CURVE': o.data.use_fill_caps = True; o.data.bevel_resolution = 2
         o.select_set(True)
     cx.view_layer.objects.active = partes[0]; bpy.ops.object.convert(target='MESH'); bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
@@ -60,6 +62,12 @@ def hornea(tipo, mues, **k):
     bpy.ops.object.bake(type=tipo, **k); a = np.empty(TAM * TAM * 4, np.float32); im.pixels.foreach_get(a); return a.reshape(TAM, TAM, 4)[::-1, :, :3]
 color = hornea('DIFFUSE', 8, pass_filter={'COLOR'}); normal = hornea('NORMAL', 8, normal_space='OBJECT'); ao = hornea('AO', 64)
 c = np.clip(color * (.16 + .84 * ao ** 1.15), 0, 1); c = np.where(c < .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055)
+# Por los huecos de la tapa asoman puntitos de las páginas: los claros rodeados de
+# marrón se quedan en sombra.
+from PIL import Image, ImageFilter
+luz = c.max(-1); tono = Image.fromarray((c * 255).astype('uint8')).filter(ImageFilter.MedianFilter(21)); tono = np.asarray(tono) / 255.
+raro = (c[..., 0] - c[..., 2] < .06) & (c[..., 2] > tono[..., 2] + .07) & (tono.max(-1) < .5) & (tono[..., 0] > .12); raro = np.asarray(Image.fromarray(raro).convert('L').filter(ImageFilter.MaxFilter(3))) > 0
+print('puntitos', raro.mean()); c = np.where(raro[..., None] & (tono.max(-1) < .5)[..., None], tono * .5, c)
 # normales: de Blender (x, y, z) a (x, arriba, hacia quien mira) = (x, z, -y)
 q = normal * 2 - 1; q = np.stack([q[..., 0], q[..., 2], -q[..., 1]], -1); q /= np.linalg.norm(q, axis=-1, keepdims=True) + 1e-6
 from PIL import Image
