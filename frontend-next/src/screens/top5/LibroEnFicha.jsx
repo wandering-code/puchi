@@ -8,13 +8,14 @@ import SelectorContraportada from './SelectorContraportada'
 import Vitrina from './Vitrina'
 import { usarContraportadas, usarMiTop } from './datos'
 import { usarLibros, usarToque } from './libros'
+import { porDonde } from '../marcapaginas/datos'
 
 // La portada de una ficha: al tocarla, el libro sale de su sitio en 3D para
 // cogerlo y darle la vuelta. Es la vitrina con un solo libro. En reposo sigue
 // siendo la portada de siempre, que es donde aterriza el vuelo de abrir.
 //
 // `lista`: la ficha ya está quieta, y se puede levantar lo de 3D sin estorbar.
-export default function LibroEnFicha({ entry, idQuien, tuyo, lista, children }) {
+export default function LibroEnFicha({ entry, idQuien, tuyo, lista, marca, children }) {
   const [top] = usarMiTop()
   const tapa = tuyo ? top.find(x => x.libro === entry.book.id)?.tapa : undefined
   const elegidos = useMemo(() => [{ libro: entry.book.id, entry, tapa }], [entry, tapa])
@@ -44,7 +45,7 @@ export default function LibroEnFicha({ entry, idQuien, tuyo, lista, children }) 
         <Suelto
           elegidos={elegidos} fotos={fotos} motor={motor} abierta={capa.abierta} pausada={!!foto.abierta} sitioDe={sitioDe}
           onCerrar={() => capa.cerrar()} onFin={() => flushSync(() => setFuera(false))} onEditar={tuyo ? foto.abrir : null}
-          sola={{ alTocar: () => capa.cerrar(), barra: colorConocido(entry.book.cover_url)?.color || null }}
+          sola={{ alTocar: () => capa.cerrar(), barra: colorConocido(entry.book.cover_url)?.color || null, marca: marca && { marca, donde: porDonde(entry) } }}
         />
       )}
       {tuyo && levantado && <SelectorContraportada abierta={foto.abierta} libro={entry.book} onCerrar={foto.cerrar} />}

@@ -6,6 +6,9 @@ import { RELIEVE_LIBRO } from '../luniteca/piezas'
 import { TIRAS, TIRAS_HOJAS, arrancarVitrina } from './motor'
 import { ponerPapel } from './papel'
 import { codigoDeBarras } from './datos'
+import { crearFisicas } from '../marcapaginas/fisicas'
+import { elPintor, loQueCuelga, sitioEnElLibro, traer } from '../marcapaginas/pintor'
+import '../marcapaginas/marcapaginas.css'
 
 // La vitrina. Está montada y escondida desde antes de abrirse, que levantarla en
 // el toque se notaba. Sale de la franja y avisa cuando los libros han vuelto a su
@@ -23,7 +26,7 @@ export default function Vitrina({ libros, cantos, abierta, pausada, sitioDe, onC
   suelto.current = sola
 
   useLayoutEffect(() => {
-    const m = arrancarVitrina({ raiz: raiz.current, leer: () => vivos.current, cantos, sitioDe, fondoDe: i => vivos.current[i].fondo, alPasar: setCual, alTerminar: () => fin.current(), sola: sola && { alTocar: () => suelto.current.alTocar(), barra: () => suelto.current.barra } })
+    const m = arrancarVitrina({ raiz: raiz.current, leer: () => vivos.current, cantos, sitioDe, fondoDe: i => vivos.current[i].fondo, alPasar: setCual, alTerminar: () => fin.current(), sola: sola && { alTocar: () => suelto.current.alTocar(), barra: () => suelto.current.barra, ...conMarca(raiz, suelto) } })
     motor.current = m
     ponerPapel(raiz.current)
     return () => m.quitar()
@@ -61,6 +64,31 @@ export default function Vitrina({ libros, cantos, abierta, pausada, sitioDe, onC
     </div>,
     document.body,
   )
+}
+
+// El marcapáginas del libro suelto: el lienzo se pone al empezar a dibujarlo y se
+// quita al guardar el libro.
+function conMarca(raiz, suelto) {
+  const cual = () => { const m = suelto.current?.marca; return m && traer(m.marca).listo && elPintor() ? m : null }
+  let fisicas = null
+  return {
+    marca(l, donde, M, G, v, calma) {
+      const m = cual()
+      if (!m || !raiz.current) return
+      const pintor = elPintor()
+      if (pintor.lienzo.parentNode !== raiz.current) { pintor.lienzo.className = 'marca-viva'; raiz.current.append(pintor.lienzo); fisicas = null }
+      let pose = null
+      if (m.marca.fisicas) {
+        const s = sitioEnElLibro(l, m.donde), mm = l.mm, enMm = y => [s.x / mm, y / mm, s.z / mm]
+        fisicas ||= crearFisicas({ cuelga: loQueCuelga(m.marca, l.alto), ...m.marca.fisicas })
+        pose = fisicas.mover({ G, vuelta: v.ry, tras: [v.x / mm, v.y / mm, v.z / mm], arriba: enMm(-l.H / 2), abajo: enMm(l.H / 2), calma })
+      }
+      pintor.enVivo(m.marca, { ancho: innerWidth, alto: innerHeight, dpr: Math.min(3, devicePixelRatio || 1), ...donde }, l, m.donde, M, G, pose)
+    },
+    // Lo que cuelga, que la sombra del suelo tiene que quedar por debajo.
+    bajo: l => { const m = cual(); return m ? (loQueCuelga(m.marca, l.alto) + m.marca.abajo.alto) * l.mm : 0 },
+    recoger() { const p = suelto.current?.marca && elPintor(); if (p && p.lienzo.parentNode === raiz.current) p.soltar() },
+  }
 }
 
 // Un libro, cara a cara. El orden importa: lo de más adentro primero (el papel de

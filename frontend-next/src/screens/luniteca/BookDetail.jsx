@@ -16,6 +16,9 @@ import Avatar from '../../ui/Avatar'
 import BookEditForm from './BookEditForm'
 import BotonTop from '../top5/BotonTop'
 import LibroEnFicha from '../top5/LibroEnFicha'
+import Asoma from '../marcapaginas/Asoma'
+import { seEstaLeyendo, usarMarcapaginas } from '../marcapaginas/datos'
+import { medidasReales, usarMiTop } from '../top5/datos'
 import PantallaFicha from './PantallaFicha'
 import HojaInferior, { SinHojas, useHoja } from './HojaInferior'
 import { HojaSugerencia, Relacionados, useRelacionados } from './Relacionados'
@@ -92,13 +95,24 @@ export default function BookDetail({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [libro.id, abierta])
 
+  // El marcapáginas de quien lee el libro, si lo está leyendo. Sale de detrás de la
+  // portada con el libro ya en su sitio. Un efecto, y no al pintar: al cerrar, el
+  // vuelo copia la portada con él fuera, y es la copia la que lo recoge.
+  const marca = usarMarcapaginas(deQuien?.id ?? player?.id)
+  const [asoma, setAsoma] = useState(false)
+  useEffect(() => { setAsoma(abierta && posada) }, [abierta, posada])
+  const [top] = usarMiTop()
+  const marcado = (e, fuera) => marca && seEstaLeyendo(e) && (
+    <Asoma marca={marca} fuera={fuera} alto={medidasReales(e, soloLectura ? undefined : top.find(x => x.libro === e.book.id)?.tapa).alto} />
+  )
+
   // La cabecera de la ficha de un libro: la del abierto y la de los de al lado.
   const cabecera = (e, deAhora = false) => ({
     portadaUrl: e.book.cover_url,
     cabeza: cantos && <Titular libro={e.book} paginas={totalPages(e)} cifras={cifrasDe(e)} />,
     portada: conLibro3D(
-      <Cover url={e.book.cover_url} title={e.book.title} priority relieve realce={false} ajustar className="sombra-portada" />,
-      deAhora && !editando && { entry: e, tuyo: !soloLectura, idQuien: deQuien?.id ?? player?.id, lista: abierta && posada },
+      <><Cover url={e.book.cover_url} title={e.book.title} priority relieve realce={false} ajustar className="sombra-portada" />{marcado(e, !deAhora || asoma)}</>,
+      deAhora && !editando && { marca: marca && seEstaLeyendo(e) ? marca : null, entry: e, tuyo: !soloLectura, idQuien: deQuien?.id ?? player?.id, lista: abierta && posada },
     ),
     // El lápiz solo si hay con qué guardar: desde la actividad se abre tu
     // propio registro, pero los datos del LIBRO (que son de todo el club) se

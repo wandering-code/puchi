@@ -163,7 +163,7 @@ for u in (0, 1): t.pasa([tapa(u, j, .15 + .3 * math.sin(j * 6)) + V(.25 * math.c
 t.hazlo(libro)
 vs, fs = [], []
 for i in range(61):
-    for h in (0.3, FILAS - .3): vs.append(tuple(tapa(i / 60, h, -.5)))
+    for h in (0.3, FILAS - .3): vs.append(tuple(tapa(i / 60, h, -.35)))
 for i in range(60): fs.append((2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2))
 me = bpy.data.meshes.new('tapa_dentro'); me.from_pydata(vs, [], fs); me.materials.append(CAFE); o = bpy.data.objects.new('tapa_dentro', me); sc.collection.objects.link(o); o.parent = libro
 # Las páginas: lana blanca, de canto.
@@ -171,8 +171,8 @@ x0, x1, z0, z1 = 1.6, AN - 1.5, 1.5, AL - 1.5; per = [V(x0, z0), V(x1, z0), V(x1
 cont = np.vstack([np.linspace(per[i], per[(i + 1) % 4], 20, endpoint=False) for i in range(4)] + [per[0][None]]); CL = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(cont, axis=0), axis=1))]); cen = V((x0 + x1) / 2, (z0 + z1) / 2)
 def hojas(u, j, z):
     s = (u % 1) * CL[-1]; q = V(np.interp(s, CL, cont[:, 0]), np.interp(s, CL, cont[:, 1])); d = q - cen; d = V(np.sign(d[0]) * (abs(d[0]) / (x1 - x0) > .47), np.sign(d[1]) * (abs(d[1]) / (z1 - z0) > .47)); q = q + d * (z * .9 - .5)
-    return V(q[0], (j - 1) * 2.75, q[1])
+    return V(q[0], (j - 1) * 2.15, q[1])
 w = Madeja('hojas_hilo', BLANCO, .95, pelo=3.0)
 for j in range(2): vuelta(w, hojas, 21, j, sesgo=.25, tiembla=.14)
 w.hazlo(libro)
-bpy.ops.mesh.primitive_cube_add(size=1, location=(cen[0], 0, cen[1])); o = bpy.context.object; o.scale = (x1 - x0 - .8, GR - 2.4, z1 - z0 - .8); o.data.materials.append(BLANCO); o.parent = libro; o.name = 'hojas_dentro'
+bpy.ops.mesh.primitive_cube_add(size=1, location=(cen[0], 0, cen[1])); o = bpy.context.object; o.scale = (x1 - x0 - .8, GR - 4.2, z1 - z0 - .8); o.data.materials.append(BLANCO); o.parent = libro; o.name = 'hojas_dentro'

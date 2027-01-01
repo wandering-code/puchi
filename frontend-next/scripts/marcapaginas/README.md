@@ -7,3 +7,10 @@ punto a punto). `foto.py` le hace fotos:
     bl/Scripts/python foto.py taza|taza2|libro|todo|puesto salida.png 1100 96
 
 Hace falta Python 3.11 y lanzarlo desde esta carpeta.
+
+`hornea.py` saca la versión ligera que usa la app (malla y dos texturas):
+
+    bl/Scripts/python hornea.py ../../src/screens/marcapaginas/taza
+
+Los que se pueden elegir están en `src/screens/marcapaginas/catalogo.js`; `fisicas`
+dice si se balancea al girar el libro (los de cartón, no).
