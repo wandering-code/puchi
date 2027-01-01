@@ -285,6 +285,33 @@ def _looks_spanish(title: Optional[str]) -> bool:
     return not (words & _NON_SPANISH_WORDS)
 
 
+# Títulos claramente franceses, portugueses o italianos, que _looks_spanish no
+# mira: "La volonté du nombre" salía en "Más de James Islington" siendo el
+# mismo libro que se estaba viendo, en francés (#142). Solo palabras que no
+# existen en español; con una que sí es solo española ("el", "los"...) delante,
+# no se descarta nada.
+_SPANISH_ONLY_WORDS = {'el', 'los', 'las', 'del', 'y', 'una', 'con', 'para', 'por'}
+_ROMANCE_WORDS = {
+    'du', 'des', 'et', 'une', 'dans', 'pour', 'avec', 'aux', 'au', 'est', 'sur',
+    'um', 'uma', 'não', 'dos', 'das', 'ao', 'em', 'com',
+    'il', 'gli', 'della', 'dello', 'degli', 'delle', 'nel', 'nella', 'di', 'che',
+}
+
+def _otro_romance(title: Optional[str]) -> bool:
+    words = re.findall(r"[^\W\d_]+", title or "")
+    lower = {w.lower() for w in words}
+    if lower & _SPANISH_ONLY_WORDS:
+        return False
+    # "dos" es también un número en español: solo cuenta acompañado.
+    if (lower & _ROMANCE_WORDS) - {'dos'}:
+        return True
+    # "O Príncipe da Brétema", "A Guerra dos Tronos" — pero no "Leonardo da Vinci".
+    if words and words[0].lower() in {'o', 'a', 'os', 'as'} and lower & {'da', 'do', 'dos'}:
+        return True
+    # Letras que no tienen ni el español ni el catalán, salvo en nombres propios.
+    return any(w[0].islower() and re.search(r"[ìùâêîôûãõœ]", w) for w in words)
+
+
 # Palabras vacías muy frecuentes y casi exclusivas de cada idioma, para saber
 # en qué idioma está un libro por lo que se LEE de él (título y sinopsis) —
 # issue #7: las sugerencias tienen que seguir el idioma del libro que se está
@@ -570,6 +597,11 @@ async def _google_books_lookup(client: httpx.AsyncClient, query: str, isbn: Opti
     info = items[0].get("volumeInfo", {})
     if not isbn and expect_title and not _titles_match(info.get("title"), expect_title):
         return None
+    return _google_book_fields(info)
+
+
+def _google_book_fields(info: dict) -> dict:
+    """El `volumeInfo` de Google Books con los nombres de campo de la app."""
     found_isbn = None
     for ident in info.get("industryIdentifiers") or []:
         if ident.get("type") == "ISBN_13":
@@ -581,14 +613,76 @@ async def _google_books_lookup(client: httpx.AsyncClient, query: str, isbn: Opti
     images = info.get("imageLinks") or {}
     cover = images.get("thumbnail") or images.get("smallThumbnail")
     return {
+        "title":     info.get("title"),
         "author":    ", ".join(info.get("authors") or []) or None,
         "synopsis":  info.get("description"),
         "isbn":      found_isbn,
-        "num_pages": info.get("pageCount"),
+        "num_pages": info.get("pageCount") or None,   # Google pone 0 si no lo sabe
         "year":      int(year_match.group()) if year_match else None,
         "genre":     _pick_genre(info.get("categories") or []),
-        "cover_url": cover.replace("http://", "https://") if cover else None,
+        "cover_url": _clean_google_cover(cover.replace("http://", "https://")) if cover else None,
     }
+
+
+async def _google_books_search(client: httpx.AsyncClient, q: str) -> list[dict]:
+    """Búsqueda libre en Google Books para el buscador de libros (#142). Nunca
+    lanza, y con un tope de 4 s en total: a ratos responde 503 o tarda, y la
+    búsqueda no puede esperarle."""
+    params = {"q": q, "maxResults": 20, "printType": "books"}
+    if GOOGLE_BOOKS_API_KEY:
+        params["key"] = GOOGLE_BOOKS_API_KEY
+
+    async def pedir():
+        for _ in range(2):
+            r = await client.get("https://www.googleapis.com/books/v1/volumes", params=params, timeout=4)
+            if r.status_code != 503:
+                break
+        if r.status_code != 200:
+            _avisar_google(r)
+            return []
+        return [i.get("volumeInfo") or {} for i in r.json().get("items") or []]
+
+    try:
+        infos = await asyncio.wait_for(pedir(), timeout=4)
+    except Exception:
+        return []
+    return _filter_google_search(infos, q)
+
+
+_SEARCH_LANGS = {"es", "en", "ca", "gl", "eu"}
+
+def _has_all_words(q: str, *textos: Optional[str]) -> bool:
+    """¿Están todas las palabras buscadas en esos textos? Una errata suelta
+    no cuenta como que falte ("sandersom")."""
+    todas = _normalize_title(q).split()
+    texto = _normalize_title(" ".join(t for t in textos if t))
+    palabras = texto.split()
+    return all(
+        w in texto or (len(w) >= 5 and bool(difflib.get_close_matches(w, palabras, 1, 0.8)))
+        for w in ([w for w in todas if len(w) >= 3] or todas)
+    )
+
+
+def _filter_google_search(infos: list[dict], q: str) -> list[dict]:
+    """Google rellena con lo que sea cuando no tiene el libro ("Hábito y
+    Mortaja" daba poesías de 1877): solo vale lo que lleva TODAS las palabras
+    buscadas en el título, el subtítulo o el autor. Fuera también los packs y
+    los idiomas que aquí no lee nadie, salvo que se busque justo eso."""
+    clave_q = _core_title_key(q)
+    out = []
+    for info in infos:
+        title = info.get("title")
+        if not (title or "").strip():
+            continue
+        if not _has_all_words(q, title, info.get("subtitle"), *(info.get("authors") or [])):
+            continue
+        if _core_title_key(title) != clave_q:
+            if (info.get("language") or "es").split("-")[0] not in _SEARCH_LANGS:
+                continue
+            if _is_bundle(title) and not _is_bundle(q):
+                continue
+        out.append({**_google_book_fields(info), "title": _clean_display_title(title)})
+    return out
 
 
 async def _google_books_by_author(client: httpx.AsyncClient, author: str, exclude_title: Optional[str] = None, lang: str = "es", max_results: int = 20) -> list[dict]:
@@ -1241,7 +1335,7 @@ async def _open_library_works_by_author(client: httpx.AsyncClient, author_key: s
     deduped = _dedupe_candidates(raw, author_label)
     # En español, el filtro afinado de siempre; en otro idioma (issue #7),
     # el genérico por palabras vacías.
-    fits = _looks_spanish if lang == "es" else (lambda t: _title_fits_lang(t, lang))
+    fits = (lambda t: _looks_spanish(t) and not _otro_romance(t)) if lang == "es" else (lambda t: _title_fits_lang(t, lang))
     in_lang = [c for c in deduped if fits(c["title"])]
     return in_lang or deduped
 
@@ -2597,6 +2691,45 @@ def _accept_search_result(results: list[dict], candidate: dict) -> None:
     results.append(candidate)
 
 
+def _merge_google_result(results: list[dict], candidate: dict) -> None:
+    """Suma un resultado de Google Books. Si el libro ya está (del catálogo o
+    de Open Library) no lo sustituye, solo le rellena lo que le falte: así no
+    se pierde su open_lib_key. Más estricto que _accept_search_result: dos
+    autores distintos son dos libros, y "Tomo 1" no es "Tomo 2"."""
+    key = _core_title_key(candidate["title"])
+    for existing in results:
+        if not _same_related_book(_core_title_key(existing.get("title")), key):
+            continue
+        a, b = existing.get("author"), candidate.get("author")
+        if a and b and not _authors_overlap(a, b):
+            continue
+        if not existing["already_added"]:
+            for campo, valor in candidate.items():
+                if valor and not existing.get(campo):
+                    existing[campo] = valor
+        return
+    results.append({"book_id": None, "open_lib_key": None, **candidate, "already_added": False})
+
+
+def _sort_search_results(results: list[dict], q: str) -> list[dict]:
+    """Primero lo que ya hay en Puchi; después lo que se titula justo así, lo
+    que contiene lo buscado y el resto. A igualdad, antes con portada y antes
+    en español. Lo que empata conserva el orden de su fuente.
+
+    Open Library rellena igual que Google ("dune" daba "Go Ask Alice"), así
+    que si algo lleva todas las palabras buscadas, lo que no las lleva sobra.
+    Si nada las lleva se deja: puede ser el libro con su título original."""
+    clave = _core_title_key(q)
+    de_lleno = [r for r in results if r["already_added"] or _has_all_words(q, r.get("title"), r.get("author"))]
+    if de_lleno:
+        results = de_lleno
+    def orden(r):
+        titulo = _core_title_key(r.get("title"))
+        nivel = 0 if titulo == clave else 1 if clave in titulo or _has_all_words(q, r.get("author")) else 2
+        return (not r["already_added"], nivel, not r.get("cover_url"), not _title_fits_lang(r.get("title"), "es"))
+    return sorted(results, key=orden)
+
+
 @app.get("/books/search")
 async def search_books(q: str, db: Session = Depends(get_db), current: Player = Depends(get_current_player)):
     if len(q.strip()) < 3:
@@ -2709,14 +2842,21 @@ async def search_books(q: str, db: Session = Depends(get_db), current: Player = 
         # Ahora, sin la fuente externa, la búsqueda sigue devolviendo al
         # menos tu propio catálogo — mejor eso que nada.
         try:
-            r, resolved_work_keys = await asyncio.gather(search_task, resolve_work_keys())
+            # Google Books va a la vez (#142): Open Library no tiene muchas
+            # novedades en español. Cada fuente falla por su cuenta.
+            r, resolved_work_keys, de_google = await asyncio.gather(
+                search_task, resolve_work_keys(), _google_books_search(client, q), return_exceptions=True)
         except Exception:
-            r, resolved_work_keys = None, []
+            r, resolved_work_keys, de_google = None, [], []
+    if isinstance(r, BaseException):
+        r = None
     docs = r.json().get("docs", []) if (r is not None and r.status_code == 200) else []
     local_work_keys = {b.open_lib_key for b in local_books if b.open_lib_key} | {k for k in resolved_work_keys if k}
     for d in docs:
         title = d.get("title") or ""
         if not title.strip() or d.get("key") in local_work_keys:
+            continue
+        if _otro_romance(title) and _core_title_key(title) != _core_title_key(q):
             continue
         _accept_search_result(results, {
             "book_id":      None,
@@ -2731,7 +2871,9 @@ async def search_books(q: str, db: Session = Depends(get_db), current: Player = 
             "genre":        _pick_genre(d.get("subject") or []),
             "already_added": False,
         })
-    return results
+    for libro in de_google:
+        _merge_google_result(results, libro)
+    return _sort_search_results(results, q)
 
 @app.get("/books/isbn/{isbn}")
 async def book_by_isbn(isbn: str, _: Player = Depends(get_current_player)):
@@ -2744,12 +2886,20 @@ async def book_by_isbn(isbn: str, _: Player = Depends(get_current_player)):
     lo vuelva a tocar (mismo patrón no-crítico que ya tenía el resto de
     metadatos opcionales de Open Library)."""
     async with httpx.AsyncClient() as client:
-        r = await client.get(
-            f"https://openlibrary.org/api/books?bibkeys=ISBN:{isbn}&format=json&jscmd=data",
-            timeout=10,
-        )
-        data = r.json().get(f"ISBN:{isbn}", {})
-        if not data:
+        async def de_open_library():
+            try:
+                r = await client.get(
+                    f"https://openlibrary.org/api/books?bibkeys=ISBN:{isbn}&format=json&jscmd=data",
+                    timeout=10,
+                )
+                return r.json().get(f"ISBN:{isbn}", {})
+            except Exception:
+                return {}
+        # Los dos a la vez (#142): muchos libros españoles recientes solo están
+        # en Google Books, y el escáner decía que no existían.
+        data, google = await asyncio.gather(de_open_library(), _google_books_lookup(client, "", isbn=isbn))
+        google = google or {}
+        if not data and not google.get("title"):
             raise HTTPException(status_code=404, detail="ISBN no encontrado")
 
         open_lib_key = None
@@ -2770,14 +2920,15 @@ async def book_by_isbn(isbn: str, _: Player = Depends(get_current_player)):
     # (asumirlo se comía las primeras 4 letras de meses como "August").
     year_match = re.search(r"\d{4}", data.get("publish_date") or "")
     return {
-        "title":        data.get("title"),
-        "author":       (data.get("authors") or [{}])[0].get("name"),
-        "cover_url":    cover.get("medium") or cover.get("small"),
+        "title":        data.get("title") or google.get("title"),
+        "author":       (data.get("authors") or [{}])[0].get("name") or google.get("author"),
+        "cover_url":    cover.get("medium") or cover.get("small") or google.get("cover_url"),
         "isbn":         isbn,
         "open_lib_key": open_lib_key,
-        "num_pages":    data.get("number_of_pages"),
-        "year":         int(year_match.group()) if year_match else None,
-        "genre":        _pick_genre(subjects),
+        "num_pages":    data.get("number_of_pages") or google.get("num_pages"),
+        "year":         (int(year_match.group()) if year_match else None) or google.get("year"),
+        "genre":        _pick_genre(subjects) or google.get("genre"),
+        "synopsis":     google.get("synopsis"),
     }
 
 @app.get("/books/synopsis/{open_lib_key:path}")
@@ -3121,6 +3272,13 @@ def _finish_related_books(db: Session, book: Book, raw: dict, player_id: int) ->
         if not c["is_current"] and not _is_excluded_title(c["title"], book.title, book.author)
         and not any(_same_related_title(c["title"], t, book.author) for t in series_titles)
     ]
+    # Lo que no tienes y está en otro idioma, fuera (también de lo ya guardado
+    # en RelatedCache). Y sin portada tampoco, si hay otros que sí la tienen:
+    # casi siempre son fichas sueltas que no dicen qué libro es (#142).
+    if _related_signature(book)[1] == "es":
+        same_author = [c for c in same_author if c["in_shelf"] or not _otro_romance(c["title"])]
+    if any(c["cover_url"] for c in same_author):
+        same_author = [c for c in same_author if c["in_shelf"] or c["cover_url"]]
     # Primero lo que no tienes: la sección es para descubrir. Lo que ya está
     # en tu estantería se enseña igual, al final y marcado (issue #7).
     same_author.sort(key=lambda c: c["in_shelf"])
@@ -4238,6 +4396,13 @@ async def _get_or_create_book(db, body: ShelfAddRequest) -> Book:
             if body.height_mm and not book.height_mm: book.height_mm = _altura_valida(body.height_mm)
             db.commit()
             return book
+    elif body.isbn:
+        # Lo de Google Books no trae obra de Open Library: el mismo ISBN con el
+        # mismo título es el mismo libro. El ISBN solo no basta, hay fichas con
+        # el de otra edición.
+        for book in db.query(Book).filter(Book.isbn == body.isbn).all():
+            if _core_title_key(book.title) == _core_title_key(body.title):
+                return book
     book = Book(
         title=_clean_display_title(body.title), author=body.author,
         cover_url=await _cache_cover_url(body.cover_url), isbn=body.isbn,

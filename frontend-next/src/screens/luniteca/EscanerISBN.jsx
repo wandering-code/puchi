@@ -48,7 +48,7 @@ export default function EscanerISBN({ estanteria, onImportado }) {
       anadirFila(filaDeLibro({ isbn }, { completado: 'error' }))
       setAviso({
         texto: err.status === 404
-          ? `El ${isbn} no está en Open Library — ponle el título abajo`
+          ? `El ${isbn} no aparece en ningún catálogo — ponle el título abajo`
           : 'No se ha podido consultar. Prueba otra vez.',
         tono: 'aviso',
       })
