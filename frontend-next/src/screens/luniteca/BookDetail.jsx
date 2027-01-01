@@ -34,10 +34,18 @@ import BloqueAudiolibro from '../kokito/escuchar/BloqueAudiolibro'
 // poder tocar nada. Las notas privadas no llegan siquiera (el backend las quita
 // de las entradas ajenas), así que aquí no hay nada que esconder: se cambian
 // los editores por su valor a secas y se ofrece guardarse el libro.
+//
+// Con `suelto`, el libro no está en la estantería de nadie en concreto: se mira
+// para decidir si añadirlo (AnadirLibro.jsx). Dice cómo va su botón:
+//   alClub      se propone al club en vez de añadirse a tu estantería.
+//   puesto      null | 'hecho' | 'ya', si ya se ha añadido por otro lado.
+//   onDeshecho  se ha deshecho el alta.
+// Si sale de la búsqueda puede no tener id todavía: entonces no hay lecturas ni
+// relacionados que pedir. `alSalir`: desde la ficha se va a otra pantalla.
 export default function BookDetail({
   entry, abierta = true, carpetas, generos, onCerrar, onActualizar, onGuardarLibro, onSubirPortada, onSubirLomo, onEliminar,
   vuelo = null, paso = null, soloLectura = false, deQuien = null, onGuardarEnMiEstanteria,
-  onLibroAnadido, onAbrirLibro,
+  onLibroAnadido, onAbrirLibro, suelto = null, alSalir,
 }) {
   const cantos = usarCantos()
   const { player } = useAuth()
@@ -122,7 +130,7 @@ export default function BookDetail({
       <button onClick={() => setEditando(true)} aria-label="Editar los datos del libro" data-pulsa="0.9" className="ficha-redondo"><IconPencil className="h-5 w-5" /></button>
     ),
   })
-  const comun = { cantos, carpetas, soloLectura, deQuien, onGuardarEnMiEstanteria }
+  const comun = { cantos, carpetas, soloLectura, deQuien, onGuardarEnMiEstanteria, suelto, alSalir }
 
   return (
     <PantallaFicha
@@ -131,7 +139,7 @@ export default function BookDetail({
       vuelo={vuelo}
       refCuerpo={cuerpo}
       alPosarse={setPosada}
-      clave={libro.id}
+      clave={libro.id ?? entry.id}
       {...cabecera(entry, true)}
       // Editando, la ✕ sale de la edición y no de la ficha: si cerrara del todo
       // se perderían los cambios sin avisar.
@@ -186,7 +194,7 @@ const conLibro3D = (tapa, datos) => (datos ? <LibroEnFicha {...datos}>{tapa}</Li
 const SIN_RELACIONADOS = { datos: null, cargando: false }
 const nada = () => {}
 function Contenido({
-  entry, abierta = false, muda = false, cantos, carpetas, soloLectura, deQuien, onGuardarEnMiEstanteria,
+  entry, abierta = false, muda = false, cantos, carpetas, soloLectura, deQuien, onGuardarEnMiEstanteria, suelto, alSalir,
   onActualizar = nada, actualizar = nada, lecturaGuardada = 0,
   relacionados = SIN_RELACIONADOS, relacionadosListos = false, onSugerencia = nada,
 }) {
@@ -226,7 +234,7 @@ function Contenido({
         </div>
       )}
 
-      <div className="al-centro mt-4 flex flex-wrap justify-center gap-2">
+      {!suelto && <div className="al-centro mt-4 flex flex-wrap justify-center gap-2">
         {soloLectura ? (
           <>
             <StatusChip status={entry.status} />
@@ -245,7 +253,7 @@ function Contenido({
             {puedePuntuar && <BotonTop entry={entry} />}
           </>
         )}
-      </div>
+      </div>}
 
       {/* El audiolibro, si lo hay: solo en tu propia ficha (escucharlo
           depende de tenerlo en tu estantería). */}
@@ -253,7 +261,7 @@ function Contenido({
 
       {/* La key ata el botón al libro: la ficha no se desmonta al cerrarla,
           y sin ella seguía diciendo «añadido» en el siguiente. */}
-      {soloLectura && onGuardarEnMiEstanteria && <BotonGuardarlo key={libro.id} onGuardar={onGuardarEnMiEstanteria} />}
+      {soloLectura && onGuardarEnMiEstanteria && <BotonGuardarlo key={libro.id ?? entry.id} onGuardar={onGuardarEnMiEstanteria} {...suelto} />}
 
       <div className="mt-6"><Sinopsis key={libro.id} texto={libro.synopsis} /></div>
 
@@ -261,7 +269,7 @@ function Contenido({
 
       <div className="mt-8">
         <Relacionados parte="saga" libro={libro} lista={relacionadosListos} relacionados={relacionados} onElegir={onSugerencia} />
-        {!muda && <OtrasLecturas key={libro.id} libroId={libro.id} exceptoId={deQuien?.id} />}
+        {!muda && libro.id && <OtrasLecturas key={libro.id} libroId={libro.id} exceptoId={deQuien?.id} alSalir={alSalir} />}
         <Relacionados parte="autor" libro={libro} lista={relacionadosListos} relacionados={relacionados} onElegir={onSugerencia} />
       </div>
     </>
@@ -277,48 +285,55 @@ function Contenido({
 // El caso de "ya lo tenías" no se adivina antes de pulsar, se aprende del
 // servidor: saberlo de antemano obligaría a cargar tu estantería entera cada
 // vez que te asomas a una ficha ajena, y el backend ya responde 409 con ese
-// mismo significado.
-export function BotonGuardarlo({ onGuardar }) {
-  const [estado, setEstado] = useState('nada')   // nada | guardando | hecho | ya | error
+// mismo significado. Quien sí lo sabe lo dice con `puesto`.
+export function BotonGuardarlo({ onGuardar, alClub = false, puesto = null, onDeshecho }) {
+  const [proceso, setEstado] = useState('nada')   // nada | guardando | hecho | ya | error
+  const estado = puesto || proceso
   const avisarAlta = useDeshacerAlta()
 
-  const texto = {
+  const texto = (alClub ? {
+    nada: 'Proponer al club',
+    guardando: 'Proponiendo…',
+    hecho: 'Propuesto al club',
+    ya: 'Ya estaba en el club',
+    error: 'No se ha podido proponer. Reintentar',
+  } : {
     nada: 'Añadir a mi estantería',
     guardando: 'Añadiendo…',
     hecho: 'Añadido a tu estantería',
     ya: 'Ya estaba en tu estantería',
     error: 'No se ha podido añadir. Reintentar',
-  }[estado]
-  const puesto = estado === 'hecho' || estado === 'ya'
+  })[estado]
+  const listo = estado === 'hecho' || estado === 'ya'
 
   return (
     <button
-      disabled={estado === 'guardando' || puesto}
+      disabled={estado === 'guardando' || listo}
       onClick={async () => {
         setEstado('guardando')
         try {
           const entrada = await onGuardar()
           setEstado('hecho')
-          avisarAlta(entrada, { onDeshecho: () => setEstado('nada') })
+          if (!alClub) avisarAlta(entrada, { onDeshecho: () => { setEstado('nada'); onDeshecho?.() } })
         } catch (e) {
           setEstado(e?.status === 409 ? 'ya' : 'error')
         }
       }}
       className={`mt-7 flex h-14 w-full items-center justify-center gap-2 rounded-xl2 text-[17px] font-bold transition-[transform,background-color,color] active:scale-[0.99] ${
-        puesto
+        listo
           ? 'border border-line bg-surface text-ink-dim'
           : estado === 'error'
             ? 'bg-surface-2 text-ink'
             : 'bg-accent text-on-accent'
       }`}
     >
-      {puesto && <IconCheck className="h-[18px] w-[18px] text-accent" />}
+      {listo && <IconCheck className="h-[18px] w-[18px] text-accent" />}
       {texto}
     </button>
   )
 }
 
-function OtrasLecturas({ libroId, exceptoId }) {
+function OtrasLecturas({ libroId, exceptoId, alSalir }) {
   const { player } = useAuth()
   const navegar = useNavigate()
   const [otras, setOtras] = useState(null)
@@ -346,7 +361,7 @@ function OtrasLecturas({ libroId, exceptoId }) {
       {personas.map(l => (
         <li key={l.id}>
           <button
-            onClick={() => navegar(`/quien/${l.player.id}?libro=${libroId}`)}
+            onClick={() => { alSalir?.(); navegar(`/quien/${l.player.id}?libro=${libroId}`) }}
             className="flex w-full items-center gap-3 py-2.5 text-left"
           >
             <Avatar jugador={l.player} size={32} />
