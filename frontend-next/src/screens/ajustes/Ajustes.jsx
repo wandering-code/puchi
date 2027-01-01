@@ -21,6 +21,7 @@ import { VISTAS, VISTAS_CANTOS, usarVista } from '../luniteca/estanteria'
 import { usarCantos } from '../../platform/diseno'
 import Vistazo from './Vistazo'
 import Techo from '../Techo'
+import FilaMarcapaginas from '../marcapaginas/Elegir'
 import TuPerfil, { FilaTuPerfil } from './TuPerfil'
 
 // Ajustes: cómo se ve la app, cómo se ve la estantería y lo demás.
@@ -56,6 +57,7 @@ export default function Ajustes() {
         <div className="ajustes-hoja">
           <Vista />
           <OrdenDeSecciones />
+          <FilaMarcapaginas Fila={Fila} />
         </div>
         </div>
       </section>

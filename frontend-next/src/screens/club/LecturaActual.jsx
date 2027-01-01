@@ -5,7 +5,7 @@ import { CabeceraTenida, LibroEnMesa } from '../luniteca/estanteria'
 import HojaInferior, { useHoja } from '../luniteca/HojaInferior'
 import { progressPct, totalPages } from '../luniteca/shelf'
 import { faltanPara } from './clubShelf'
-import ObjetivoDeLectura from './ObjetivoDeLectura'
+import ObjetivoDeLectura, { Releva } from './ObjetivoDeLectura'
 import { usarCantos } from '../../platform/diseno'
 
 // Lo que se viene a mirar entre quedada y quedada: qué libro toca, hasta qué
@@ -13,7 +13,7 @@ import { usarCantos } from '../../platform/diseno'
 // la cabecera de la Luniteca.
 //
 // `lecturas`: las entradas de quienes tienen el libro en su estantería.
-export default function LecturaActual({ entrada, lecturas, yo, esAdmin, onAbrir, onCambiado, techo }) {
+export default function LecturaActual({ entrada, lecturas, yo, esAdmin, onAbrir, onObjetivo, techo }) {
   const { club, book } = entrada
   const mia = lecturas.find(l => l.player?.id === yo.id)
   const sesion = club.next_session
@@ -29,7 +29,7 @@ export default function LecturaActual({ entrada, lecturas, yo, esAdmin, onAbrir,
             <div className="flex items-end justify-between gap-4">
               <div className="min-w-0">
                 <p className="text-[15px] text-white/85">{cuando ? `Quedada el ${cuando}` : 'Para la próxima quedada'}</p>
-                <ObjetivoDeLectura club={club} libro={book} esAdmin={esAdmin} onCambiado={onCambiado} variante="cabecera" />
+                <ObjetivoDeLectura club={club} libro={book} esAdmin={esAdmin} onObjetivo={onObjetivo} variante="cabecera" />
               </div>
               <Faltan faltan={faltanPara(entrada, mia)} />
             </div>
@@ -43,12 +43,15 @@ export default function LecturaActual({ entrada, lecturas, yo, esAdmin, onAbrir,
 
 function Faltan({ faltan }) {
   if (faltan == null) return null
-  if (faltan === 0) return <p className="shrink-0 pb-0.5 text-[15px] font-semibold">Ya has llegado</p>
   return (
-    <p className="shrink-0 text-right text-[15px] leading-tight text-white/85">
-      <b className="block font-display text-[34px] font-bold leading-none tracking-[-0.03em] text-white tabular-nums">{faltan}</b>
-      {faltan === 1 ? 'página te falta' : 'páginas te faltan'}
-    </p>
+    <Releva clave={faltan} className="shrink-0 items-end text-right text-[15px] leading-tight text-white/85">
+      {faltan === 0 ? <strong className="block pb-0.5 font-semibold text-white">Ya has llegado</strong> : (
+        <>
+          <b className="block font-display text-[34px] font-bold leading-none tracking-[-0.03em] text-white tabular-nums">{faltan}</b>
+          {faltan === 1 ? 'página te falta' : 'páginas te faltan'}
+        </>
+      )}
+    </Releva>
   )
 }
 
@@ -77,7 +80,7 @@ function Carrera({ lecturas, yo, meta, pagina }) {
               <em>{l.status === 'read' ? 'Terminado' : `${Math.round(x * 100)} %`}</em>
             </span>
           ))}
-          {meta != null && <u style={{ left: `${meta * 100}%` }}><span>{pagina}</span></u>}
+          {meta != null && <u style={{ transform: `translateX(${meta * 100}%)` }}><span>{pagina}</span></u>}
         </button>
         <PorDondeVan {...{ hoja, gente, yo, navegar }} />
       </>
@@ -94,7 +97,7 @@ function Carrera({ lecturas, yo, meta, pagina }) {
     <>
       <button onClick={hoja.abrir} aria-label="Por dónde va cada uno" className="carrera" style={{ '--filas': ultimas.length }}>
         <i />
-        {meta != null && <><i style={{ transform: `scaleX(${meta})` }} /><b style={{ left: `${meta * 100}%` }}><span>{pagina}</span></b></>}
+        {meta != null && <><i style={{ transform: `scaleX(${meta})` }} /><b style={{ transform: `translateX(${meta * 100}%)` }}><span>{pagina}</span></b></>}
         {gente.map(({ l, x, y }) => (
           <span key={l.player.id} data-yo={l.player.id === yo.id || undefined} style={{ left: `${x * 100}%`, '--y': y }}><Avatar jugador={l.player} size={34} /></span>
         ))}

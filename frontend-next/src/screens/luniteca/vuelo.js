@@ -59,6 +59,14 @@ function copiar(e) {
     dibujo.getContext('2d').drawImage(real, 0, 0, dibujo.width, dibujo.height)
     img.replaceWith(dibujo)
   })
+  // El marcapáginas es un dibujo, y al copiarlo sale en blanco. En la copia, además,
+  // se recoge detrás de la portada mientras vuela.
+  const marcas = e.querySelectorAll('.marca')
+  copia.querySelectorAll('.marca').forEach((m, i) => {
+    if (!marcas[i].hasAttribute('data-fuera')) return m.remove()
+    m.setAttribute('data-se-va', '')
+    marcas[i].querySelectorAll('canvas').forEach((c, j) => { if (c.width) m.children[j].getContext('2d').drawImage(c, 0, 0) })
+  })
   return copia
 }
 

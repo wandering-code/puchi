@@ -67,7 +67,7 @@ export default function Perfil() {
   const enFicha = abierto || ultimaFicha.current
   // El libro sale de la balda también aquí: con la vista de lomos puesta, que
   // en la estantería de otro se abrieran de golpe cantaba.
-  const { vuelo, abrirLibro, abrirSinVuelo, abrirEncima, cerrarFicha } = usarVuelo(ficha)
+  const { vuelo, abrirLibro, abrirSinVuelo, abrirEncima, cerrarFicha, paso } = usarVuelo(ficha, shelf)
 
   const idQuien = Number(id)
   const soyYo = player?.id === idQuien
@@ -220,6 +220,7 @@ export default function Perfil() {
             generos={[]}
             onCerrar={cerrarFicha}
             vuelo={vuelo}
+            paso={paso}
             soloLectura
             deQuien={quien}
             // Sin sacarte de su estantería: el botón dice ahí mismo si se ha

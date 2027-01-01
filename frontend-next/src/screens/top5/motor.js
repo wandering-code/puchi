@@ -24,11 +24,11 @@ const entre = (a, x, b) => Math.max(a, Math.min(b, x))
 // escala. Todos apoyados a la misma altura. Se deja sitio arriba para el número y
 // abajo para lo que se cuenta del libro.
 const ARRIBA = .22, DEBAJO = 42
-function medidasEnPantalla(libros) {
-  const tope = Math.max(150, Math.min(innerHeight * .4, 390, innerWidth * .82, innerHeight * (1 - ARRIBA) - DEBAJO - 250))
+function medidasEnPantalla(libros, sola) {
+  const tope = sola ? Math.min(innerHeight * .5, 400, innerWidth * .95) : Math.max(150, Math.min(innerHeight * .4, 390, innerWidth * .82, innerHeight * (1 - ARRIBA) - DEBAJO - 250))
   return libros.map(({ alto, grosor, forma }) => {
     let H = tope * entre(150, alto, 255) / 250, W = H * forma
-    const cabe = innerWidth * .56
+    const cabe = innerWidth * (sola ? .6 : .56)
     if (W > cabe) { H *= cabe / W; W = cabe }
     return { W, H, D: entre(8, H * grosor / alto, W * .6) }
   })
@@ -37,7 +37,9 @@ function medidasEnPantalla(libros) {
 // El lomo de una tapa dura es curvo: tiras estrechas a lo largo de un arco. De
 // cada una, lo que mide, dónde va y qué trozo del lomo enseña.
 export const TIRAS = 7
-function arco(D, b) {
+// Las hojas de una tapa dura, al revés: hundidas por el centro (la media caña).
+export const TIRAS_HOJAS = 5
+function arco(D, b, TIRAS) {
   const R = (D * D / 4 + b * b) / (2 * b), A = Math.asin(D / 2 / R), paso = 2 * A / TIRAS, largo = 2 * R * Math.sin(paso / 2)
   return Array.from({ length: TIRAS }, (_, i) => {
     const a = -A + paso * (i + .5), r = R * Math.cos(paso / 2)
@@ -55,7 +57,10 @@ function contorno(D, b, dentro) {
 }
 const recorte = puntos => `polygon(${puntos.map(([x, y]) => `${x.toFixed(2)}px ${y.toFixed(2)}px`).join()})`
 
-export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar, alTerminar }) {
+// `sola`: un libro suelto, el de una ficha. Sale ya cogido, no hay nada que contar
+// de él y, al tocarlo, se guarda. { alTocar, barra, marca }: el color de la barra al
+// volver y, si lo lleva, cómo se pinta su marcapáginas (Vitrina.jsx).
+export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar, alTerminar, sola = null }) {
   let libros = leer()
   const N = libros.length
   const $ = s => raiz.querySelector(s)
@@ -86,24 +91,26 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
   }
   const montar = () => {
     libros = leer()
-    medidas = medidasEnPantalla(libros)
+    medidas = medidasEnPantalla(libros, sola)
     alto = Math.max(...medidas.map(m => m.H))
-    centro = innerHeight * ARRIBA + alto / 2
+    centro = sola ? innerHeight * .48 : innerHeight * ARRIBA + alto / 2
     rueda.style.top = `${centro}px`
     pie.style.top = `${centro + alto / 2 + DEBAJO}px`
     piezas = [...rueda.querySelectorAll('.vit-libro')].map((e, i) => {
       const { W, H, D } = medidas[i], s = libros[i].dura ? Math.max(2, H * .014) : .5, q = libros[i].dura ? Math.max(2, W * .018) : 0
       // [ancho, alto, dónde] de cada cara. En tapa dura las tapas sobresalen `s` de
       // las hojas y tienen `q` de grueso; en blanda, las hojas van a ras.
-      const h = D - 2 * q, b = libros[i].dura ? D * .2 : 0, tiras = b ? arco(D, b) : []
+      const h = D - 2 * q, b = libros[i].dura ? D * .2 : 0, tiras = b ? arco(D, b, TIRAS) : [], pelo = b ? .8 : 0
+      const hondo = b ? Math.min(h * .15, W * .05) : 0, media = hondo ? arco(h, hondo, TIRAS_HOJAS) : []
       const FORMA = {
         dentro: [W, H, d => d.translate(0, 0, -D / 2 + q)], dentro2: [W, H, d => d.translate(0, 0, D / 2 - q).rotateAxisAngle(0, 1, 0, 180)],
         corte: [h, H - 2 * s, d => d.rotateAxisAngle(0, 1, 0, 90).translate(0, 0, W / 2 - s)],
         cabeza: [W - s, h, d => d.translate(-s / 2, 0, 0).rotateAxisAngle(1, 0, 0, 90).translate(0, 0, H / 2 - s)],
         pies: [W - s, h, d => d.translate(-s / 2, 0, 0).rotateAxisAngle(1, 0, 0, -90).translate(0, 0, H / 2 - s)],
         lomo: [D, H, d => d.rotateAxisAngle(0, 1, 0, -90).translate(0, 0, W / 2)],
-        detras: [W, H, d => d.rotateAxisAngle(0, 1, 0, 180).translate(0, 0, D / 2)],
-        cara: [W, H, d => d.translate(0, 0, D / 2)],
+        // Las dos tapas, un pelo metidas en el lomo: por la junta asomaba lo de dentro.
+        detras: [W + pelo, H, d => d.translate(-pelo / 2, 0, 0).rotateAxisAngle(0, 1, 0, 180).translate(0, 0, D / 2)],
+        cara: [W + pelo, H, d => d.translate(-pelo / 2, 0, D / 2)],
         // Entre las hojas y la curva del lomo, por arriba y por abajo: las hojas
         // siguen hasta la cabezada, y al borde, el grueso de la tapa.
         cofia: [b, D, d => d.translate(-W / 2 - b / 2, 0, 0).rotateAxisAngle(1, 0, 0, 90).translate(0, 0, H / 2 - s)],
@@ -117,6 +124,10 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
       tiras.forEach((x, k) => {
         FORMA[`tira-${k}`] = [x.largo + .7, H, d => d.translate(-W / 2 - x.sale, 0, x.z).rotateAxisAngle(0, 1, 0, x.giro - 90), { '--trozo': `${-k * x.largo + .35}px`, '--entera': `${entera}px` }]
       })
+      const anchas = media.reduce((n, x) => n + x.largo, 0)
+      media.forEach((x, k) => {
+        FORMA[`hojas-${k}`] = [x.largo + .7, H - 2 * s, d => d.translate(W / 2 - s - x.sale, 0, x.z).rotateAxisAngle(0, 1, 0, 90 + x.giro), { '--trozo': `${-(TIRAS_HOJAS - 1 - k) * x.largo + .35}px`, '--entera': `${anchas}px` }]
+      })
       for (const [k, z] of [['a', D / 2 - q / 2], ['b', -D / 2 + q / 2]]) {
         FORMA[`canto-${k}`] = [q, H, d => d.translate(W / 2, 0, z).rotateAxisAngle(0, 1, 0, 90)]
         FORMA[`arriba-${k}`] = [W, q, d => d.translate(0, -H / 2, z).rotateAxisAngle(1, 0, 0, 90)]
@@ -124,6 +135,9 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
       }
       if (b) {
         const fuera = contorno(D, b, 0), tela = contorno(D, b, q), papel = contorno(D, b, q + Math.max(1.6, D * .045))
+        // Por arriba se ve la misma curva de las hojas.
+        const hasta = W - s, orilla = media.map(x => [hasta - x.sale, h / 2 + x.z])
+        e.style.setProperty('--media', recorte([[0, 0], [hasta, 0], ...orilla, [hasta, h], [0, h]]))
         for (const [k, v] of [['--fuera', recorte(fuera)], ['--tela', recorte(tela)], ['--papel', recorte(papel)], ['--ribete', recorte([...fuera, ...tela.reverse()])], ['--q', `${q}px`]]) e.style.setProperty(k, v)
       }
       e.style.setProperty('--u', `${W / 100}px`)
@@ -136,7 +150,7 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
       })
       const sombra = e.previousElementSibling
       Object.assign(sombra.style, { width: `${W * 1.5}px`, height: `${W * .8}px`, left: `${-W * .75}px`, top: `${-W * .4}px` })
-      return { e, caras, sombra, W, H, D, b, tapa: e.querySelector('.vit-tapa'), brillo: e.querySelector('.vit-brillo'), pliegue: e.querySelector('.vit-cara > i') }
+      return { e, caras, sombra, W, H, D, b, s, q, h, mm: H / libros[i].alto, alto: libros[i].alto, tapa: e.querySelector('.vit-tapa'), brillo: e.querySelector('.vit-brillo'), pliegue: e.querySelector('.vit-cara > i'), relieve: e.querySelector('.vit-relieve') }
     })
     recortarSinopsis()
   }
@@ -155,7 +169,10 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
   function enRuleta(l, i, meneo = 0) {
     const radio = anchoRueda() * 1.16 * (1 + g * .55)
     let d = mod(i - pos); if (d > N / 2) d -= N
-    const a = d * 2 * Math.PI / Math.max(N, 3), c = Math.cos(a), s = Math.sin(a), delante = Math.max(0, c) ** 4
+    // Con dos, el de detrás descansa siempre asomado por la derecha, y al pasar da la
+    // vuelta entera por detrás. A medio camino exacto por los dos lados, saltaba de
+    // uno a otro con cualquier rebote.
+    const a = N === 2 ? Math.PI * (d - (1 - Math.cos(Math.PI * d)) / 6) : d * 2 * Math.PI / Math.max(N, 3), c = Math.cos(a), s = Math.sin(a), delante = Math.max(0, c) ** 4
     return {
       x: s * radio, y: (alto - l.H) / 2 * (1 - g * delante), z: (c - 1) * radio * .95 + g * delante * 120, rz: 0,
       rx: pitch * g * delante - 3 * delante, ry: -50 * s + delante * (27 + mez(meneo, yaw, g)), sx: 1, sy: 1, sz: 1, os: (1 - c) * .31, delante,
@@ -174,11 +191,40 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
     return O
   }
   const matriz = v => new DOMMatrix().translateSelf(v.x, v.y, v.z).rotateAxisAngleSelf(0, 0, 1, v.rz).rotateAxisAngleSelf(1, 0, 0, v.rx).rotateAxisAngleSelf(0, 1, 0, v.ry).scaleSelf(v.sx, v.sy, v.sz)
+  // El marcapáginas va en su lienzo, y hay que llevarlo a la vez que el libro.
+  const sinEscala = v => new DOMMatrix().rotateAxisAngleSelf(0, 0, 1, v.rz).rotateAxisAngleSelf(1, 0, 0, v.rx).rotateAxisAngleSelf(0, 1, 0, v.ry)
+  const marcar = (v, corrido, calma = 1) => sola?.marca?.(piezas[0], { x: innerWidth / 2, y: centro, lejos: LEJOS, corrido }, matriz(v), sinEscala(v), v, quieto ? 0 : calma)
+  // En el vuelo, el libro lo lleva el navegador y lo que se dibuja aquí siempre va un
+  // pelo por detrás: se descolgaba. Así que el lienzo vuela igual que el libro, por
+  // el mismo camino, y dentro de él solo se dibuja lo que gira.
+  const enPantalla = v => { const w = 1 - v.z / LEJOS; return { x: innerWidth / 2 + v.x / w, y: centro + v.y / w, sx: v.sx / w, sy: v.sy / w } }
+  const correr = (v, r) => { const p = enPantalla(v), kx = p.sx / r.sx, ky = p.sy / r.sy; return { kx, ky, tx: p.x - kx * r.x, ty: p.y - ky * r.y } }
+  const enCss = c => `translate(${c.tx}px, ${c.ty}px) scale(${c.kx}, ${c.ky})`
+  function llevarMarca(abrir, anims, tiempo) {
+    marcar(enVuelo(0))
+    const lienzo = raiz.querySelector('.marca-viva')
+    if (!lienzo) return
+    const este = vuelo, de = este.de[0], a = este.a[0], r = enPantalla(abrir ? a : de)
+    const pasos = Array.from({ length: PASOS + 1 }, (_, j) => correr(volando(de, a, curva(j / PASOS)), r))
+    lienzo.style.transform = abrir ? '' : enCss(pasos[PASOS])
+    anims.push(lienzo.animate(pasos.map(c => ({ transform: enCss(c) })), tiempo))
+    const pintar = fin => {
+      if (vuelo !== este) return
+      const k = fin === true ? 1 : entre(0, (este.reloj.currentTime || 0) / este.dura, 1), n = Math.min(PASOS - 1, Math.floor(k * PASOS)), f = k * PASOS - n, c = {}
+      for (const e in pasos[0]) c[e] = mez(pasos[n][e], pasos[n + 1][e], f)
+      // Al guardarlo, que llegue ya quieto a su sitio.
+      marcar(volando(de, a, curva(k)), c, abrir ? 1 : 1 - curva(k))
+      if (k < 1) requestAnimationFrame(pintar)
+    }
+    este.rematarMarca = () => pintar(true)
+    pintar()
+  }
   const seVe = w => -w.m31 * w.m41 - w.m32 * w.m42 + w.m33 * (LEJOS - w.m43) > 0
   const oscurecer = (x, os) => { if (x.os !== os) x.f.style.setProperty('--os', x.os = os) }
 
   function poner(l, v, conSombra = true) {
     const M = matriz(v), os = v.os.toFixed(2)
+    if (!vuelo) marcar(v)
     for (const x of l.caras) {
       const w = M.multiply(x.m), mira = seVe(w)
       // Las de espaldas, a cero y a mano: `backface-visibility` falla en Safari con
@@ -206,10 +252,10 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
     pie.style.transform = `translateX(${-fr * 90}px)`
     pie.style.pointerEvents = g > .5 ? 'none' : ''
     num.style.transform = `translateX(${-fr * innerWidth * .9}px)`
-    pista.style.opacity = g * .85
+    if (!sola) pista.style.opacity = g * .85
   }
   function sombrear(l, P) {
-    l.sombra.style.transform = proyectar(new DOMMatrix().translateSelf(P.x, alto / 2 + 22, P.z).rotateAxisAngleSelf(1, 0, 0, 90))
+    l.sombra.style.transform = proyectar(new DOMMatrix().translateSelf(P.x, alto / 2 + 22 + (sola?.bajo?.(l) || 0), P.z).rotateAxisAngleSelf(1, 0, 0, 90))
     l.sombra.style.opacity = 1 - g * P.delante * .6
   }
   function dibujar(ahora) {
@@ -240,19 +286,16 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
   // Todo el camino de un sitio a otro, en pasos, para cada cara que llegue a verse.
   const camino = (de, a) => piezas.map((l, i) => {
     const pasos = Array.from({ length: PASOS + 1 }, (_, j) => {
-      const e = curva(j / PASOS), v = entreDos(de[i], a[i], e)
-      v.z += Math.sin(e * Math.PI) * 60
-      return matriz(v)
+      return matriz(volando(de[i], a[i], curva(j / PASOS)))
     })
     return l.caras.map(x => {
       const ve = [], cuadros = pasos.map(M => { const w = M.multiply(x.m); ve.push(seVe(w)); return proyectar(w) })
       return ve.includes(true) ? { cuadros, ve } : null
     })
   })
+  const volando = (de, a, e) => { const v = entreDos(de, a, e); v.z += Math.sin(e * Math.PI) * 60; return v }
   const enVuelo = i => {
-    const e = curva(entre(0, (vuelo.reloj.currentTime || 0) / vuelo.dura, 1)), v = entreDos(vuelo.de[i], vuelo.a[i], e)
-    v.z += Math.sin(e * Math.PI) * 60
-    return v
+    return volando(vuelo.de[i], vuelo.a[i], curva(entre(0, (vuelo.reloj.currentTime || 0) / vuelo.dura, 1)))
   }
   const parar = () => { for (const x of vuelo.anims) x.cancel(); vuelo = null }
   function volar(de, a, abrir, hecho, alLlegar) {
@@ -262,7 +305,7 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
     const ahora = el => +getComputedStyle(el).opacity
     const fin = abrir ? 1 : 0
     // Primero lo que se lee y luego lo que se escribe.
-    const tenia = [fondo, velo, equis, num, ...raiz.querySelectorAll('.vit-lapiz'), ...piezas.flatMap(l => [l.sombra.firstElementChild, l.brillo, l.pliegue])].map(el => [el, ahora(el)])
+    const tenia = [fondo, velo, equis, num, ...(sola ? [pista] : []), ...raiz.querySelectorAll('.vit-lapiz'), ...piezas.flatMap(l => [l.sombra.firstElementChild, l.brillo, l.pliegue])].map(el => [el, ahora(el)])
     const pieTenia = ahora(pieza), tapas = cantos ? piezas.map(l => ahora(l.tapa)) : []
     piezas.forEach((l, i) => {
       l.caras.forEach((x, k) => {
@@ -283,12 +326,21 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
       if (!abrir && i && sitioDe(i) === sitioDe(0)) { fundir(l.e, [[1, 0], [1, .45], [0, .9], [0, 1]]).effect.updateTiming({ fill: 'forwards' }) }
       if (cantos) { l.tapa.style.opacity = 1 - fin; fundir(l.tapa, abrir ? [[tapas[i], 0], [0, .4], [0, 1]] : [[tapas[i], 0], [tapas[i], .6], [1, 1]]) }
     })
+    // El acabado de la portada de la ficha y sus esquinas, que no aparezcan de golpe.
+    if (sola) {
+      const { relieve, W } = piezas[0], cara = relieve.parentElement, caja = sitioDe(0), r = caja ? `${parseFloat(getComputedStyle(caja).borderRadius) * W / (caja.offsetWidth || W)}px` : '0px'
+      const tenia = ahora(relieve), era = getComputedStyle(cara).borderRadius
+      relieve.style.opacity = 1 - fin; cara.style.borderRadius = abrir ? '' : r
+      fundir(relieve, abrir ? [[tenia, 0], [0, .6], [0, 1]] : [[tenia, 0], [tenia, .4], [1, 1]])
+      anims.push(cara.animate(abrir ? [{ borderRadius: era }, { borderRadius: '0px' }] : [{ borderRadius: era }, { borderRadius: r }], { duration: dura, easing: CURVA }))
+    }
     let reloj
     for (const [el, o] of tenia) { el.style.opacity = fin; reloj ||= fundir(el, [[o, 0], [fin, 1]]); if (el !== fondo) fundir(el, [[o, 0], [fin, 1]]) }
     pieza.style.opacity = fin
     fundir(pieza, abrir ? [[pieTenia, 0], [pieTenia, .7], [1, 1]] : [[pieTenia, 0], [0, .5], [0, 1]])
     vuelo = { de, a, dura, reloj, anims }
-    reloj.onfinish = () => { vuelo = null; alLlegar(anims) }
+    if (sola?.marca) llevarMarca(abrir, anims, tiempo)
+    reloj.onfinish = () => { vuelo?.rematarMarca?.(); vuelo = null; alLlegar(anims) }
   }
   const alAbrirse = () => { fase = 'abierta'; base = performance.now(); if (!parado) seguir() }
   // Se toca a medio abrir: sigue desde donde va, y se va colocando sola.
@@ -303,16 +355,21 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
     dibujar(base)
   }
 
-  const esconder = () => { delete raiz.dataset.ve; delete document.documentElement.dataset.vitrina }
+  const esconder = () => { delete raiz.dataset.ve; sola?.recoger?.(); if (!sola) delete document.documentElement.dataset.vitrina }
   // Puesta encima de la franja, ya dibujada y con el camino calculado.
   let preparada = 0, salida = null, rematar = null
   const colocar = () => {
     montar()
-    pos = vel = meta = yaw = pitch = g = falta = 0; cogido = false; escrito = barra = -1
+    pos = vel = meta = yaw = pitch = vy = vp = falta = 0; g = sola ? 1 : 0; cogido = !!sola; escrito = barra = -1
     contar()
     const de = piezas.map(enFranja), a = piezas.map((l, i) => enRuleta(l, i))
     piezas.forEach((l, i) => { l.caras.forEach(x => { x.vista = null }); poner(l, de[i]); sombrear(l, a[i]); if (l.tapa) l.tapa.style.opacity = 1 })
-    for (const el of [fondo, velo, equis, num, pieza, ...raiz.querySelectorAll('.vit-lapiz'), ...piezas.flatMap(l => [l.sombra.firstElementChild, l.brillo, l.pliegue])]) el.style.opacity = 0
+    for (const el of [fondo, velo, equis, num, pieza, pista, ...raiz.querySelectorAll('.vit-lapiz'), ...piezas.flatMap(l => [l.sombra.firstElementChild, l.brillo, l.pliegue])]) el.style.opacity = 0
+    if (sola) {
+      const { relieve, W } = piezas[0], caja = sitioDe(0)
+      relieve.style.opacity = 1
+      relieve.parentElement.style.borderRadius = caja ? `${parseFloat(getComputedStyle(caja).borderRadius) * W / (caja.offsetWidth || W)}px` : ''
+    }
     salida = { de, a, hecho: camino(de, a) }
   }
   const ir = n => { interrumpir(); if (!cogido && N > 1) meta = Math.round(meta ?? pos) + n }
@@ -336,7 +393,8 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
     const { x, y, x0, y0, n, t0, v: v0, w: w0 } = dedo, ahora = performance.now(), tarde = ahora - n > 90
     const v = tarde ? 0 : v0, w = tarde ? 0 : w0, toca = Math.hypot(x - x0, y - y0) < 7 && ahora - t0 < 350
     dedo = null
-    if (toca) {
+    if (toca && sola) sola.alTocar()
+    else if (toca) {
       const m = medidas[mod(Math.round(pos))]
       if (cogido) soltar()
       else if (Math.abs(x0 - innerWidth / 2) < m.W * .62 && Math.abs(y0 - centro) < m.H * .62) { cogido = true; vy = vp = 0 }
@@ -386,9 +444,10 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
       rematar?.()
       clearTimeout(preparada)
       // La barra de abajo se queda detrás aunque se abra una ficha encima.
-      document.documentElement.dataset.vitrina = ''
+      if (!sola) document.documentElement.dataset.vitrina = ''
       // Vuelta a abrir cuando aún se estaba cerrando: sigue desde donde va.
       if (fase === 'cerrando') {
+        if (sola) { g = 1; cogido = true }
         const de = piezas.map((_, i) => enVuelo(i)), a = piezas.map((l, i) => enRuleta(l, i)), viejo = vuelo
         fase = 'abriendo'; barra = -1
         viejo.reloj.onfinish = null
@@ -425,7 +484,7 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
       volar(de, a, false, camino(de, a), llegar)
       if (viejo) for (const x of viejo.anims) x.cancel()
       pos = Math.round(mod(pos + .5) - .5); meta = pos; vel = g = yaw = pitch = falta = 0
-      ponerBarraDeFicha(null)
+      ponerBarraDeFicha(sola?.barra() ?? null)
     },
     // Con algo encima (la ficha de un libro, el editor) no se dibuja nada.
     parar(si) {
@@ -440,12 +499,13 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
     quitar() {
       cancelAnimationFrame(pedido); clearTimeout(preparada)
       if (vuelo) { vuelo.reloj.onfinish = null; parar() }
+      const estaba = fase !== 'cerrada'
       fase = 'cerrada'
       esconder()
       raiz.removeEventListener('pointerdown', alPosar); raiz.removeEventListener('pointermove', alMover)
       raiz.removeEventListener('pointerup', alSoltar); raiz.removeEventListener('pointercancel', alSoltar)
       window.removeEventListener('keydown', alPulsar); window.removeEventListener('resize', alCambiarTamano)
-      ponerBarraDeFicha(null)
+      if (!sola || estaba) ponerBarraDeFicha(sola?.barra() ?? null)
     },
   }
 }

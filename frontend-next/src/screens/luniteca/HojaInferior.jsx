@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'motion/react'
 import { IconX } from '../../ui/icons'
@@ -21,7 +21,15 @@ import { enfocar } from '../../platform/viewport'
 //
 // En portal a <body>: quien la abre vive dentro de contenedores con scroll y
 // transform propios, y desde ahí un elemento fijo no puede taparlo todo.
-export default function HojaInferior({ abierta, titulo, etiqueta, onCerrar, children, pie }) {
+//
+// SinHojas: lo que se pinta solo para verse (la ficha del libro de al lado, al
+// pasar de uno a otro) no levanta las suyas, que no se pueden abrir.
+export const SinHojas = createContext(false)
+export default function HojaInferior(props) {
+  return useContext(SinHojas) ? null : <Hoja {...props} />
+}
+
+function Hoja({ abierta, titulo, etiqueta, onCerrar, children, pie }) {
   const cuerpo = useRef(null)
   const arrastre = useArrastreParaCerrar(onCerrar, { umbral: 90, cuerpo: () => cuerpo.current })
   // El armazón de la hoja (portal, velo y panel) se queda montado y solo se

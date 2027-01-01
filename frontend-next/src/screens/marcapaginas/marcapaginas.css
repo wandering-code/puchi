@@ -1,0 +1,18 @@
+/* El marcapáginas de un libro quieto: detrás de la portada, y sale de ahí. */
+.ficha-3d:has(> .marca) { position: relative; isolation: isolate; }
+.marca { position: absolute; z-index: -1; inset: 0; pointer-events: none; }
+.marca > canvas { position: absolute; max-width: none; transition: transform .5s cubic-bezier(.22, 1, .3, 1), visibility 0s .5s; }
+.marca > :first-child { bottom: 100%; transform: translateY(105%); }
+.marca > :last-child { top: 100%; transform: translateY(-105%); }
+.marca:not([data-fuera]) > canvas { visibility: hidden; }
+/* Sin la franja de la hora encima, arriba no cabía. */
+.ficha-cartel:has(.marca):not(:has(> .ficha-cabeza)) { padding-top: max(calc(env(safe-area-inset-top, 0px) + 34px), 54px); }
+
+.marca[data-fuera] > canvas { transform: none; visibility: inherit; transition-delay: 0s; }
+.ficha-3d[data-fuera] > .marca { visibility: hidden; } .ficha-3d[data-fuera] > .marca > canvas { visibility: hidden; transition: none; }
+/* En la copia que vuela a la lista al cerrar: se recoge por el camino. */
+.marca[data-se-va] > :first-child { animation: marca-arriba .2s ease-in forwards; } .marca[data-se-va] > :last-child { animation: marca-abajo .2s ease-in forwards; }
+@keyframes marca-arriba { to { transform: translateY(105%); visibility: hidden; } }
+@keyframes marca-abajo { to { transform: translateY(-105%); visibility: hidden; } }
+/* En 3D: por encima del libro, que ya se encarga él de esconder lo que no se ve. */
+.vitrina > .marca-viva { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 400; pointer-events: none; transform-origin: 0 0; }

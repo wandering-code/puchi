@@ -118,7 +118,7 @@ function Todo({ shelf, ajeno }) {
                 <p><b>{euros(pagado.total / pagado.cuantos)}</b>por libro</p>
               </div>
               <Barras filas={pagado.anos} />
-              <p className="num-nota">{pagado.cuantos === 1 ? 'Cuenta el único libro' : `Cuentan los ${pagado.cuantos} libros`} con precio de los {shelf.length} que tienes. El año es el de cuando los añadiste a Puchi.</p>
+              <p className="num-nota">{pagado.cuantos === 1 ? 'Cuenta el único libro' : `Cuentan los ${pagado.cuantos} libros`} con precio de los {shelf.length} que tienes. El año es aproximado: el de cuando empezaste cada libro o, si es anterior, el de cuando lo añadiste a Puchi.</p>
             </>
           )}
         </div>

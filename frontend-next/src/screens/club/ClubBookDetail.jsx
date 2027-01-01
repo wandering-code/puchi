@@ -45,7 +45,7 @@ const COLOR_DE_ESTADO = {
 
 export default function ClubBookDetail({
   entrada, abierta = true, esAdmin = false, vuelo = null,
-  onCerrar, onCambiado, onEliminada,
+  onCerrar, onCambiado, onObjetivo, onEliminada,
 }) {
   const club = entrada.club
   const cantos = usarCantos()
@@ -126,7 +126,7 @@ export default function ClubBookDetail({
                 club={club}
                 libro={libro}
                 esAdmin={esAdmin}
-                onCambiado={onCambiado}
+                onObjetivo={onObjetivo}
               />
             </div>
           )}
@@ -159,7 +159,7 @@ export default function ClubBookDetail({
           {/* Después de la sinopsis y no antes: lo primero que se viene a leer
               de un libro es de qué va. Y para quien no es admin, un libro sin
               notas del club no enseña nada aquí. */}
-          <NotasDelClub club={club} esAdmin={esAdmin} onActualizar={actualizar} />
+          <NotasDelClub key={club.id} club={club} esAdmin={esAdmin} onActualizar={actualizar} />
 
           {/* Las puntuaciones solo cuando el club ha terminado el libro: a
               medias no dicen nada, y ver las de los demás antes de acabar
@@ -429,22 +429,23 @@ function NotasDelClub({ club, esAdmin, onActualizar }) {
 
   return (
     <Apartado titulo="Notas del club">
+      {/* El aviso, en el hueco del título: debajo empujaba lo que hay después. */}
+      <p aria-live="polite" className="pointer-events-none absolute right-0 top-1 text-sm text-read transition-opacity duration-300" style={{ opacity: guardado ? 1 : 0 }}>{guardado ? 'Guardado' : '\u00a0'}</p>
       <textarea
         value={texto}
         onChange={e => setTexto(e.target.value)}
         onBlur={alSalir}
         rows={3}
         placeholder="Por qué se eligió, qué edición, lo que haya que recordar…"
-        className="w-full resize-none rounded-xl2 bg-surface p-3 text-[15px] leading-relaxed outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line"
+        className="w-full resize-none rounded-xl2 bg-surface px-[17px] py-3.5 text-base leading-relaxed outline-none transition-shadow placeholder:text-ink-mute focus:shadow-[inset_0_0_0_2px_var(--color-accent)]"
       />
-      {guardado && <p className="mt-1 text-xs text-read">Guardado</p>}
     </Apartado>
   )
 }
 
 function Apartado({ titulo, children }) {
   return (
-    <section className="mb-8">
+    <section className="relative mb-8">
       <h3 className="mb-2 font-display text-xl font-bold tracking-[-0.02em]">{titulo}</h3>
       {children}
     </section>

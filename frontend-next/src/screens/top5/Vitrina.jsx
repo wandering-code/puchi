@@ -1,14 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { IconPencil, IconX } from '../../ui/icons'
+import { IconCamara, IconPencil, IconX } from '../../ui/icons'
 import { totalPages } from '../luniteca/shelf'
-import { TIRAS, arrancarVitrina } from './motor'
+import { RELIEVE_LIBRO } from '../luniteca/piezas'
+import { TIRAS, TIRAS_HOJAS, arrancarVitrina } from './motor'
+import { ponerPapel } from './papel'
 import { codigoDeBarras } from './datos'
+import { crearFisicas } from '../marcapaginas/fisicas'
+import { elPintor, loQueCuelga, sitioEnElLibro, traer } from '../marcapaginas/pintor'
+import '../marcapaginas/marcapaginas.css'
 
 // La vitrina. Está montada y escondida desde antes de abrirse, que levantarla en
 // el toque se notaba. Sale de la franja y avisa cuando los libros han vuelto a su
 // sitio (`onFin`). El movimiento, entero, en motor.js. `motor`: para prepararla.
-export default function Vitrina({ libros, cantos, abierta, pausada, sitioDe, onCerrar, onFin, onVerLibro, onEditar, directa, motor }) {
+export default function Vitrina({ libros, cantos, abierta, pausada, sitioDe, onCerrar, onFin, onVerLibro, onEditar, directa, motor, sola = null }) {
   const raiz = useRef(null)
   const [cual, setCual] = useState(0)
   const fin = useRef(onFin)
@@ -17,9 +22,13 @@ export default function Vitrina({ libros, cantos, abierta, pausada, sitioDe, onC
   const vivos = useRef(libros)
   vivos.current = libros
 
+  const suelto = useRef(sola)
+  suelto.current = sola
+
   useLayoutEffect(() => {
-    const m = arrancarVitrina({ raiz: raiz.current, leer: () => vivos.current, cantos, sitioDe, fondoDe: i => vivos.current[i].fondo, alPasar: setCual, alTerminar: () => fin.current() })
+    const m = arrancarVitrina({ raiz: raiz.current, leer: () => vivos.current, cantos, sitioDe, fondoDe: i => vivos.current[i].fondo, alPasar: setCual, alTerminar: () => fin.current(), sola: sola && { alTocar: () => suelto.current.alTocar(), barra: () => suelto.current.barra, ...conMarca(raiz, suelto) } })
     motor.current = m
+    ponerPapel(raiz.current)
     return () => m.quitar()
     // Con otros libros es otra vitrina (la `key` de Top5).
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -33,13 +42,13 @@ export default function Vitrina({ libros, cantos, abierta, pausada, sitioDe, onC
   const libro = libros[cual]
   const nota = libro.entry.rating
   return createPortal(
-    <div ref={raiz} role="dialog" aria-label="Vitrina de favoritos" inert={!abierta} className="vitrina" data-n={libros.length}>
+    <div ref={raiz} role="dialog" aria-label={sola ? `${libro.entry.book.title}, en 3D` : 'Vitrina de favoritos'} inert={!abierta} className="vitrina" data-sola={sola ? '' : undefined} data-n={libros.length}>
       <div className="vit-fondo" /><div className="vit-luz" />
       <div className="vit-num" aria-hidden>{cual + 1}</div>
       <div className="vit-rueda">
         {libros.map((l, i) => [
           <div key={`s${i}`} className="vit-sombra"><i /></div>,
-          <Libro key={i} libro={l} n={i + 1} cantos={cantos} />,
+          <Libro key={i} libro={l} n={i + 1} cantos={cantos} sola={!!sola} />,
         ])}
       </div>
       <div className="vit-pieza"><div className="vit-pie">
@@ -49,23 +58,50 @@ export default function Vitrina({ libros, cantos, abierta, pausada, sitioDe, onC
         {libro.frase && <p className="vit-frase">«{libro.frase}»</p>}
         <button data-pulsa="0.96" onClick={() => onVerLibro(libro.entry)}>Ver el libro</button>
       </div></div>
-      <p className="vit-pista" aria-hidden>Arrastra para girarlo. Toca para soltarlo.</p>
-      {onEditar && <button className="vit-x vit-lapiz" aria-label="Cambiar tu top 5" data-pulsa="0.9" onClick={onEditar}><IconPencil className="h-5 w-5" /></button>}
+      <p className="vit-pista" aria-hidden>Arrastra para girarlo. Toca para {sola ? 'guardarlo' : 'soltarlo'}.</p>
+      {onEditar && <button className="vit-x vit-lapiz" aria-label={sola ? 'Foto de la contraportada' : 'Cambiar tu top 5'} data-pulsa="0.9" onClick={onEditar}>{sola ? <IconCamara className="h-5 w-5" /> : <IconPencil className="h-5 w-5" />}</button>}
       <button className="vit-x" aria-label="Cerrar" data-pulsa="0.9" onClick={onCerrar}><IconX className="h-5 w-5" /></button>
     </div>,
     document.body,
   )
 }
 
+// El marcapáginas del libro suelto: el lienzo se pone al empezar a dibujarlo y se
+// quita al guardar el libro.
+function conMarca(raiz, suelto) {
+  const cual = () => { const m = suelto.current?.marca; return m && traer(m.marca).listo && elPintor() ? m : null }
+  let fisicas = null
+  return {
+    marca(l, donde, M, G, v, calma) {
+      const m = cual()
+      if (!m || !raiz.current) return
+      const pintor = elPintor()
+      if (pintor.lienzo.parentNode !== raiz.current) { pintor.lienzo.className = 'marca-viva'; raiz.current.append(pintor.lienzo); fisicas = null }
+      let pose = null
+      if (m.marca.fisicas) {
+        const s = sitioEnElLibro(l, m.donde), mm = l.mm, enMm = y => [s.x / mm, y / mm, s.z / mm]
+        fisicas ||= crearFisicas({ cuelga: loQueCuelga(m.marca, l.alto), ...m.marca.fisicas })
+        pose = fisicas.mover({ G, vuelta: v.ry, tras: [v.x / mm, v.y / mm, v.z / mm], arriba: enMm(-l.H / 2), abajo: enMm(l.H / 2), calma })
+      }
+      pintor.enVivo(m.marca, { ancho: innerWidth, alto: innerHeight, dpr: Math.min(3, devicePixelRatio || 1), ...donde }, l, m.donde, M, G, pose)
+    },
+    // Lo que cuelga, que la sombra del suelo tiene que quedar por debajo.
+    bajo: l => { const m = cual(); return m ? (loQueCuelga(m.marca, l.alto) + m.marca.abajo.alto) * l.mm : 0 },
+    recoger() { const p = suelto.current?.marca && elPintor(); if (p && p.lienzo.parentNode === raiz.current) p.soltar() },
+  }
+}
+
 // Un libro, cara a cara. El orden importa: lo de más adentro primero (el papel de
 // dentro de las tapas, las hojas, el grueso de las tapas y lo de fuera).
-function Libro({ libro, n, cantos }) {
+function Libro({ libro, n, cantos, sola }) {
   const { entry, dura, color, letra } = libro, b = entry.book
   const cara = c => ({ 'data-cara': c })
   return (
     <div className="vit-libro" data-dura={dura || undefined} style={{ '--c': color, '--tinta': letra }}>
       {dura && <><div {...cara('dentro')} className="vit-guarda" /><div {...cara('dentro2')} className="vit-guarda" /></>}
-      <div {...cara('corte')} className="vit-hojas" />
+      {dura
+        ? Array.from({ length: TIRAS_HOJAS }, (_, i) => <div key={i} {...cara(`hojas-${i}`)} className="vit-media"><span className="vit-hojas" /></div>)
+        : <div {...cara('corte')} className="vit-hojas" />}
       <div {...cara('cabeza')} className="vit-hojas" data-tumbada /><div {...cara('pies')} className="vit-hojas" data-tumbada />
       {dura && ['canto-b', 'arriba-b', 'abajo-b', 'canto-a', 'arriba-a', 'abajo-a'].map(c => <div key={c} {...cara(c)} className="vit-grueso" />)}
       {dura
@@ -83,6 +119,7 @@ function Libro({ libro, n, cantos }) {
       <div {...cara('cara')} className="vit-cara" style={b.cover_url ? { backgroundImage: `url("${b.cover_url}")` } : undefined}>
         {!b.cover_url && <b>{b.title}</b>}
         <i /><i className="vit-brillo" />
+        {sola && <i className="vit-relieve" style={{ background: b.cover_url ? RELIEVE_LIBRO : undefined }} />}
       </div>
     </div>
   )

@@ -27,7 +27,9 @@ export default function Sesiones({ entradaId, sesiones, totalPaginas, esAdmin, o
   const hoja = useHoja()
   const [editando, setEditando] = useState(null)   // la sesión que se está tocando, o null = nueva
 
-  function abrirNueva() { setEditando(null); hoja.abrir() }
+  // Cada nueva empieza vacía, aunque la anterior se acabe de guardar.
+  const [nuevas, setNuevas] = useState(0)
+  function abrirNueva() { setEditando(null); setNuevas(n => n + 1); hoja.abrir() }
   function abrirEdicion(s) { setEditando(s); hoja.abrir() }
 
   async function guardar(datos) {
@@ -109,7 +111,7 @@ export default function Sesiones({ entradaId, sesiones, totalPaginas, esAdmin, o
           // La key ata el formulario a lo que se está editando: la hoja vive
           // montada, así que sin ella al pasar de una sesión a otra (o a una
           // nueva) seguirían puestos los campos de la anterior.
-          key={editando?.id || 'nueva'}
+          key={editando?.id || `nueva-${nuevas}`}
           inicial={editando}
           totalPaginas={totalPaginas}
           onGuardar={guardar}
@@ -232,7 +234,7 @@ function FormularioSesion({ inicial, totalPaginas, onGuardar, onCancelar }) {
           primera versión era una lista de seis campos sueltos y no se
           entendía por qué el de la página estaba al final. */}
       <Bloque titulo="Cuándo">
-        <Campo etiqueta="Día">
+        <Campo etiqueta="Día" como="div">
           <CamposFecha value={dia} onChange={setDia} />
         </Campo>
 
@@ -247,6 +249,9 @@ function FormularioSesion({ inicial, totalPaginas, onGuardar, onCancelar }) {
           <input
             value={parte}
             onChange={e => setParte(e.target.value)}
+            // «Hecho» recoge el teclado; sin esto guardaba la sesión a medias.
+            enterKeyHint="done"
+            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } }}
             placeholder="Capítulos 1–5, Parte II…"
             className={ENTRADA}
           />
@@ -258,7 +263,7 @@ function FormularioSesion({ inicial, totalPaginas, onGuardar, onCancelar }) {
             onChange={e => setNotas(e.target.value)}
             rows={3}
             placeholder="Lo que se dijo, lo que quedó pendiente…"
-            className="w-full min-w-0 resize-none rounded-xl2 bg-surface p-3 text-[15px] leading-relaxed outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line"
+            className="w-full min-w-0 resize-none rounded-xl2 bg-surface p-3.5 text-base leading-relaxed outline-none transition-shadow placeholder:text-ink-mute focus:shadow-[inset_0_0_0_2px_var(--color-accent)]"
           />
         </Campo>
       </Bloque>
@@ -270,7 +275,7 @@ function FormularioSesion({ inicial, totalPaginas, onGuardar, onCancelar }) {
           aparte y no como "otra casilla". */}
       <Bloque titulo="Para la próxima" nota="Se pone también como objetivo del libro, a la vista de todo el club.">
         <Campo etiqueta="Hasta la página">
-          <CampoPagina valor={pagina} onCambiar={setPagina} total={totalPaginas} variante="campo" />
+          <CampoPagina valor={pagina} onCambiar={setPagina} total={totalPaginas} />
         </Campo>
       </Bloque>
 
@@ -301,7 +306,7 @@ function FormularioSesion({ inicial, totalPaginas, onGuardar, onCancelar }) {
   )
 }
 
-const ENTRADA = 'h-12 w-full min-w-0 rounded-xl2 bg-surface px-3.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line'
+const ENTRADA = 'h-12 w-full min-w-0 rounded-xl2 bg-surface px-3.5 text-base text-ink outline-none transition-shadow placeholder:text-ink-mute focus:shadow-[inset_0_0_0_2px_var(--color-accent)]'
 
 // Un grupo de campos con su encabezado. Lo que ordena el formulario.
 function Bloque({ titulo, nota = null, children }) {
@@ -320,12 +325,14 @@ function Bloque({ titulo, nota = null, children }) {
 // Sin `first:mt-0`: cuando dos Campos van uno al lado del otro dentro de una
 // rejilla, solo el primero es `:first-child` y perdía el margen de arriba —
 // las dos columnas quedaban descuadradas en vertical. Visto en el móvil.
-function Campo({ etiqueta, className = '', children }) {
+// `como`: 'div' si dentro hay varios controles; en un <label>, tocar el rótulo
+// abriría el primero.
+function Campo({ etiqueta, como: Caja = 'label', className = '', children }) {
   return (
-    <label className={`mt-3 block min-w-0 ${className}`}>
+    <Caja className={`mt-3 block min-w-0 ${className}`}>
       <span className="mb-1.5 block px-1 text-[13px] text-ink-dim">{etiqueta}</span>
       {children}
-    </label>
+    </Caja>
   )
 }
 

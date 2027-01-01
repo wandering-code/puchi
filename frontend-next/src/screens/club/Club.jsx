@@ -91,6 +91,21 @@ export default function Club() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Hasta qué página se lee: se ve al momento y, si no llega a guardarse, vuelve
+  // a lo que hubiera.
+  const ponerObjetivo = useCallback(async (id, pagina) => {
+    const con = e => (e?.club.id === id ? { ...e, club: { ...e.club, next_page: pagina } } : e)
+    setEntradas(previas => previas && previas.map(con))
+    ficha.reemplazar(con)
+    try {
+      await api(`/shelf/club/${id}`, { method: 'PATCH', body: { next_page: pagina } })
+    } catch (err) {
+      cargar()
+      throw err
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cargar])
+
   useEffect(() => { esperarA(cargar(), recordado('club') ? 700 : undefined) }, [cargar])
 
   // Todo lo que cambia lo que se ve en esta lista: un libro propuesto o
@@ -129,7 +144,7 @@ export default function Club() {
   return (
     <div className="pb-6">
       {actual
-        ? <LecturaActual entrada={actual} lecturas={lecturas || []} yo={player} esAdmin={admin} onAbrir={abrirLibro} onCambiado={cargar} techo={<Techo sobreColor titulo="Club de lectura" />} />
+        ? <LecturaActual entrada={actual} lecturas={lecturas || []} yo={player} esAdmin={admin} onAbrir={abrirLibro} onObjetivo={ponerObjetivo} techo={<Techo sobreColor titulo="Club de lectura" />} />
         : <Techo titulo="Club de lectura" />}
 
       <Mandos
@@ -196,6 +211,7 @@ export default function Club() {
           vuelo={vuelo}
           onCerrar={cerrarFicha}
           onCambiado={cargar}
+          onObjetivo={ponerObjetivo}
           onEliminada={() => { cerrarFicha(); cargar() }}
         />
       )}

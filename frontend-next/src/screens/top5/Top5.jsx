@@ -4,17 +4,13 @@ import './top5.css'
 import { trasArranque } from '../../platform/arranque'
 import { useCapa } from '../../platform/capas'
 import { usarCantos } from '../../platform/diseno'
-import { colorConocido, colorDePortada } from '../luniteca/colorPortada'
-import { proporcionConocida, proporcionFoto } from '../luniteca/proporcionLomo'
-import { oscurecer } from '../luniteca/estanteria'
 import { useHoja } from '../luniteca/HojaInferior'
 import { IconPencil, IconTrofeo } from '../../ui/icons'
 import EditorTop from './EditorTop'
 import Vitrina from './Vitrina'
-import { librosDelTop, medidasReales, usarContraportadas } from './datos'
+import { librosDelTop, usarContraportadas } from './datos'
+import { usarLibros, usarToque } from './libros'
 
-const SIN_COLOR = '#4a3f44'
-const FORMA = .655
 // Cuánto ocupa cada uno en la franja: en «Portadas», el ancho de la tapa; en
 // «Cantos», el largo de la tira.
 const ANCHOS = [23.5, 19.5, 18, 16.5, 15]
@@ -50,7 +46,7 @@ export default function Top5({ idQuien, top, shelf, tuyo = false, onCambiar, onV
   const sitioDe = useCallback(i => { const e = fila.current?.children[i]; return e?.querySelector('.top5-libro') || e || (fila.current?.matches('[data-uno]') ? fila.current.firstElementChild : null) }, [])
 
   const abre = {
-    onPointerDown: () => motor.current?.preparar(), onClick: () => vitrina.abrir(),
+    onPointerDown: () => motor.current?.preparar(), onClick: () => vitrina.abrir(), ...usarToque(() => vitrina.abrir()),
     'aria-label': `Abrir la vitrina: ${elegidos.map(x => x.entry.book.title).join(', ')}`,
   }
   const abierta = (levantada || fuera) && elegidos.length > 0 && (
@@ -122,56 +118,4 @@ export default function Top5({ idQuien, top, shelf, tuyo = false, onCambiar, onV
       {edicion}
     </section>
   )
-}
-
-// Todo lo que hace falta de cada uno para dibujarlo: color, forma de la portada,
-// medidas, y lo de detrás. Las imágenes se traen por adelantado: al abrir tienen
-// que estar.
-function usarLibros(elegidos, fotos) {
-  const [, repintar] = useState(0)
-  const artes = useRef(new Map())
-  useEffect(() => {
-    let vale = true
-    const listo = () => { if (vale) repintar(n => n + 1) }
-    trasArranque(() => {
-      for (const { entry } of elegidos) {
-        const { cover_url: portada, spine_url: lomo } = entry.book, foto = fotos[entry.book.id]
-        for (const url of [portada, lomo, foto]) if (url) { const img = new Image(); img.src = url; img.decode?.().catch(() => {}) }
-        if (!portada) continue
-        if (colorConocido(portada) === undefined) colorDePortada(portada, { ahora: true }).then(listo)
-        if (!proporcionConocida(portada)) proporcionFoto(portada).then(listo)
-        if (!foto && !artes.current.has(portada)) { artes.current.set(portada, null); difuminar(portada).then(a => { artes.current.set(portada, a); listo() }) }
-      }
-    })
-    return () => { vale = false }
-  }, [elegidos, fotos])
-  return elegidos.map(x => {
-    const { book } = x.entry
-    const paleta = colorConocido(book.cover_url), color = paleta?.color || SIN_COLOR
-    return {
-      ...x, ...medidasReales(x.entry, x.tapa), color, fondo: oscurecer(color), letra: paleta?.luz >= 58 ? '#1b1517' : '#fff',
-      forma: Math.min(.82, Math.max(.56, proporcionConocida(book.cover_url) || FORMA)),
-      foto: fotos[book.id] || null, arte: artes.current.get(book.cover_url) || null,
-    }
-  })
-}
-
-// La portada del revés y en unos pocos píxeles, que al estirarse queda difuminada.
-function difuminar(url) {
-  return new Promise(res => {
-    const img = new Image()
-    if (new URL(url, location.href).origin !== location.origin) img.crossOrigin = 'anonymous'
-    img.onerror = () => res(null)
-    img.onload = () => {
-      try {
-        const l = document.createElement('canvas'), c = l.getContext('2d')
-        l.width = 14; l.height = 21
-        c.imageSmoothingQuality = 'high'
-        c.translate(14, 0); c.scale(-1, 1)
-        c.drawImage(img, 0, 0, 14, 21)
-        res(l.toDataURL())
-      } catch { res(null) }
-    }
-    img.src = url
-  })
 }

@@ -36,6 +36,10 @@
 .top5-mini { display: grid; place-items: center; } .top5-mini > i { display: block; height: 28px; background: var(--c) center/100% 100%; }
 .top5-boton[data-fuera] .top5-mini { visibility: hidden; }
 .vitrina { position: fixed; inset: 0; z-index: 45; overflow: hidden; color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; visibility: hidden; }
+/* Un libro suelto, encima de su ficha y debajo de las hojas que suben. */
+.vitrina[data-sola] { z-index: 59; } .vitrina[data-sola] :is(.vit-num, .vit-pieza) { display: none !important; } .vit-cara > .vit-relieve { box-shadow: inset 0 0 0 1px var(--filo-portada); border-radius: inherit; } .vitrina[data-sola] .vit-pista { color: rgb(255 255 255 / .85); }
+.ficha-3d { display: block; width: 100%; -webkit-touch-callout: none; }
+.ficha-portada .ficha-3d[data-fuera] .sombra-portada { background: none; box-shadow: none; transition: box-shadow .25s; } .ficha-3d[data-fuera] .sombra-portada > *, .ficha-3d[data-fuera] .sombra-portada::after, .ficha-3d[data-fuera] .sombra-portada::before { visibility: hidden; }
 .vitrina[data-ve] { visibility: visible; }
 .vitrina[data-ve="casi"] { opacity: .01; pointer-events: none; }
 .vit-fondo, .vit-luz, .vit-num, .vit-pie { will-change: opacity; }
@@ -64,14 +68,25 @@
 .vit-cofia { background: color-mix(in srgb, var(--c), #000 45%); clip-path: var(--fuera); }
 /* La cabezada, a rayas de tela, y las mismas hojas que por arriba. */
 .vit-cofia > i { position: absolute; inset: 0; clip-path: var(--tela); background: repeating-linear-gradient(0deg, #f4ead6 0 1.5px, color-mix(in srgb, var(--c), #7a1f1f 55%) 1.5px 3px); }
-.vit-cofia > div { position: absolute; inset: 0; clip-path: var(--papel); background: #dacfb9; } .vit-cofia span { position: absolute; inset: var(--q) 0; } .vit-cofia > div::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / .3), transparent 75%); }
+.vit-cofia > div { position: absolute; inset: 0; clip-path: var(--papel); background: #dacfb9; } .vit-cofia span { position: absolute; inset: var(--q) 0; }
 .vit-borde { background: color-mix(in srgb, var(--c), #fff 10%); clip-path: var(--ribete); }
 .vit-rotulo { position: absolute; left: 50%; top: 50%; display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 6); width: calc(var(--u) * 134); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--u) * -67); transform: rotate(90deg); white-space: nowrap; }
 .vit-rotulo b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 700 min(calc(var(--d) * .56), calc(var(--u) * 11))/1.2 var(--font-display); letter-spacing: -.01em; } .vit-rotulo b[data-largo] { font-size: min(calc(var(--d) * .5), calc(var(--u) * 7.4)); }
 .vit-rotulo small { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; font: 500 min(calc(var(--d) * .38), calc(var(--u) * 5.4))/1.2 var(--font-sans); opacity: .85; }
-.vit-hojas { background: repeating-linear-gradient(90deg, #efe6d4 0 1px, #dacfb9 1px 2px); } .vit-hojas[data-tumbada] { background: repeating-linear-gradient(0deg, #efe6d4 0 1px, #dacfb9 1px 2px); }
-/* Metidas entre dos tapas duras, las hojas reciben su sombra. */
-.vit-hojas::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / .26), transparent 14% 86%, rgb(0 0 0 / .26)); } .vit-hojas[data-tumbada]::before { background: linear-gradient(rgb(0 0 0 / .26), transparent 14% 86%, rgb(0 0 0 / .26)); }
+/* El papel lo pinta papel.js. Encima, la luz: de una tapa a otra en el canto, y
+   desde el lomo hacia fuera por arriba y por abajo. */
+.vit-hojas { background: #e6dcc8 var(--hojas, none) center/120px 400px; } .vit-hojas[data-tumbada] { background: #e6dcc8 var(--hojas-tumbadas, none) center/400px 120px; }
+.vit-hojas::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(52 36 16 / .3), rgb(52 36 16 / .08) 9%, transparent 24% 78%, rgb(52 36 16 / .07) 92%, rgb(52 36 16 / .24)); }
+.vit-hojas[data-tumbada]::before { background: linear-gradient(rgb(52 36 16 / .26), transparent 12% 88%, rgb(52 36 16 / .26)), linear-gradient(90deg, rgb(52 36 16 / .2), rgb(52 36 16 / .07) 35%, transparent 75%); }
+/* La curva junto al lomo es otra pieza, y se tiene que ver como la misma: su
+   sombra acaba donde empieza la de la tapa, y las hojas siguen en el mismo punto. */
+.vit-hojas[data-tumbada] { background-position: -60px 50%; } .vit-cofia .vit-hojas { background-position: calc(100% + 340px) 50%; }
+.vit-cofia .vit-hojas::before { background: linear-gradient(rgb(52 36 16 / .26), transparent 12% 88%, rgb(52 36 16 / .26)), linear-gradient(90deg, rgb(52 36 16 / .42), rgb(52 36 16 / .2)); }
+/* En tapa dura, entre dos tapas y hundidas: la de delante les da sombra y la luz
+   cae en la mitad de detrás. */
+.vit-media > .vit-hojas { position: absolute; inset: 0 auto 0 var(--trozo); width: var(--entera); }
+.vit-media > .vit-hojas::before { background: linear-gradient(90deg, rgb(44 30 12 / .58), rgb(44 30 12 / .3) 14%, rgb(44 30 12 / .13) 42%, rgb(255 250 238 / .16) 74%, transparent 88%, rgb(44 30 12 / .3)), linear-gradient(rgb(44 30 12 / .2), transparent 3% 97%, rgb(44 30 12 / .2)); }
+.vit-libro[data-dura] > .vit-hojas { clip-path: var(--media); }
 .vit-guarda { background: #d8ccb6; box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--c), #000 12%); }
 .vit-grueso { background: color-mix(in srgb, var(--c), #fff 10%); }
 .vit-detras { background: color-mix(in srgb, var(--c), #000 30%); }
