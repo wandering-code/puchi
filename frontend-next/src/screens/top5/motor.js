@@ -155,7 +155,10 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
   function enRuleta(l, i, meneo = 0) {
     const radio = anchoRueda() * 1.16 * (1 + g * .55)
     let d = mod(i - pos); if (d > N / 2) d -= N
-    const a = d * 2 * Math.PI / Math.max(N, 3), c = Math.cos(a), s = Math.sin(a), delante = Math.max(0, c) ** 4
+    // Con dos, el de detrás descansa siempre asomado por la derecha, y al pasar da la
+    // vuelta entera por detrás. A medio camino exacto por los dos lados, saltaba de
+    // uno a otro con cualquier rebote.
+    const a = N === 2 ? Math.PI * (d - (1 - Math.cos(Math.PI * d)) / 6) : d * 2 * Math.PI / Math.max(N, 3), c = Math.cos(a), s = Math.sin(a), delante = Math.max(0, c) ** 4
     return {
       x: s * radio, y: (alto - l.H) / 2 * (1 - g * delante), z: (c - 1) * radio * .95 + g * delante * 120, rz: 0,
       rx: pitch * g * delante - 3 * delante, ry: -50 * s + delante * (27 + mez(meneo, yaw, g)), sx: 1, sy: 1, sz: 1, os: (1 - c) * .31, delante,
