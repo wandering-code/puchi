@@ -21,6 +21,7 @@ import { seEstaLeyendo, usarMarcapaginas } from '../marcapaginas/datos'
 import { medidasReales, usarMiTop } from '../top5/datos'
 import PantallaFicha from './PantallaFicha'
 import HojaInferior, { SinHojas, useHoja } from './HojaInferior'
+import NotaDeFuera from './NotaDeFuera'
 import { HojaSugerencia, Relacionados, useRelacionados } from './Relacionados'
 import { useDeshacerAlta } from './deshacerAlta'
 import { CON_AUDIOLIBROS } from '../../platform/variante'
@@ -198,6 +199,7 @@ function Contenido({
   return (
     <>
       {!cantos && <Titular libro={libro} paginas={totalPages(entry)} />}
+      <NotaDeFuera id={libro.id} libro={libro} lista={relacionadosListos} className="al-centro mt-2 flex justify-center" />
       {/* De quién es lo que se está mirando: si no, no se sabe de quién son
           esas fechas ni esa nota. */}
       {soloLectura && deQuien && (

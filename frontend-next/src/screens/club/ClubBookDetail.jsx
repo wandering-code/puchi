@@ -14,6 +14,7 @@ import SelectorLomo from '../luniteca/SelectorLomo'
 import { medidas, usarAnchoLomo } from '../luniteca/Lomos'
 import { TamanoLibro } from '../luniteca/BookEditForm'
 import Avatar, { NombreJugador } from '../../ui/Avatar'
+import NotaDeFuera from '../luniteca/NotaDeFuera'
 import BotonPeligro from '../../ui/BotonPeligro'
 import { CLUB_STATUS_LABEL, CLUB_STATUS_ORDER, fechaCorta } from './clubShelf'
 import ObjetivoDeLectura from './ObjetivoDeLectura'
@@ -101,6 +102,7 @@ export default function ClubBookDetail({
       <div>
         <div>
           {!cantos && <Titular libro={libro} paginas={paginas} />}
+          <NotaDeFuera id={libro.id} libro={libro} lista={abierta} className="al-centro mt-2 flex justify-center" />
 
           <div className="al-centro mt-5 flex flex-wrap items-center justify-center gap-2">
             <EstadoDelClub club={club} esAdmin={esAdmin} onCambiar={cambiarEstado} />

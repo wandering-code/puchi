@@ -28,6 +28,7 @@ import audiolibros_peticiones
 import avisos_audiolibros
 import push
 import novedades
+import valoraciones
 import eventos
 
 
@@ -1474,6 +1475,7 @@ app.include_router(avisos_audiolibros.router)
 app.include_router(push.router)
 app.include_router(novedades.router)
 app.include_router(eventos.router)
+app.include_router(valoraciones.router)
 
 app.add_middleware(
     CORSMiddleware,

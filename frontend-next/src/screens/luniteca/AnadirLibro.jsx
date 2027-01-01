@@ -5,11 +5,12 @@ import { recordado, recordar } from '../../platform/memoria'
 import { enfocar } from '../../platform/viewport'
 import { Cover } from './piezas'
 import PantallaInferior from './PantallaInferior'
-import HojaInferior, { useHoja } from './HojaInferior'
+import { useHoja } from './HojaInferior'
 import AltaManual from './AltaManual'
 import AltaPorPasos from './AltaPorPasos'
 import EscanerISBN from './EscanerISBN'
 import ImportarLibros from './ImportarLibros'
+import { HojaSugerencia } from './Relacionados'
 import { useDeshacerAlta } from './deshacerAlta'
 import { IconArrowLeft, IconCheck, IconCodigo, IconImportar, IconPencil, IconPlus, IconSearch, IconX } from '../../ui/icons'
 
@@ -138,6 +139,7 @@ function usarBusqueda(q) {
 
 function Buscador({ consulta, onAnadido, alClub, estanteria, onMano, onImportar }) {
   const { libros, error, vale, buscando } = usarBusqueda(consulta)
+  const ficha = usarFicha({ alClub, onAnadido })
   if (!consulta || !vale) return <Inicio alClub={alClub} estanteria={estanteria} onAnadido={onAnadido} onMano={onMano} onImportar={onImportar} />
   return (
     <div aria-busy={buscando}>
@@ -150,7 +152,7 @@ function Buscador({ consulta, onAnadido, alClub, estanteria, onMano, onImportar 
         ))
         : libros.map((libro, i) => (
           <div key={libro.book_id ?? libro.open_lib_key ?? `${libro.title}-${i}`} className="entra" style={{ '--entra-desde': 'translateY(16px)', '--entra-dura': '360ms', '--entra-espera': `${Math.min(i, 7) * 26}ms` }}>
-            <Resultado libro={libro} onAnadido={onAnadido} alClub={alClub} />
+            <Resultado libro={libro} alClub={alClub} {...ficha.para(libro)} />
           </div>
         ))}
       {error && <p className="py-3 text-[15px] text-danger">{error}</p>}
@@ -161,16 +163,41 @@ function Buscador({ consulta, onAnadido, alClub, estanteria, onMano, onImportar 
         nota={buscando ? 'Buscando…' : libros?.length ? 'Si no es ninguno de estos' : 'No lo hemos encontrado'}
         onClick={onMano}
       />
+      {ficha.hoja}
     </div>
   )
+}
+
+// La ficha de un libro que aún no es tuyo: portada, nota de otros lectores y
+// sinopsis, para decidir. Se puede añadir desde ella o desde el botón de la
+// lista, así que lo ya puesto se apunta aquí, en un solo sitio para los dos.
+const claveDe = l => l.book_id ?? l.open_lib_key ?? `${l.title}|${l.author}|${l.isbn}`
+function usarFicha({ alClub, onAnadido }) {
+  const hoja = useHoja(null)
+  const [puestos, setPuestos] = useState({})   // clave → 'hecho' | 'ya'
+  const apuntar = (libro, estado) => setPuestos(p => ({ ...p, [claveDe(libro)]: estado }))
+  const alAnadir = (libro, entrada) => {
+    apuntar(libro, entrada ? 'hecho' : 'ya')
+    if (entrada) onAnadido(entrada)
+  }
+  const alDeshacer = libro => apuntar(libro, null)
+  const puestoDe = libro => puestos[claveDe(libro)] ?? null
+  return {
+    para: libro => ({
+      puesto: puestoDe(libro),
+      onAnadido: alAnadir,
+      onDeshecho: alDeshacer,
+      onAbrir: () => hoja.abrir({ ...libro, in_shelf: !!puestoDe(libro) || (!alClub && !!libro.added_by_me) }),
+    }),
+    hoja: <HojaSugerencia hoja={hoja} onAnadido={alAnadir} onDeshecho={alDeshacer} origen="search" alClub={alClub} />,
+  }
 }
 
 // Sin nada escrito: lo que la gente ha ido añadiendo, para coger de ahí.
 const MURO = 'alta:muro'
 function Inicio({ alClub, estanteria, onAnadido, onMano, onImportar }) {
   const [todos, setTodos] = useState(() => recordado(MURO) ?? null)
-  const hoja = useHoja()
-  const [elegido, setElegido] = useState(null)
+  const ficha = usarFicha({ alClub, onAnadido })
   useEffect(() => {
     let vigente = true
     api('/activity/feed?limit=120').then(r => {
@@ -205,7 +232,7 @@ function Inicio({ alClub, estanteria, onAnadido, onMano, onImportar }) {
             {libros.map((b, i) => (
               <button
                 key={b.id}
-                onClick={() => { setElegido(b); hoja.abrir() }}
+                onClick={ficha.para(b).onAbrir}
                 aria-label={`${b.title}, ver y añadir`}
                 className="entra libro-pulsa block w-full"
                 style={{ '--entra-desde': 'translateY(22px) scale(.94)', '--entra-dura': '500ms', '--entra-espera': `${80 + i * 22}ms` }}
@@ -218,9 +245,7 @@ function Inicio({ alClub, estanteria, onAnadido, onMano, onImportar }) {
       )}
       <Fila Icono={IconPencil} titulo="Apuntarlo a mano" nota="Para lo que no salga en la búsqueda" onClick={onMano} />
       {!alClub && <Fila Icono={IconImportar} titulo="Traer una lista entera" nota="De Goodreads o de una hoja de cálculo" onClick={onImportar} />}
-      <HojaInferior abierta={hoja.abierta} titulo={alClub ? 'Proponer este libro' : 'Añadir este libro'} onCerrar={hoja.cerrar}>
-        {elegido && <div className="pb-3"><Resultado key={elegido.id} libro={elegido} onAnadido={onAnadido} alClub={alClub} /></div>}
-      </HojaInferior>
+      {ficha.hoja}
     </>
   )
 }
@@ -237,11 +262,12 @@ function Fila({ Icono, titulo, nota, onClick }) {
   )
 }
 
-function Resultado({ libro, onAnadido, alClub }) {
+function Resultado({ libro, puesto, onAbrir, onAnadido, onDeshecho, alClub }) {
   // "Ya lo tienes" es de TU estantería: en el club no dice nada, porque lo que
   // importa ahí es si el libro ya está propuesto, y eso no lo trae la búsqueda
   // — lo contesta el servidor con un 409 al intentarlo.
-  const [estado, setEstado] = useState(!alClub && libro.added_by_me ? 'ya' : 'quieto')
+  const [proceso, setEstado] = useState('quieto')   // quieto | anadiendo | error
+  const estado = puesto || (!alClub && libro.added_by_me ? 'ya' : proceso)
   const avisarAlta = useDeshacerAlta()
 
   async function anadir() {
@@ -250,12 +276,12 @@ function Resultado({ libro, onAnadido, alClub }) {
       const entrada = alClub
         ? await api('/shelf/club', { method: 'POST', body: { ...libro } })
         : await api('/shelf/personal', { method: 'POST', body: { ...libro, status: 'want_to_read', origin: 'search' } })
-      onAnadido(entrada)
-      setEstado('hecho')
-      if (!alClub) avisarAlta(entrada, { onDeshecho: () => setEstado('quieto') })
+      onAnadido(libro, entrada)
+      setEstado('quieto')
+      if (!alClub) avisarAlta(entrada, { onDeshecho: () => onDeshecho(libro) })
     } catch (err) {
       // 409 no es un fallo, es la respuesta: el libro ya estaba.
-      if (err?.status === 409) { setEstado('ya'); return }
+      if (err?.status === 409) { onAnadido(libro, null); setEstado('quieto'); return }
       setEstado('error')
       setTimeout(() => setEstado('quieto'), 2000)
     }
@@ -268,12 +294,14 @@ function Resultado({ libro, onAnadido, alClub }) {
   const datos = [libro.year, libro.num_pages && `${libro.num_pages} páginas`].filter(Boolean).join(' · ')
   return (
     <div className="flex items-center gap-4 py-[11px]">
-      <div className="w-[62px] shrink-0"><Cover url={libro.cover_url} title={libro.title} enHueco /></div>
-      <div className="min-w-0 flex-1">
-        <p className="line-clamp-3 text-base font-semibold leading-tight">{libro.title}</p>
-        <p className="mt-0.5 truncate text-sm text-ink-dim">{libro.author || 'Sin autor'}</p>
-        {(quienes || datos) && <p className="mt-0.5 truncate text-sm text-ink-mute">{quienes || datos}</p>}
-      </div>
+      <button onClick={onAbrir} data-pulsa="0.98" aria-label={`${libro.title}, ver su ficha`} className="flex min-w-0 flex-1 items-center gap-4 text-left">
+        <span className="w-[62px] shrink-0"><Cover url={libro.cover_url} title={libro.title} enHueco /></span>
+        <span className="min-w-0 flex-1">
+          <span className="line-clamp-3 text-base font-semibold leading-tight">{libro.title}</span>
+          <span className="mt-0.5 block truncate text-sm text-ink-dim">{libro.author || 'Sin autor'}</span>
+          {(quienes || datos) && <span className="mt-0.5 block truncate text-sm text-ink-mute">{quienes || datos}</span>}
+        </span>
+      </button>
       {estado === 'ya'
         ? <span className="shrink-0 text-[13px] font-semibold text-ink-dim">{alClub ? 'Ya está' : 'Ya lo tienes'}</span>
         : <BotonAnadir estado={estado} onAnadir={anadir} etiqueta={alClub ? 'Proponer al club' : 'Añadir a mi estantería'} />}

@@ -7,6 +7,7 @@ import { STATUS_COLOR, STATUS_LABEL } from './shelf'
 import { Cover } from './piezas'
 import { IconCheck } from '../../ui/icons'
 import HojaInferior from './HojaInferior'
+import NotaDeFuera from './NotaDeFuera'
 import { useDeshacerAlta } from './deshacerAlta'
 import { Aparece } from '../../ui/Desplegable'
 
@@ -404,7 +405,9 @@ function Sugerencia({ s, onElegir, etiqueta, linea, refNodo }) {
 // añadir. Nada de mantener pulsado para añadir, como en la Puchi anterior: es
 // un gesto que no se descubre solo.
 // `hoja` es un useHoja(null): su valor abierto es la propia sugerencia.
-export function HojaSugerencia({ hoja, onAnadido, onAbrirLibro }) {
+// También es la ficha de un resultado de la búsqueda (AnadirLibro.jsx), que con
+// `alClub` se propone en vez de añadirse.
+export function HojaSugerencia({ hoja, onAnadido, onDeshecho, onAbrirLibro, origen = 'related', alClub = false }) {
   const s = hoja.abierta
   // La hoja no se desmonta al cerrarse: se queda con la última sugerencia
   // para que el contenido no desaparezca mientras baja.
@@ -417,7 +420,7 @@ export function HojaSugerencia({ hoja, onAnadido, onAbrirLibro }) {
       abierta={!!hoja.abierta}
       titulo={v?.title || ''}
       onCerrar={hoja.cerrar}
-      pie={v && <PieSugerencia key={`${v.title}-${v.open_lib_key}-${v.book_id}`} s={v} onAnadido={onAnadido} onAbrirLibro={onAbrirLibro} onCerrar={hoja.cerrar} />}
+      pie={v && <PieSugerencia key={`${v.title}-${v.open_lib_key}-${v.book_id}-${!!v.in_shelf}`} s={v} onAnadido={onAnadido} onDeshecho={onDeshecho} onAbrirLibro={onAbrirLibro} onCerrar={hoja.cerrar} origen={origen} alClub={alClub} />}
     >
       {v && (
         <div className="pb-2">
@@ -440,10 +443,11 @@ export function HojaSugerencia({ hoja, onAnadido, onAbrirLibro }) {
               )}
             </div>
           </div>
+          <NotaDeFuera id={v.book_id} libro={v} lista={!!s} className="mt-5" />
           {v.synopsis ? (
-            <p lang={idiomaDe(v.synopsis)} className="mt-5 whitespace-pre-line hyphens-auto text-justify text-[15px] leading-[1.7] text-ink-dim">{textoPlano(v.synopsis)}</p>
+            <p lang={idiomaDe(v.synopsis)} className="mt-4 whitespace-pre-line hyphens-auto text-justify text-[15px] leading-[1.7] text-ink-dim">{textoPlano(v.synopsis)}</p>
           ) : (
-            <p className="mt-5 text-sm text-ink-mute">Sin sinopsis.</p>
+            <p className="mt-4 text-sm text-ink-mute">Sin sinopsis.</p>
           )}
         </div>
       )}
@@ -464,7 +468,7 @@ function textoPlano(html) {
     .trim()
 }
 
-function PieSugerencia({ s, onAnadido, onAbrirLibro, onCerrar }) {
+function PieSugerencia({ s, onAnadido, onDeshecho, onAbrirLibro, onCerrar, origen, alClub }) {
   const [estado, setEstado] = useState('nada')   // nada | guardando | hecho | ya | error
   const avisarAlta = useDeshacerAlta()
 
@@ -481,16 +485,16 @@ function PieSugerencia({ s, onAnadido, onAbrirLibro, onCerrar }) {
     ) : (
       <p className="flex h-12 w-full items-center justify-center gap-2 text-[15px] text-ink-dim">
         <IconCheck className="h-[18px] w-[18px] text-read" />
-        Ya está en tu estantería
+        {alClub ? 'Ya está en el club' : 'Ya está en tu estantería'}
       </p>
     )
   }
 
   const texto = {
-    nada: 'Añadir a mi estantería',
-    guardando: 'Añadiendo…',
-    hecho: 'Añadido a tu estantería',
-    ya: 'Ya estaba en tu estantería',
+    nada: alClub ? 'Proponer al club' : 'Añadir a mi estantería',
+    guardando: alClub ? 'Proponiendo…' : 'Añadiendo…',
+    hecho: alClub ? 'Propuesto al club' : 'Añadido a tu estantería',
+    ya: alClub ? 'Ya estaba en el club' : 'Ya estaba en tu estantería',
     error: 'No se ha podido añadir. Reintentar',
   }[estado]
   const puesto = estado === 'hecho' || estado === 'ya'
@@ -501,7 +505,7 @@ function PieSugerencia({ s, onAnadido, onAbrirLibro, onCerrar }) {
       onClick={async () => {
         setEstado('guardando')
         try {
-          const entrada = await api('/shelf/personal', {
+          const entrada = await api(alClub ? '/shelf/club' : '/shelf/personal', {
             method: 'POST',
             body: {
               book_id: s.book_id,
@@ -514,14 +518,13 @@ function PieSugerencia({ s, onAnadido, onAbrirLibro, onCerrar }) {
               genre: s.genre,
               year: s.year,
               synopsis: s.synopsis ? textoPlano(s.synopsis) : null,
-              status: 'want_to_read',
-              // Para distinguir en los datos lo añadido desde aquí.
-              origin: 'related',
+              // `origin`, para distinguir en los datos por dónde se añadió.
+              ...(alClub ? {} : { status: 'want_to_read', origin: origen }),
             },
           })
           setEstado('hecho')
           onAnadido(s, entrada)
-          avisarAlta(entrada, { onDeshecho: () => setEstado('nada') })
+          if (!alClub) avisarAlta(entrada, { onDeshecho: () => { setEstado('nada'); onDeshecho?.(s) } })
         } catch (e) {
           if (e?.status === 409) {
             setEstado('ya')
