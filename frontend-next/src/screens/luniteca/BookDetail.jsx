@@ -11,6 +11,7 @@ import { Chip, Cover, EditableRating, StarRating, StatusChip, Titular } from './
 import { usarCantos } from '../../platform/diseno'
 import { EditorCarpeta, EditorEstado, EditorFechas, EditorFormato, EditorLecturas, EditorPrecio, Segmentos, Sinopsis } from './editores'
 import { IconCheck, IconPencil } from '../../ui/icons'
+import { usarMantener } from '../../ui/mantener'
 import Avatar from '../../ui/Avatar'
 import BookEditForm from './BookEditForm'
 import BotonTop from '../top5/BotonTop'
@@ -426,7 +427,7 @@ function VisorProgreso({ entry }) {
 function EditorProgreso({ entry, onActualizar }) {
   const { lado, setLado, hayDos, total } = useLadoProgreso(entry)
   const [previa, setPrevia] = useState(null)
-  const gesto = useRef(null)
+  const desde = useRef(null)
   const hoja = useHoja()
   const paginaBase = paginaEnLado(entry, lado) ?? 0
   const pagina = previa ?? paginaBase
@@ -446,17 +447,24 @@ function EditorProgreso({ entry, onActualizar }) {
     }
   }
 
+  // Se mantiene y se arrastra. Cuenta lo que se mueve desde donde se coge, no dónde
+  // está el dedo, y un temblor sin moverse no cambia nada.
+  const paginaEn = x => {
+    const d = desde.current
+    if (!d.va && Math.abs(x - d.x) < 4) return d.pagina
+    d.va = true
+    return Math.max(0, Math.min(total, Math.round(d.pagina + ((x - d.x) / d.ancho) * total)))
+  }
+  const [gesto, regla] = usarMantener({
+    coger: x => { desde.current = { x, pagina: paginaBase, ancho: regla.current.clientWidth, va: false }; setPrevia(paginaBase) },
+    mover: x => setPrevia(paginaEn(x)),
+    soltar: (guarda, x) => { if (guarda) guardar(paginaEn(x)); setPrevia(null) },
+  })
+
   if (!total) {
     return <p className="text-[15px] text-ink-dim">Sin número de páginas no se puede llevar la cuenta de por dónde vas.</p>
   }
 
-  const soltar = guarda => {
-    const g = gesto.current
-    gesto.current = null
-    if (!g) return
-    if (guarda && g.pagina != null) guardar(g.pagina)
-    setPrevia(null)
-  }
   const teclear = ev => {
     const paso = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[ev.key]
     if (paso) { ev.preventDefault(); guardar(Math.max(0, Math.min(total, paginaBase + paso))) }
@@ -467,7 +475,7 @@ function EditorProgreso({ entry, onActualizar }) {
       {hayDos && <InterruptorLado lado={lado} onCambiar={setLado} />}
       <Cifras pagina={pagina} total={total} onTocar={() => hoja.abrir()} />
       <div
-        data-propio
+        {...gesto}
         role="slider"
         tabIndex={0}
         aria-label="Página"
@@ -478,20 +486,6 @@ function EditorProgreso({ entry, onActualizar }) {
         data-coge={previa != null || undefined}
         style={{ '--p': pagina / total }}
         onKeyDown={teclear}
-        onPointerDown={ev => {
-          ev.currentTarget.setPointerCapture?.(ev.pointerId)
-          gesto.current = { x: ev.clientX, desde: paginaBase, ancho: ev.currentTarget.clientWidth, pagina: null }
-          setPrevia(paginaBase)
-        }}
-        onPointerMove={ev => {
-          const g = gesto.current
-          if (!g) return
-          if (g.pagina == null && Math.abs(ev.clientX - g.x) < 4) return
-          g.pagina = Math.max(0, Math.min(total, Math.round(g.desde + ((ev.clientX - g.x) / g.ancho) * total)))
-          setPrevia(g.pagina)
-        }}
-        onPointerUp={() => soltar(true)}
-        onPointerCancel={() => soltar(false)}
       >
         <i /><b />
       </div>

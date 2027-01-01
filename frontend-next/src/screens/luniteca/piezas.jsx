@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { STATUS_COLOR, STATUS_LABEL, progressPct, totalPages } from './shelf'
 import { IconX } from '../../ui/icons'
+import { usarMantener } from '../../ui/mantener'
 import { proporcionConocida, recordarProporcion } from './proporcionLomo'
 import { imagenLista, imagenRota } from './imagenesListas'
 
@@ -266,17 +267,11 @@ function FilaEstrellas({ valor, size }) {
 //   cada medio punto cae en una zona que se acierta.
 // - Solo se guarda al soltar, así que se puede recorrer arriba y abajo hasta
 //   dar con la nota sin mandar una petición por cada paso.
-const MANTENER_MS = 180
 const ZOOM_PUNTUACION = 1.14
 
 export function EditableRating({ rating, onChange, size = 40, centrada = false }) {
   const [editando, setEditando] = useState(false)
   const [previo, setPrevio] = useState(null)
-  const fila = useRef(null)
-  const temporizador = useRef(null)
-  const arrastrando = useRef(false)
-  const desde = useRef(null)
-  const coger = useRef(null)
 
   function valorEn(clientX) {
     const caja = fila.current?.getBoundingClientRect()
@@ -289,15 +284,16 @@ export function EditableRating({ rating, onChange, size = 40, centrada = false }
     return Math.max(0, Math.min(5, Math.ceil(proporcion * 10 - 0.35) / 2))
   }
 
-  function terminar(guardar) {
-    clearTimeout(temporizador.current)
-    desde.current = null
-    if (!arrastrando.current) return
-    arrastrando.current = false
-    setEditando(false)
-    if (guardar && previo != null && previo !== rating) onChange(previo)
-    setPrevio(null)
-  }
+  const [gesto, fila] = usarMantener({
+    coger: x => { setEditando(true); setPrevio(valorEn(x)) },
+    mover: x => setPrevio(valorEn(x)),
+    soltar: (guardar, x) => {
+      setEditando(false)
+      const nota = valorEn(x)
+      if (guardar && nota !== (rating || 0)) onChange(nota)
+      setPrevio(null)
+    },
+  })
 
   const mostrado = editando ? previo : (rating || 0)
 
@@ -305,31 +301,10 @@ export function EditableRating({ rating, onChange, size = 40, centrada = false }
     // Centrada va sin el número: las estrellas ya lo dicen.
     <span className="flex items-center gap-4">
     <motion.div
-      ref={fila}
-      data-propio
-      onPointerDown={(ev) => {
-        const x = ev.clientX, id = ev.pointerId, nodo = ev.currentTarget
-        desde.current = x
-        coger.current = clientX => {
-          arrastrando.current = true
-          setEditando(true)
-          setPrevio(valorEn(clientX))
-          try { nodo.setPointerCapture(id) } catch { /* el navegador puede negarlo; el gesto sigue valiendo */ }
-        }
-        clearTimeout(temporizador.current)
-        temporizador.current = setTimeout(() => { if (desde.current != null) coger.current(x) }, MANTENER_MS)
-      }}
-      // Mantener pulsado o, directamente, arrastrar de lado.
-      onPointerMove={(ev) => {
-        if (arrastrando.current) setPrevio(valorEn(ev.clientX))
-        else if (desde.current != null && Math.abs(ev.clientX - desde.current) > 6) { clearTimeout(temporizador.current); coger.current(ev.clientX) }
-      }}
-      onPointerUp={() => terminar(true)}
-      onPointerCancel={() => terminar(false)}
-      onContextMenu={(ev) => { if (editando) ev.preventDefault() }}
+      {...gesto}
       animate={{ transform: `scale(${editando ? ZOOM_PUNTUACION : 1})` }}
       transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-      title="Mantén pulsado o arrastra para puntuar"
+      title="Mantén pulsado para puntuar"
       // touch-action fijo, no solo mientras se edita: si el scroll de la
       // página gana la carrera antes de que se cumpla la espera, el gesto se
       // pierde a medias.

@@ -50,7 +50,7 @@ export default function Top5({ idQuien, top, shelf, tuyo = false, onCambiar, onV
   const sitioDe = useCallback(i => { const e = fila.current?.children[i]; return e?.querySelector('.top5-libro') || e || (fila.current?.matches('[data-uno]') ? fila.current.firstElementChild : null) }, [])
 
   const abre = {
-    onPointerDown: () => motor.current?.preparar(), onClick: () => vitrina.abrir(),
+    onPointerDown: () => motor.current?.preparar(), onClick: () => vitrina.abrir(), ...usarToque(() => vitrina.abrir()),
     'aria-label': `Abrir la vitrina: ${elegidos.map(x => x.entry.book.title).join(', ')}`,
   }
   const abierta = (levantada || fuera) && elegidos.length > 0 && (
@@ -122,6 +122,30 @@ export default function Top5({ idQuien, top, shelf, tuyo = false, onCambiar, onV
       {edicion}
     </section>
   )
+}
+
+// Abre al levantar el dedo, sin esperar al clic. Safari, en el iPhone, se lo come
+// si entre que se toca y se suelta aparece algo con botones, y eso es justo lo que
+// hace preparar(): había que tocar dos veces. Con ratón o teclado, el clic.
+let desplazado = 0
+if (typeof document !== 'undefined') document.addEventListener('scroll', () => { desplazado = performance.now() }, { capture: true, passive: true })
+function usarToque(abrir) {
+  const dedo = useRef(null)
+  return {
+    onTouchStart: ev => {
+      const t = ev.touches[0], ahora = performance.now()
+      // Con la lista aún en marcha, el toque es para pararla.
+      dedo.current = ev.touches.length > 1 || ahora - desplazado < 120 ? null : { x: t.clientX, y: t.clientY, ahora }
+    },
+    onTouchCancel: () => { dedo.current = null },
+    onTouchEnd: ev => {
+      const d = dedo.current, t = ev.changedTouches[0]
+      dedo.current = null
+      if (!d || !ev.cancelable || d.ahora < desplazado || Math.hypot(t.clientX - d.x, t.clientY - d.y) > 12 || performance.now() - d.ahora > 700) return
+      ev.preventDefault()
+      abrir()
+    },
+  }
 }
 
 // Todo lo que hace falta de cada uno para dibujarlo: color, forma de la portada,

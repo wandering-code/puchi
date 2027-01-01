@@ -97,7 +97,7 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
       const { W, H, D } = medidas[i], s = libros[i].dura ? Math.max(2, H * .014) : .5, q = libros[i].dura ? Math.max(2, W * .018) : 0
       // [ancho, alto, dónde] de cada cara. En tapa dura las tapas sobresalen `s` de
       // las hojas y tienen `q` de grueso; en blanda, las hojas van a ras.
-      const h = D - 2 * q, b = libros[i].dura ? D * .2 : 0, tiras = b ? arco(D, b, TIRAS) : []
+      const h = D - 2 * q, b = libros[i].dura ? D * .2 : 0, tiras = b ? arco(D, b, TIRAS) : [], pelo = b ? .8 : 0
       const hondo = b ? Math.min(h * .15, W * .05) : 0, media = hondo ? arco(h, hondo, TIRAS_HOJAS) : []
       const FORMA = {
         dentro: [W, H, d => d.translate(0, 0, -D / 2 + q)], dentro2: [W, H, d => d.translate(0, 0, D / 2 - q).rotateAxisAngle(0, 1, 0, 180)],
@@ -105,8 +105,9 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
         cabeza: [W - s, h, d => d.translate(-s / 2, 0, 0).rotateAxisAngle(1, 0, 0, 90).translate(0, 0, H / 2 - s)],
         pies: [W - s, h, d => d.translate(-s / 2, 0, 0).rotateAxisAngle(1, 0, 0, -90).translate(0, 0, H / 2 - s)],
         lomo: [D, H, d => d.rotateAxisAngle(0, 1, 0, -90).translate(0, 0, W / 2)],
-        detras: [W, H, d => d.rotateAxisAngle(0, 1, 0, 180).translate(0, 0, D / 2)],
-        cara: [W, H, d => d.translate(0, 0, D / 2)],
+        // Las dos tapas, un pelo metidas en el lomo: por la junta asomaba lo de dentro.
+        detras: [W + pelo, H, d => d.translate(-pelo / 2, 0, 0).rotateAxisAngle(0, 1, 0, 180).translate(0, 0, D / 2)],
+        cara: [W + pelo, H, d => d.translate(-pelo / 2, 0, D / 2)],
         // Entre las hojas y la curva del lomo, por arriba y por abajo: las hojas
         // siguen hasta la cabezada, y al borde, el grueso de la tapa.
         cofia: [b, D, d => d.translate(-W / 2 - b / 2, 0, 0).rotateAxisAngle(1, 0, 0, 90).translate(0, 0, H / 2 - s)],
