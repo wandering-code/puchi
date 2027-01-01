@@ -14,7 +14,7 @@ PUBLIC = os.path.join(AQUI, '..', 'public')
 cfg = json.load(open(os.path.join(AQUI, 'splash-devices.json')))
 logo = Image.open(os.path.join(PUBLIC, 'icons', 'logo.png')).convert('RGBA')
 os.makedirs(os.path.join(PUBLIC, 'splash'), exist_ok=True)
-for w, h, r, _ in cfg['dispositivos']:
+for w, h, r, *_ in cfg['dispositivos']:
     lienzo = Image.new('RGB', (w * r, h * r), cfg['fondo'])
     lado = cfg['logo'] * r
     pieza = logo.resize((lado, lado), Image.LANCZOS)

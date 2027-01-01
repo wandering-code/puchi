@@ -10,6 +10,11 @@ import { resolve } from 'path'
 // scripts/splash.py): un <link> por iPhone, cada uno con su media exacta. Sin
 // la que encaja con la pantalla, iOS abre la app instalada en blanco.
 const SPLASH = JSON.parse(fs.readFileSync(new URL('./scripts/splash-devices.json', import.meta.url), 'utf8'))
+// La barra de estado de cada iPhone, para el script de index.html.
+const barrasDeEstado = {
+  name: 'barras-de-estado',
+  transformIndexHtml: { order: 'pre', handler: html => html.replace('__BARRAS__', JSON.stringify(Object.fromEntries(SPLASH.dispositivos.map(([w, h, r, , barra]) => [`${w}x${h}@${r}`, barra])))) },
+}
 const imagenesDeArranque = {
   name: 'imagenes-de-arranque',
   transformIndexHtml: () => SPLASH.dispositivos.map(([w, h, r]) => ({
@@ -171,6 +176,7 @@ export default defineConfig(({ mode }) => {
         .replace('<title>Puchi</title>', '<title>Puchi · Kokito</title>'),
     },
     imagenesDeArranque,
+    barrasDeEstado,
     selloEnCaliente,
     limpiezaDeCachés,
     react(),
@@ -186,9 +192,8 @@ export default defineConfig(({ mode }) => {
       // del frontend actual: es el propio SW quien detecta el build nuevo. Sin esto, iOS sigue
       // sirviendo de su caché el arranque de la app guardada en inicio,
       // aunque el servidor mande Cache-Control: no-cache.
-      // splash-logo.webp: el logo del splash de index.html; sin él en la
-      // caché, abrir la app sin red enseñaría el splash sin logo.
-      includeAssets: ['icons/apple-touch-icon.png', 'icons/splash-logo.webp', 'icons/logo-grande.webp'],
+      // Los iconos entran por globPatterns, para que pasen por manifestTransforms.
+      includeManifestIcons: false,
       manifest: {
         // /kokito es otra app instalable para el sistema operativo: su propio
         // icono en la pantalla de inicio, que no pisa el de la Puchi normal.
@@ -222,12 +227,16 @@ export default defineConfig(({ mode }) => {
         // Lo que hace "autoUpdate": el SW nuevo no espera a que se cierren
         // las pestañas viejas y toma el control de las abiertas. El plugin
         // solo lo pone solo con injectRegister 'auto'; aquí va explícito.
-        // El `?v=` de los iconos (scripts/logo/README.md) es para las copias del
-        // navegador y de Cloudflare: en la caché de la app son el mismo archivo.
-        ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^v$/],
+        // Los iconos se guardan con su `?v=` (scripts/logo/README.md), la misma
+        // dirección con que se piden. Sin él, al cambiar el logo el móvil bajaba
+        // la copia vieja de Cloudflare (4 h) y se la quedaba como si fuera nueva.
+        manifestTransforms: [entradas => ({
+          manifest: entradas.map(e => e.url.startsWith('icons/') ? { ...e, url: `${e.url}?v=2` } : e),
+          warnings: [],
+        })],
         skipWaiting: true,
         clientsClaim: true,
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}', 'icons/*.webp'],
         // Las imágenes de arranque las pide iOS al instalar la app, no la
         // app: precachearlas serían ~160 KB descargados sin usarse.
         globIgnores: ['splash/**'],

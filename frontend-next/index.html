@@ -46,15 +46,26 @@
       if (document.documentElement.dataset.tema === 'oscuro')
         document.querySelector('meta[name="theme-color"]').setAttribute('content', '#141214')
       // El logo, en el mismo punto que en la imagen de arranque de iOS. Esa
-      // imagen ocupa la pantalla ENTERA, barra de estado incluida, y lleva el
-      // logo en su centro; la página empieza DEBAJO de la barra (status-bar
-      // "default"), así que su centro queda media barra más abajo y el logo
-      // bajaba de golpe al pasar de una a otra. La diferencia entre el alto de
-      // la pantalla y el de la página es esa barra, sea cual sea el iPhone.
+      // imagen ocupa la pantalla ENTERA y lleva el logo en su centro; la página
+      // empieza DEBAJO de la barra de estado (status-bar "default"). Se coloca
+      // contando desde arriba, no centrado: recién abierta, iOS puede decir que
+      // la página mide la pantalla entera (barra = 0) y corregirlo después, y
+      // el logo salía una barra más abajo. Por eso la barra es la recordada de
+      // otra vez o, si no, la de ese iPhone (scripts/splash-devices.json).
       // Solo con la app instalada: en Safari no hay imagen de arranque.
       if (navigator.standalone) {
-        var barra = screen.height - window.innerHeight
-        if (barra > 0 && barra < 100) document.documentElement.style.setProperty('--splash-dy', (-barra / 2) + 'px')
+        var medirBarra = function () {
+          var b = screen.height - window.innerHeight
+          if (window.innerWidth !== screen.width || b <= 0 || b >= 100) return 0
+          try { localStorage.setItem('puchi_barra', b) } catch (e) { /* privado */ }
+          return b
+        }
+        var barra = medirBarra()
+        try { barra = barra || +localStorage.getItem('puchi_barra') } catch (e) { /* privado */ }
+        barra = barra || __BARRAS__[screen.width + 'x' + screen.height + '@' + devicePixelRatio] || 0
+        document.documentElement.style.setProperty('--splash-arriba', (screen.height / 2 - barra - 24) + 'px')
+        document.documentElement.dataset.instalada = ''
+        addEventListener('resize', medirBarra)
       }
     </script>
     <style>
@@ -64,7 +75,9 @@
          (public/splash/). Fondo liso y logo de 48px al centro. */
       .splash { position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center; justify-content: center; background: #ffffff; }
       html[data-tema="oscuro"] .splash { background: #141214; }
-      .splash img { width: 48px; height: 48px; object-fit: contain; transform: translateY(var(--splash-dy, 0px)); }
+      .splash img { width: 48px; height: 48px; object-fit: contain; }
+      html[data-instalada] .splash { align-items: flex-start; }
+      html[data-instalada] .splash img { margin-top: var(--splash-arriba); }
     </style>
   </head>
   <body>
