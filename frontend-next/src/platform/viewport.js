@@ -77,16 +77,18 @@ function measureKb() {
 }
 
 const CAMPOS = 'input, textarea, [contenteditable=""], [contenteditable="true"]'
-const SIN_TECLADO = '[type=checkbox], [type=radio], [type=range], [type=file], [type=button], [type=submit]'
+// Las horas y las fechas sacan su propia ruedecita, no el teclado.
+const SIN_TECLADO = '[type=checkbox], [type=radio], [type=range], [type=file], [type=button], [type=submit], [type=time], [type=date]'
 const escribiendo = () => !!document.activeElement?.matches?.(CAMPOS) && !document.activeElement.matches(SIN_TECLADO)
 const tactil = window.matchMedia?.('(pointer: coarse)').matches
 const enIOS = 'standalone' in navigator && tactil
 
 // Lo que midió el teclado la última vez, para apartarse en el mismo toque y no
-// cuando Safari avise, que es bastante después.
-const CLAVE_KB = 'puchi_kb'
-function kbRecordado() {
-  try { return +localStorage.getItem(CLAVE_KB) || (enIOS ? (screen.height > 700 ? 336 : 260) : 0) } catch { return 0 }
+// cuando Safari avise, que es bastante después. El de números y el de letras no
+// miden lo mismo: cada uno, lo suyo, o la hoja subiría a un sitio y se corregiría.
+const claveKb = campo => (campo?.matches?.('[inputmode=numeric], [inputmode=decimal]') ? 'puchi_kb_num' : 'puchi_kb')
+function kbRecordado(campo) {
+  try { return +localStorage.getItem(claveKb(campo)) || (enIOS ? (screen.height > 700 ? 336 : 260) : 0) } catch { return 0 }
 }
 
 let comprobar = 0
@@ -94,7 +96,7 @@ export function enfocar(campo) {
   campo.dispatchEvent(new Event('antes-de-enfocar', { bubbles: true }))
   campo.focus({ preventScroll: true })
   if (!enIOS || campo.matches(SIN_TECLADO)) return
-  if (!measureKb()) setKb(kbRecordado())
+  if (!measureKb()) setKb(kbRecordado(campo))
   // Con un teclado de verdad conectado no sale ninguno en pantalla.
   clearTimeout(comprobar)
   comprobar = setTimeout(() => setKb(measureKb()), 900)
@@ -155,7 +157,7 @@ export function usePublishViewportVars() {
         poner('--vvh', `${vv.height}px`)
         poner('--vvtop', `${vv.offsetTop}px`)
         const kb = measureKb()
-        if (kb) { try { localStorage.setItem(CLAVE_KB, kb) } catch { /* privado */ } }
+        if (kb && escribiendo()) { try { localStorage.setItem(claveKb(document.activeElement), kb) } catch { /* privado */ } }
         // A medio salir, Safari avisa todavía con 0: no se deshace lo que ya
         // se ha apartado en el toque.
         if (kb || !escribiendo()) setKb(kb)

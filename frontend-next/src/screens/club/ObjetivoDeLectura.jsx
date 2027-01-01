@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { api } from '../../platform/api'
 import HojaInferior, { useHoja } from '../luniteca/HojaInferior'
 import { IconPencil } from '../../ui/icons'
 import { diaDeSesion } from './clubShelf'
-import Desplegable from '../../ui/Desplegable'
+import { SALIDA } from '../../ui/curvas'
 
 // Hasta qué página hay que llevar leído para la próxima quedada.
 //
@@ -27,9 +26,14 @@ import Desplegable from '../../ui/Desplegable'
 // El mismo componente en los dos sitios: en la cabecera del club, una línea
 // sobre el color del libro; en la ficha, una banda con su título. Sin objetivo
 // solo lo ve el admin, para ponerlo.
+//
+// Guardar no espera al servidor: la hoja se va en el acto y, ya cerrada, cambia
+// el número (y lo que depende de él: lo que te falta, la marca de la carrera).
+// Todo a la vez se veía atropellado.
 
-export default function ObjetivoDeLectura({ club, libro, esAdmin, onCambiado, variante = 'ficha' }) {
+export default function ObjetivoDeLectura({ club, libro, esAdmin, onObjetivo, variante = 'ficha' }) {
   const hoja = useHoja()
+  const [fallo, setFallo] = useState(false)
   const pagina = club.next_page
   const cuando = diaDeSesion(club.next_session?.date)
   const total = libro?.num_pages || null
@@ -38,9 +42,11 @@ export default function ObjetivoDeLectura({ club, libro, esAdmin, onCambiado, va
 
   const editable = esAdmin
 
-  async function guardar(valor) {
-    await api(`/shelf/club/${club.id}`, { method: 'PATCH', body: { next_page: valor } })
-    onCambiado()
+  function guardar(valor) {
+    hoja.cerrar()
+    setFallo(false)
+    if (valor === (pagina || null)) return
+    setTimeout(() => onObjetivo(club.id, valor).catch(() => setFallo(true)), SALIDA.duration * 1000 + 40)
   }
 
   // Un <span role="button"> y no un <button>: en la tarjeta esto vive DENTRO
@@ -65,39 +71,24 @@ export default function ObjetivoDeLectura({ club, libro, esAdmin, onCambiado, va
     <>
       {variante === 'cabecera' ? (
         <span {...gestos} data-pulsa={editable ? '0.97' : undefined} className={`-my-2 inline-flex min-h-11 items-center gap-2 py-2 text-[17px] font-semibold ${editable ? 'cursor-pointer' : ''}`}>
-          {pagina ? `Hasta la página ${pagina}` : 'Marcar hasta qué página'}
+          <Releva clave={`${pagina}${fallo}`}>{fallo ? 'No se ha guardado. Toca para repetir' : pagina ? `Hasta la página ${pagina}` : 'Marcar hasta qué página'}</Releva>
           {editable && <IconPencil className="h-4 w-4 shrink-0" />}
         </span>
       ) : (
         <span
           {...gestos}
+          data-pulsa={editable ? '0.98' : undefined}
           className={`flex items-center gap-2 rounded-xl2 bg-surface px-4 py-3.5 text-left ${editable ? 'cursor-pointer' : ''}`}
         >
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] text-ink-dim">
               Para la próxima{cuando ? ` · ${cuando}` : ''}
             </span>
-            {/* El número no salta al cambiar: el que llega entra por abajo
-                mientras el que estaba sale por arriba, los dos en la misma
-                celda de la rejilla, así que la caja no cambia de alto. */}
-            <span className="mt-0.5 grid text-[17px] font-semibold text-ink">
-              <AnimatePresence mode="popLayout" initial={false}>
-                <motion.span
-                  key={pagina || 'sin'}
-                  className="[grid-area:1/1]"
-                  initial={{ opacity: 0, transform: 'translateY(5px)' }}
-                  animate={{ opacity: 1, transform: 'translateY(0px)' }}
-                  exit={{ opacity: 0, transform: 'translateY(-5px)' }}
-                  transition={{ duration: 0.2, ease: [0.32, 0.72, 0, 1] }}
-                >
-                  {pagina
-                    ? <>Hasta la página {pagina}{total ? <span className="font-normal text-ink-dim"> de {total}</span> : null}</>
-                    : (
-                      <span className="font-normal text-ink-dim">Sin marcar todavía</span>
-                    )}
-                </motion.span>
-              </AnimatePresence>
-            </span>
+            <Releva clave={`${pagina}${fallo}`} className="mt-0.5 text-[17px] font-semibold text-ink">
+              {fallo ? 'No se ha guardado. Toca para repetir'
+                : pagina ? <>Hasta la página {pagina}{total ? <span className="font-normal text-ink-dim"> de {total}</span> : null}</>
+                  : <span className="font-normal text-ink-dim">Sin marcar todavía</span>}
+            </Releva>
           </span>
           {editable && <IconPencil className="h-4 w-4 shrink-0 text-accent" />}
         </span>
@@ -120,132 +111,94 @@ export default function ObjetivoDeLectura({ club, libro, esAdmin, onCambiado, va
           abriría un hueco después del número. */}
       {editable && (
         <span className="contents" onClick={ev => ev.stopPropagation()}>
-        <HojaInferior abierta={hoja.abierta} titulo="Hasta qué página" onCerrar={hoja.cerrar}>
-          <FormularioObjetivo
-            // La key ata el formulario al número que hay: la hoja vive
-            // montada, así que sin ella al abrirla otra vez seguiría puesto el
-            // valor con el que se cerró la anterior.
-            key={pagina || 'sin'}
-            pagina={pagina}
-            total={total}
-            onGuardar={async (valor) => { await guardar(valor); hoja.cerrar() }}
-            onCancelar={hoja.cerrar}
-          />
-        </HojaInferior>
+          <HojaInferior abierta={hoja.abierta} titulo="Hasta qué página" onCerrar={hoja.cerrar}>
+            <FormularioObjetivo abierta={hoja.abierta} pagina={pagina} total={total} onGuardar={guardar} />
+          </HojaInferior>
         </span>
       )}
     </>
   )
 }
 
-// El mismo formulario que usa la hoja rápida y el de crear o editar una sesión:
-// un número, el total del libro como referencia y saltos para no escribir la
-// cifra entera. Se exporta porque la sesión lo lleva dentro de su formulario
-// (ver Sesiones.jsx) y tiene que pedirse igual en los dos sitios.
-export function CampoPagina({ valor, onCambiar, total, autoFoco = false, variante = 'grande' }) {
-  // 'grande' es la hoja rápida, donde el número es LO ÚNICO que se pide y se
-  // enseña como tal. 'campo' es dentro del formulario de la sesión, donde es un
-  // campo más entre otros seis: allí una caja de 56px con el número a 24px
-  // rompía el ritmo de los demás y, con "de 496 páginas" al lado, se salía.
-  const grande = variante === 'grande'
-  // Solo el número, escrito a mano. Hubo un intento de atajos (+25, +50,
-  // +100) sobre lo que ya había, pensando que esto se actualizaría sumando lo
-  // que toque leer; en la práctica el número se sabe y se escribe, y los
-  // botones solo ocupaban sitio y daban un paso de más.
+// Un texto que no salta al cambiar: el que llega entra por abajo mientras el que
+// estaba sale por arriba, los dos en la misma celda de la rejilla, así que la
+// caja no cambia de alto.
+export function Releva({ clave, className = '', children }) {
   return (
-    <div className="flex items-center gap-3">
+    <span className={`grid ${className}`}>
+      <AnimatePresence initial={false}>
+        <motion.span
+          key={clave}
+          className="[grid-area:1/1]"
+          initial={{ opacity: 0, transform: 'translateY(8px)' }}
+          animate={{ opacity: 1, transform: 'translateY(0px)' }}
+          exit={{ opacity: 0, transform: 'translateY(-8px)' }}
+          transition={{ duration: 0.3, ease: [0.32, 0.72, 0, 1] }}
+        >
+          {children}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  )
+}
+
+// La página dentro del formulario de una sesión (ver Sesiones.jsx): un campo más
+// entre otros, con el total del libro como referencia. Se escribe a mano: hubo
+// atajos (+25, +50…) y solo ocupaban sitio, porque el número se sabe.
+export function CampoPagina({ valor, onCambiar, total }) {
+  return (
+    <span className="flex items-center gap-3">
       <input
-        data-foco={autoFoco || undefined}
         value={valor}
-        onChange={ev => onCambiar(ev.target.value.replace(/\D/g, '').slice(0, 5))}
+        onChange={ev => onCambiar(soloPagina(ev.target.value))}
         inputMode="numeric"
         enterKeyHint="done"
         placeholder="—"
         aria-label="Página"
-        className={`shrink-0 rounded-xl2 bg-surface text-center tabular-nums text-ink outline-none transition-colors placeholder:font-normal placeholder:text-ink-mute focus:border-accent-line ${
-          grande
-            ? 'h-14 w-32 px-4 font-display text-2xl font-bold'
-            : 'h-12 w-24 px-3 text-[15px] font-semibold'
-        }`}
+        className="h-12 w-24 shrink-0 rounded-xl2 bg-surface px-3 text-center text-base font-semibold tabular-nums text-ink outline-none transition-shadow placeholder:font-normal placeholder:text-ink-mute focus:shadow-[inset_0_0_0_2px_var(--color-accent)]"
       />
-      {total && (
-        <span className={`min-w-0 text-ink-mute ${grande ? 'text-sm' : 'text-[13px]'}`}>
-          de {total} páginas
-        </span>
-      )}
-    </div>
+      {total && <span className="min-w-0 text-[15px] text-ink-dim">de {total} páginas</span>}
+    </span>
   )
 }
 
-function FormularioObjetivo({ pagina, total, onGuardar, onCancelar }) {
-  const [texto, setTexto] = useState(pagina ? String(pagina) : '')
-  const [guardando, setGuardando] = useState(false)
-  const [error, setError] = useState(null)
+const soloPagina = texto => texto.replace(/\D/g, '').slice(0, 5)
+// Que tocar un botón no recoja el teclado: la hoja bajaría justo bajo el dedo.
+const sinSoltarElCampo = { onPointerDown: ev => ev.preventDefault(), onMouseDown: ev => ev.preventDefault() }
 
-  const numero = texto === '' ? null : Number(texto)
-
-  async function guardar(ev) {
-    ev.preventDefault()
-    if (numero != null && total && numero > total) {
-      setError(`Este libro tiene ${total} páginas`)
-      return
-    }
-    setGuardando(true); setError(null)
-    try {
-      await onGuardar(numero)
-    } catch (err) {
-      setError(err.message || 'No se ha podido guardar')
-    } finally {
-      // También al terminar bien, aunque la hoja se cierre justo después: la
-      // hoja no se desmonta, se aparta, y el formulario solo se vuelve a
-      // construir si cambia su key —o sea, si el número ha cambiado—. Al
-      // guardar el mismo número que ya había, el mismo formulario se quedaba
-      // clavado en "Guardando…" para siempre. Visto en una captura.
-      setGuardando(false)
-    }
-  }
+// El número en grande, como en «¿Por dónde vas?» de la ficha de un libro, pero
+// con el teclado ya fuera: aquí es lo único que se viene a poner. El aviso ocupa
+// el sitio del total: la hoja no cambia de alto con el teclado puesto.
+function FormularioObjetivo({ abierta, pagina, total, onGuardar }) {
+  const [texto, setTexto] = useState('')
+  const [abiertaAntes, setAbiertaAntes] = useState(false)
+  if (abierta !== abiertaAntes) { setAbiertaAntes(abierta); if (abierta) setTexto(pagina ? String(pagina) : '') }
+  const pasada = !!total && Number(texto) > total
 
   return (
-    <form onSubmit={guardar} className="pb-2">
-      <p className="text-sm leading-relaxed text-ink-dim">
-        Hasta dónde hay que llevar leído el libro para la próxima quedada. Lo ve todo el club.
+    <form onSubmit={ev => { ev.preventDefault(); if (!pasada) onGuardar(Number(texto) || null) }}>
+      <input
+        data-foco
+        data-grande
+        value={texto}
+        onChange={ev => setTexto(soloPagina(ev.target.value))}
+        inputMode="numeric"
+        enterKeyHint="done"
+        placeholder="0"
+        aria-label="Página"
+        className="block w-full bg-transparent text-center font-display text-[4.25rem] font-bold leading-none tracking-[-0.04em] tabular-nums outline-none placeholder:text-ink-mute/50"
+      />
+      <p className={`mt-1 text-center text-[15px] transition-colors ${pasada ? 'text-danger' : 'text-ink-dim'}`}>
+        {pasada ? `Este libro tiene ${total} páginas` : total ? `de ${total} páginas` : 'Lo ve todo el club'}
       </p>
-
-      <div className="mt-4">
-        <CampoPagina valor={texto} onCambiar={v => { setTexto(v); setError(null) }} total={total} autoFoco />
-      </div>
-
-      <Desplegable abierto={!!error}>
-        <p className="mt-3 text-sm text-danger">
-            {error}
-          </p>
-      </Desplegable>
-
-      <div className="mt-5 flex gap-2">
-        {/* Quitar el objetivo es guardar "ninguno", no una acción aparte: se
-            deja el campo vacío y se guarda. Este botón es el atajo para no
-            tener que borrar tres cifras a mano. */}
-        <button
-          type="button"
-          onClick={() => setTexto('')}
-          disabled={texto === ''}
-          className="h-12 flex-1 rounded-xl2 bg-surface-2 text-[15px] text-ink-dim transition-opacity disabled:opacity-40"
-        >
-          Sin marcar
-        </button>
-        <motion.button
-          type="submit"
-          disabled={guardando}
-          data-pulsa="0.98"
-          className="h-12 flex-[1.4] rounded-xl2 bg-accent text-[15px] font-semibold text-on-accent disabled:opacity-60"
-        >
-          {guardando ? 'Guardando…' : 'Guardar'}
-        </motion.button>
-      </div>
-
-      <button type="button" onClick={onCancelar} className="mt-3 h-10 w-full text-sm text-ink-mute">
-        Cancelar
+      <button {...sinSoltarElCampo} type="submit" disabled={pasada || (!texto && !pagina)} data-pulsa="0.97" className="mt-5 h-14 w-full rounded-xl2 bg-accent text-[17px] font-bold text-on-accent transition-opacity disabled:opacity-40">
+        Guardar
       </button>
+      {pagina && (
+        <button {...sinSoltarElCampo} type="button" onClick={() => onGuardar(null)} className="mt-1 h-11 w-full text-[15px] text-ink-dim">
+          Quitar la página
+        </button>
+      )}
     </form>
   )
 }

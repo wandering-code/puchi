@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal, flushSync } from 'react-dom'
 import { ponerFicha } from '../../ui/barra'
 import { movimientoReducido } from '../../ui/telon'
 import { usarPantallaQuieta } from '../../ui/quieto'
@@ -8,6 +8,7 @@ import { ponerBarraDeFicha } from '../../platform/tema'
 import { usarPaletaDePortada } from './colorPortada'
 import { proporcionConocida, proporcionFoto } from './proporcionLomo'
 import { caida, crearVuelo } from './vuelo'
+import { crearPaso } from './pasarLibro'
 import FondoDePortada, { EstampaDePortada } from './FondoDePortada'
 
 // La ficha de un libro, a pantalla completa: arriba el color de la portada con
@@ -21,6 +22,12 @@ import FondoDePortada, { EstampaDePortada } from './FondoDePortada'
 // Se cierra tirando hacia abajo desde cualquier punto cuando está arriba del
 // todo. Lo que tenga su propio gesto (estrellas, la regla de páginas) lleva
 // data-propio y se queda fuera.
+//
+// Con `paso`, deslizando de lado se cambia de libro sin cerrarla (pasarLibro.js):
+//   vecino(lado)   la entrada de al lado, o null.
+//   entrada(id)    esa entrada, como esté ahora.
+//   ir(entrada)    pasar a ella.
+//   pintar(entrada) lo que lleva su ficha: las mismas piezas que esta.
 const MUELLE = 'cubic-bezier(.22,1,.3,1)'
 
 // Para en seco el desplazamiento de la ficha antes de cerrarla. Con la inercia o
@@ -44,7 +51,7 @@ function parar({ hoja, cuerpo, cartel }) {
 
 export default function PantallaFicha({
   abierta, onCerrar, vuelo = null, portada, portadaUrl, clave, refCuerpo = null,
-  cabeza = null, etiquetaCerrar = 'Cerrar', onX = onCerrar, accion = null, alPosarse, children,
+  cabeza = null, etiquetaCerrar = 'Cerrar', onX = onCerrar, accion = null, alPosarse, paso = null, children,
 }) {
   const nodos = useRef({})
   const poner = nombre => n => { nodos.current[nombre] = n }
@@ -64,12 +71,31 @@ export default function PantallaFicha({
   const alPosarseRef = useRef(alPosarse)
   alPosarseRef.current = alPosarse
 
+  // Las fichas de los dos libros de al lado, montadas y escondidas desde que la
+  // de ahora se queda quieta: así, al deslizar, no hay que construir nada.
+  const [vecinas, setVecinas] = useState(null)   // { clave, 1: id, '-1': id }
+  const nodosVecinas = useRef({})
+  const gestoPaso = useRef(null)
+  const vivo = useRef(null)
+  vivo.current = { paso, clave, vecinas, moviendose }
+  const montarVecinas = () => {
+    const { paso: p, clave: c } = vivo.current
+    setVecinas(p ? { clave: c, 1: p.vecino(1)?.id, '-1': p.vecino(-1)?.id } : null)
+  }
+  const conPaso = !!paso
+  useEffect(() => {
+    if (abierta && moviendose) return
+    const espera = setTimeout(() => (abierta && innerWidth < 900 ? montarVecinas() : setVecinas(null)), abierta ? 200 : 900)
+    return () => clearTimeout(espera)
+  }, [abierta, moviendose, clave, conPaso])
+
   const antes = useRef(false)
   // Lo que se ve al cerrar. Aparte del efecto porque al soltarla arrastrando se
   // llama en el acto: esperar a que cambie la dirección y a que React pinte la
   // dejaba clavada un momento bajo el dedo.
   const recoger = useRef(null)
   recoger.current = () => {
+    gestoPaso.current?.cortar()
     const { capa, hoja, velo } = nodos.current
     if (capa.style.visibility !== 'visible') { ponerFicha(null); return }
     if (capa.contains(document.activeElement)) document.activeElement.blur()
@@ -102,6 +128,7 @@ export default function PantallaFicha({
     antes.current = abierta
     const { capa, hoja, velo, cuerpo } = nodos.current
     if (abierta) {
+      gestoPaso.current?.cortar()
       motor.current.cortar()
       arrastrada.current = false
       hoja.getAnimations().forEach(x => x.cancel())
@@ -152,11 +179,13 @@ export default function PantallaFicha({
     antes.current = false
   }, [])
 
+  const bajando = useRef(() => false)
   const cerrarRef = useRef(onCerrar)
   cerrarRef.current = onCerrar
   useEffect(() => {
     const { hoja, velo, cuerpo } = nodos.current
     let ini = null, tira = false, ult = null
+    bajando.current = () => tira
     const y = () => new DOMMatrixReadOnly(getComputedStyle(hoja).transform).m42
     const alPosar = ev => {
       if (ev.touches.length > 1 || !antes.current || ev.target.closest('[data-propio], input, textarea, select')) { ini = null; return }
@@ -216,32 +245,89 @@ export default function PantallaFicha({
     }
   }, [])
 
+  useEffect(() => {
+    const { capa, hoja, cuerpo } = nodos.current
+    // Dos fotogramas: lo que se acaba de poner ya está pintado.
+    const pintado = () => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)))
+    const gesto = gestoPaso.current = crearPaso(capa, hoja, {
+      puede: () => antes.current && !vivo.current.moviendose && !!vivo.current.paso,
+      bajando: () => bajando.current(),
+      vecina(lado) {
+        const { vecinas: v, clave: c } = vivo.current
+        if (v?.clave !== c) flushSync(montarVecinas)
+        return nodosVecinas.current[lado] || null
+      },
+      // La barra de estado, con el color del que llega.
+      alSoltar: lado => ponerBarraDeFicha(nodosVecinas.current[lado].style.getPropertyValue('--c')),
+      async alPasar(lado) {
+        const { paso: p, vecinas: v } = vivo.current, nueva = p?.entrada(v[lado])
+        if (!nueva) return
+        capa.dataset.recien = ''
+        flushSync(() => p.ir(nueva))
+        cuerpo.scrollTop = 0
+        const foto = cuerpo.querySelector('[data-portada-ficha] img')
+        if (foto) await Promise.race([foto.decode().catch(() => {}), new Promise(ok => setTimeout(ok, 300))])
+        await pintado()
+        delete capa.dataset.recien
+      },
+    })
+    return () => { gesto.quitar(); gestoPaso.current = null }
+  }, [])
+
   return createPortal(
     <div ref={poner('capa')} data-ficha-libro className="ficha-capa" inert={!abierta} style={{ '--c': color, pointerEvents: abierta ? 'auto' : 'none' }}>
       <div ref={poner('velo')} className="ficha-velo" onClick={() => onCerrar()} aria-hidden />
       <section ref={poner('hoja')} role="dialog" aria-modal="true" className="ficha-hoja">
-        <div ref={poner('fondo')} className="ficha-fondo" />
-        <div
-          ref={n => { nodos.current.cuerpo = n; if (refCuerpo) refCuerpo.current = n }}
-          className="ficha-cuerpo"
-        >
-          <div className="ficha-botones">
-            <button data-boton-ficha onClick={() => onX()} aria-label={etiquetaCerrar} data-pulsa="0.9" className="ficha-redondo order-2"><IconX className="h-5 w-5" /></button>
-          </div>
-          <span data-boton-ficha className="ficha-accion">{accion}</span>
-          <div ref={poner('cartel')} className="ficha-cartel">
-            <i ref={poner('tinte')} className="ficha-tinte" aria-hidden>{!cabeza && <FondoDePortada url={portadaUrl} />}</i>
-            {/* En «Cantos» el título va arriba, sobre el color. */}
-            {cabeza && <div ref={poner('cabeza')} className="ficha-cabeza">{paleta && <EstampaDePortada url={portadaUrl} color={color} />}{cabeza}</div>}
-            <div ref={poner('destino')} key={clave} data-portada-ficha className="ficha-portada">{portada}</div>
-          </div>
-          <div ref={poner('papel')} className="ficha-papel">
-            <div className="mx-auto w-full max-w-lg">{children}</div>
-          </div>
-        </div>
-        <span data-boton-ficha aria-hidden className="ficha-asa" />
+        <Interior {...{ poner, refCuerpo, onX, etiquetaCerrar, accion, cabeza, paleta, color, portadaUrl, clave, portada }}>{children}</Interior>
       </section>
+      {paso && vecinas && [-1, 1].map(lado => {
+        const entrada = vecinas[lado] != null && paso.entrada(vecinas[lado])
+        return entrada && <HojaVecina key={`${lado}:${entrada.id}`} refNodo={n => { nodosVecinas.current[lado] = n }} entrada={entrada} pintar={paso.pintar} />
+      })}
     </div>,
     document.body,
   )
 }
+
+// Lo de dentro de la hoja, igual en la ficha y en las de al lado.
+const nada = () => {}
+function Interior({ poner = () => nada, refCuerpo, onX, etiquetaCerrar, accion, cabeza, paleta, color, portadaUrl, clave, portada, children }) {
+  return (
+    <>
+      <div ref={poner('fondo')} className="ficha-fondo" />
+      <div
+        ref={n => { poner('cuerpo')(n); if (refCuerpo) refCuerpo.current = n }}
+        className="ficha-cuerpo"
+      >
+        <div className="ficha-botones">
+          <button data-boton-ficha onClick={() => onX?.()} aria-label={etiquetaCerrar} data-pulsa="0.9" className="ficha-redondo order-2"><IconX className="h-5 w-5" /></button>
+        </div>
+        <span data-boton-ficha className="ficha-accion">{accion}</span>
+        <div ref={poner('cartel')} className="ficha-cartel">
+          <i ref={poner('tinte')} className="ficha-tinte" aria-hidden>{!cabeza && <FondoDePortada url={portadaUrl} />}</i>
+          {/* En «Cantos» el título va arriba, sobre el color. */}
+          {cabeza && <div ref={poner('cabeza')} className="ficha-cabeza">{paleta && <EstampaDePortada url={portadaUrl} color={color} />}{cabeza}</div>}
+          <div ref={poner('destino')} key={clave} data-portada-ficha className="ficha-portada">{portada}</div>
+        </div>
+        <div ref={poner('papel')} className="ficha-papel">
+          <div className="mx-auto w-full max-w-lg">{children}</div>
+        </div>
+      </div>
+      <span data-boton-ficha aria-hidden className="ficha-asa" />
+    </>
+  )
+}
+
+// La ficha del libro de al lado: solo para verse mientras se desliza. Al llegar,
+// la de verdad cambia de libro debajo de ella y esta se quita. Se vuelve a pintar
+// solo si cambia su libro.
+const HojaVecina = memo(function HojaVecina({ refNodo, entrada, pintar }) {
+  const { children, ...piezas } = pintar(entrada)
+  const paleta = usarPaletaDePortada(piezas.portadaUrl, true)
+  const color = paleta?.color || 'var(--color-surface-2)'
+  return (
+    <section ref={refNodo} data-vecina className="ficha-hoja" inert aria-hidden style={{ '--c': color }}>
+      <Interior {...piezas} paleta={paleta} color={color}>{children}</Interior>
+    </section>
+  )
+}, (a, b) => a.entrada === b.entrada)

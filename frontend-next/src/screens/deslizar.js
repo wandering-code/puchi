@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router-dom'
 // `asomar(ruta, lado)` monta la vecina (lado 1, a la derecha; -1, a la
 // izquierda) y `asomar(null)` la quita. Suele estar ya preparada (ver Shell). Quien pinta las secciones (Shell) no
 // vuelve a animar la que ya llega movida desde aquí: ver `llegaConElDedo`.
-const BORDE = 28   // de ahí parte el gesto de volver de iOS
+export const BORDE = 28   // de ahí parte el gesto de volver de iOS
 
 let movida = null
 export function llegaConElDedo(nodo) {
@@ -18,12 +18,30 @@ export function llegaConElDedo(nodo) {
   return si
 }
 
-const seDesplazaDeLado = (n, zona) => {
+export const seDesplazaDeLado = (n, zona) => {
   for (; n && n !== zona; n = n.parentElement) {
     if (n.dataset?.scroll === 'pantalla') return false
     if (n.scrollWidth > n.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return true
   }
   return false
+}
+
+// Cómo acaba lo que se ha soltado: sale a la velocidad que llevaba el dedo
+// (`vel`, px/ms) y se va frenando.
+export function frenada(queda, ancho, vel) {
+  let duration = 260 + 160 * Math.min(1, queda / ancho)
+  if (vel) duration = Math.max(200, Math.min(duration, 4 * queda / vel))
+  const pendiente = Math.min(4, Math.max(1.6, vel * duration / queda))
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) duration = 1
+  return { duration, easing: `cubic-bezier(.25,${(pendiente * 0.25).toFixed(3)},.3,1)`, fill: 'forwards' }
+}
+
+// Lo que se mueve la pantalla: lo que ya había andado el dedo no se da de golpe
+// ni se pierde, se recupera en los primeros píxeles, yendo un poco más deprisa
+// que él. Sin vecina, cede un poco.
+export function conElDedo(andado, resto, ancho, hay) {
+  const d = Math.max(0, andado - resto * Math.max(0, 1 - Math.max(0, andado - resto) / (resto * 2.5)))
+  return hay ? Math.min(d, ancho) : 56 * (1 - Math.exp(-d / 160))
 }
 
 export function usarDeslizar(zona, rutas, ahora, asomar) {
@@ -74,13 +92,10 @@ export function usarDeslizar(zona, rutas, ahora, asomar) {
         return
       }
       ev.preventDefault()
-      // Lo que ya había andado el dedo no se da de golpe ni se pierde: se
-      // recupera en los primeros píxeles, yendo un poco más deprisa que él.
       const andado = (ini.x - t.clientX) * g.lado
       g.resto ??= Math.max(8, andado - Math.abs(t.clientX - antes))
-      // Solo hacia el lado por el que se ha empezado; sin vecina, cede un poco.
-      const d = Math.max(0, andado - g.resto * Math.max(0, 1 - Math.max(0, andado - g.resto) / (g.resto * 2.5)))
-      g.x = -g.lado * (g.nueva ? Math.min(d, g.ancho) : 56 * (1 - Math.exp(-d / 160)))
+      // Solo hacia el lado por el que se ha empezado.
+      g.x = -g.lado * conElDedo(andado, g.resto, g.ancho, g.nueva)
       poner(g.vieja, g.x)
       if (g.nueva) poner(g.nueva, g.x + g.lado * g.ancho)
     }
@@ -96,18 +111,10 @@ export function usarDeslizar(zona, rutas, ahora, asomar) {
       const hacia = ev.timeStamp - cuando > 90 ? 0 : -v * lado
       const pasa = nueva && ev.type !== 'touchcancel' && (hacia > 0.35 || (Math.abs(x) > ancho * 0.3 && hacia > -0.2))
       const fin = pasa ? -lado * ancho : 0
-      const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches
-      // Sale a la velocidad que llevaba el dedo y se va frenando.
-      const queda = Math.max(1, Math.abs(fin - x))
-      const vel = Math.max(0, pasa ? hacia : -hacia)
-      let duration = 260 + 160 * Math.min(1, queda / ancho)
-      if (vel) duration = Math.max(200, Math.min(duration, 4 * queda / vel))
-      const pendiente = Math.min(4, Math.max(1.6, vel * duration / queda))
-      const easing = `cubic-bezier(.25,${(pendiente * 0.25).toFixed(3)},.3,1)`
-      if (quieto) duration = 1
+      const como = frenada(Math.max(1, Math.abs(fin - x)), ancho, Math.max(0, pasa ? hacia : -hacia))
       const mover = (e, de, a) => e.animate(
         [{ transform: `translate3d(${de}px,0,0)` }, { transform: `translate3d(${a}px,0,0)` }],
-        { duration, easing, fill: 'forwards' })
+        como)
       const deVieja = mover(vieja, x, fin)
       const deNueva = nueva && mover(nueva, x + lado * ancho, fin + lado * ancho)
       // Quieta no puede tener transform: descolocaría lo que se pega arriba.

@@ -68,16 +68,24 @@ export function contar(lista, que) {
   return [...m].map(([nombre, n]) => ({ nombre, n })).sort((a, b) => b.n - a.n || a.nombre.localeCompare(b.nombre, 'es'))
 }
 
-// Lo gastado, contando solo los libros con precio. No se guarda cuándo se compró
-// cada uno: el año es el de cuando se añadió a Puchi.
+// En qué año se compró un libro, más o menos: no se guarda. Si ya se estaba
+// leyendo antes de añadirlo a Puchi, el año en que se empezó; si no, el de
+// añadirlo. De uno leído sin fechas no se sabe (null).
+function anoDeCompra(e) {
+  const lectura = anoDe(e.started_at || e.finished_at), alta = anoDe(e.added_at)
+  if (!lectura) return e.status === 'read' ? null : alta
+  return alta ? Math.min(lectura, alta) : lectura
+}
+
+// Lo gastado, contando solo los libros con precio.
 export function gasto(shelf) {
   const con = shelf.filter(e => e.price > 0)
   const anos = new Map()
-  for (const e of con) { const a = anoDe(e.added_at); if (a) anos.set(a, (anos.get(a) || 0) + e.price) }
+  for (const e of con) { const a = anoDeCompra(e) || 0; anos.set(a, (anos.get(a) || 0) + e.price) }
   return {
     cuantos: con.length,
     total: suma(con, e => e.price),
-    anos: [...anos].sort((a, b) => b[0] - a[0]).map(([ano, n]) => ({ nombre: String(ano), n, dice: euros(n) })),
+    anos: [...anos].sort((a, b) => b[0] - a[0]).map(([ano, n]) => ({ nombre: ano ? String(ano) : 'Sin año', n, dice: euros(n) })),
   }
 }
 export const euros = n => formatoPrecio(Math.round(n * 100) / 100)
@@ -103,7 +111,7 @@ export function curiosidades(shelf, ano, ajeno = false, hoy = new Date()) {
     r.push(`${ajeno ? 'Tiene' : 'Tienes'} ${quedan} libros por leer: a ${tu} ritmo, para ${tiempo}.`)
   }
   const pagado = gasto(shelf), este = pagado.anos.find(a => a.nombre === String(ano))
-  if (este && !ajeno) r.push(`En ${ano} llevas ${este.dice} en libros, contando los que tienen precio.`)
+  if (este && !ajeno) r.push(`En ${ano} ${ano === hoy.getFullYear() ? 'llevas gastados' : 'gastaste'} unos ${este.dice} en libros, contando los que tienen precio.`)
   return r
 }
 

@@ -15,7 +15,7 @@ import Avatar from '../../ui/Avatar'
 import BookEditForm from './BookEditForm'
 import BotonTop from '../top5/BotonTop'
 import PantallaFicha from './PantallaFicha'
-import HojaInferior, { useHoja } from './HojaInferior'
+import HojaInferior, { SinHojas, useHoja } from './HojaInferior'
 import { HojaSugerencia, Relacionados, useRelacionados } from './Relacionados'
 import { useDeshacerAlta } from './deshacerAlta'
 import { CON_AUDIOLIBROS } from '../../platform/variante'
@@ -30,12 +30,11 @@ import BloqueAudiolibro from '../kokito/escuchar/BloqueAudiolibro'
 // los editores por su valor a secas y se ofrece guardarse el libro.
 export default function BookDetail({
   entry, abierta = true, carpetas, generos, onCerrar, onActualizar, onGuardarLibro, onSubirPortada, onSubirLomo, onEliminar,
-  vuelo = null, soloLectura = false, deQuien = null, onGuardarEnMiEstanteria,
+  vuelo = null, paso = null, soloLectura = false, deQuien = null, onGuardarEnMiEstanteria,
   onLibroAnadido, onAbrirLibro,
 }) {
   const cantos = usarCantos()
   const libro = entry.book
-  const paginas = totalPages(entry)
 
   // Cada vez que se guarda por dónde vas (o el estado), el bloque del
   // audiolibro vuelve a preguntar: si no, el aviso de «leyendo vas por…» no
@@ -46,12 +45,6 @@ export default function BookDetail({
     await onActualizar?.(patch)
     if ('current_page' in patch || 'status' in patch) setLecturaGuardada(v => v + 1)
   }
-
-  // Puntuar algo que aún no has empezado no significa nada; en cuanto se ha
-  // leído (o se ha dejado a medias) sí.
-  const puedePuntuar = entry.status !== 'want_to_read'
-  const llevaProgreso = ['reading', 'rereading', 'read'].includes(entry.status)
-  const llevaLecturas = ['read', 'rereading'].includes(entry.status)
 
   // Los datos del libro (título, autor, portada…) se editan en un formulario
   // aparte, que sustituye al contenido de la ficha: son datos compartidos con
@@ -83,14 +76,32 @@ export default function BookDetail({
   // en vez de cambiar de golpe debajo del dedo.
   const [contenido, animarContenido] = useAnimate()
   const idAbierto = useRef(abierta ? libro.id : null)
+  // Deslizando ya ha llegado con el dedo: sin fundido.
+  const deslizado = useRef(false)
   useEffect(() => {
     const cambioEnSitio = abierta && idAbierto.current != null && idAbierto.current !== libro.id
     idAbierto.current = abierta ? libro.id : null
-    if (!cambioEnSitio) return
+    const conElDedo = deslizado.current
+    deslizado.current = false
+    if (!cambioEnSitio || conElDedo) return
     if (cuerpo.current) cuerpo.current.scrollTop = 0
     if (contenido.current) animarContenido(contenido.current, { opacity: [0, 1] }, { duration: 0.28, ease: [0.22, 1, 0.36, 1] })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [libro.id, abierta])
+
+  // La cabecera de la ficha de un libro: la del abierto y la de los de al lado.
+  const cabecera = e => ({
+    portadaUrl: e.book.cover_url,
+    cabeza: cantos && <Titular libro={e.book} paginas={totalPages(e)} cifras={cifrasDe(e)} />,
+    portada: <Cover url={e.book.cover_url} title={e.book.title} priority relieve realce={false} ajustar className="sombra-portada" />,
+    // El lápiz solo si hay con qué guardar: desde la actividad se abre tu
+    // propio registro, pero los datos del LIBRO (que son de todo el club) se
+    // editan desde la estantería, que es donde está esa maquinaria.
+    accion: !editando && !soloLectura && onGuardarLibro && (
+      <button onClick={() => setEditando(true)} aria-label="Editar los datos del libro" data-pulsa="0.9" className="ficha-redondo"><IconPencil className="h-5 w-5" /></button>
+    ),
+  })
+  const comun = { cantos, carpetas, soloLectura, deQuien, onGuardarEnMiEstanteria }
 
   return (
     <PantallaFicha
@@ -100,19 +111,18 @@ export default function BookDetail({
       refCuerpo={cuerpo}
       alPosarse={setPosada}
       clave={libro.id}
-      portadaUrl={libro.cover_url}
-      cabeza={cantos && <Titular libro={libro} paginas={paginas} cifras={cifrasDe(entry)} />}
-      portada={<Cover url={libro.cover_url} title={libro.title} priority relieve realce={false} ajustar className="sombra-portada" />}
+      {...cabecera(entry)}
       // Editando, la ✕ sale de la edición y no de la ficha: si cerrara del todo
       // se perderían los cambios sin avisar.
       onX={() => (editando ? setEditando(false) : onCerrar())}
       etiquetaCerrar={editando ? 'Descartar cambios' : 'Cerrar'}
-      // El lápiz solo si hay con qué guardar: desde la actividad se abre tu
-      // propio registro, pero los datos del LIBRO (que son de todo el club) se
-      // editan desde la estantería, que es donde está esa maquinaria.
-      accion={!editando && !soloLectura && onGuardarLibro && (
-        <button onClick={() => setEditando(true)} aria-label="Editar los datos del libro" data-pulsa="0.9" className="ficha-redondo"><IconPencil className="h-5 w-5" /></button>
-      )}
+      // Deslizando de lado se pasa al libro anterior o al siguiente de su lista.
+      paso={paso && !editando ? {
+        vecino: lado => paso.vecino(entry.id, lado),
+        entrada: paso.entrada,
+        ir: nueva => { deslizado.current = true; paso.ir(nueva) },
+        pintar: e => ({ ...cabecera(e), children: <SinHojas value={true}><Contenido entry={e} muda {...comun} /></SinHojas> }),
+      } : null}
     >
       {editando ? (
         <BookEditForm
@@ -127,71 +137,11 @@ export default function BookDetail({
         />
       ) : (
         <div ref={contenido}>
-          {!cantos && <Titular libro={libro} paginas={paginas} />}
-          {/* De quién es lo que se está mirando: si no, no se sabe de quién son
-              esas fechas ni esa nota. */}
-          {soloLectura && deQuien && (
-            <p className="al-centro mt-3 flex items-center justify-center gap-2 text-[15px] text-ink-dim">
-              <Avatar jugador={deQuien} size={26} />
-              En la estantería de {deQuien.name}
-            </p>
-          )}
-
-          {!soloLectura && <div className="mt-5"><EditorEstado entry={entry} onActualizar={actualizar} /></div>}
-
-          {llevaProgreso && (
-            <div className="mt-6">
-              {soloLectura ? <VisorProgreso entry={entry} /> : <EditorProgreso entry={entry} onActualizar={actualizar} />}
-            </div>
-          )}
-
-          {/* En la estantería de otra persona, un libro sin puntuar no dice nada. */}
-          {puedePuntuar && !(soloLectura && !(entry.rating > 0)) && (
-            <div className="al-centro mt-3 flex justify-center">
-              {soloLectura
-                ? <span className="py-2"><StarRating rating={entry.rating} size={36} /></span>
-                : <EditableRating centrada rating={entry.rating} onChange={v => onActualizar({ rating: v })} />}
-            </div>
-          )}
-
-          <div className="al-centro mt-4 flex flex-wrap justify-center gap-2">
-            {soloLectura ? (
-              <>
-                <StatusChip status={entry.status} />
-                {readingDatesLabel(entry) && <Chip>{readingDatesLabel(entry)}</Chip>}
-                {entry.folder && <Chip>{entry.folder}</Chip>}
-                {etiquetaFormato(entry, CON_AUDIOLIBROS) && <Chip>{etiquetaFormato(entry, CON_AUDIOLIBROS)}</Chip>}
-                {llevaLecturas && entry.times_read > 1 && <Chip>{entry.times_read} lecturas</Chip>}
-              </>
-            ) : (
-              <>
-                <EditorFechas entry={entry} onActualizar={onActualizar} />
-                <EditorCarpeta entry={entry} carpetas={carpetas} onActualizar={onActualizar} />
-                <EditorFormato entry={entry} onActualizar={onActualizar} />
-                <EditorPrecio entry={entry} onActualizar={onActualizar} />
-                {llevaLecturas && <EditorLecturas entry={entry} onActualizar={onActualizar} />}
-                {puedePuntuar && <BotonTop entry={entry} />}
-              </>
-            )}
-          </div>
-
-          {/* El audiolibro, si lo hay: solo en tu propia ficha (escucharlo
-              depende de tenerlo en tu estantería). */}
-          {CON_AUDIOLIBROS && !soloLectura && <BloqueAudiolibro bookId={libro.id} abierta={abierta} version={lecturaGuardada} pagina={entry.current_page} />}
-
-          {/* La key ata el botón al libro: la ficha no se desmonta al cerrarla,
-              y sin ella seguía diciendo «añadido» en el siguiente. */}
-          {soloLectura && onGuardarEnMiEstanteria && <BotonGuardarlo key={libro.id} onGuardar={onGuardarEnMiEstanteria} />}
-
-          <div className="mt-6"><Sinopsis texto={libro.synopsis} /></div>
-
-          {!soloLectura && <EditorNotas key={libro.id} notes={entry.notes} onGuardar={notes => onActualizar({ notes })} />}
-
-          <div className="mt-8">
-            <Relacionados parte="saga" libro={libro} lista={relacionadosListos} relacionados={relacionados} onElegir={hojaSugerencia.abrir} />
-            <OtrasLecturas libroId={libro.id} exceptoId={deQuien?.id} />
-            <Relacionados parte="autor" libro={libro} lista={relacionadosListos} relacionados={relacionados} onElegir={hojaSugerencia.abrir} />
-          </div>
+          <Contenido
+            entry={entry} abierta={abierta} {...comun}
+            onActualizar={onActualizar} actualizar={actualizar} lecturaGuardada={lecturaGuardada}
+            relacionados={relacionados} relacionadosListos={relacionadosListos} onSugerencia={hojaSugerencia.abrir}
+          />
         </div>
       )}
 
@@ -204,6 +154,92 @@ export default function BookDetail({
         onAbrirLibro={onAbrirLibro}
       />
     </PantallaFicha>
+  )
+}
+
+// Todo lo que va en el papel. `muda`: la del libro de al lado, que solo se ve
+// mientras se pasa de uno a otro; no pide nada al servidor.
+const SIN_RELACIONADOS = { datos: null, cargando: false }
+const nada = () => {}
+function Contenido({
+  entry, abierta = false, muda = false, cantos, carpetas, soloLectura, deQuien, onGuardarEnMiEstanteria,
+  onActualizar = nada, actualizar = nada, lecturaGuardada = 0,
+  relacionados = SIN_RELACIONADOS, relacionadosListos = false, onSugerencia = nada,
+}) {
+  const libro = entry.book
+  // Puntuar algo que aún no has empezado no significa nada; en cuanto se ha
+  // leído (o se ha dejado a medias) sí.
+  const puedePuntuar = entry.status !== 'want_to_read'
+  const llevaProgreso = ['reading', 'rereading', 'read'].includes(entry.status)
+  const llevaLecturas = ['read', 'rereading'].includes(entry.status)
+  return (
+    <>
+      {!cantos && <Titular libro={libro} paginas={totalPages(entry)} />}
+      {/* De quién es lo que se está mirando: si no, no se sabe de quién son
+          esas fechas ni esa nota. */}
+      {soloLectura && deQuien && (
+        <p className="al-centro mt-3 flex items-center justify-center gap-2 text-[15px] text-ink-dim">
+          <Avatar jugador={deQuien} size={26} />
+          En la estantería de {deQuien.name}
+        </p>
+      )}
+
+      {!soloLectura && <div className="mt-5"><EditorEstado entry={entry} onActualizar={actualizar} /></div>}
+
+      {llevaProgreso && (
+        <div className="mt-6">
+          {soloLectura ? <VisorProgreso entry={entry} /> : <EditorProgreso entry={entry} onActualizar={actualizar} />}
+        </div>
+      )}
+
+      {/* En la estantería de otra persona, un libro sin puntuar no dice nada. */}
+      {puedePuntuar && !(soloLectura && !(entry.rating > 0)) && (
+        <div className="al-centro mt-3 flex justify-center">
+          {soloLectura
+            ? <span className="py-2"><StarRating rating={entry.rating} size={36} /></span>
+            : <EditableRating centrada rating={entry.rating} onChange={v => onActualizar({ rating: v })} />}
+        </div>
+      )}
+
+      <div className="al-centro mt-4 flex flex-wrap justify-center gap-2">
+        {soloLectura ? (
+          <>
+            <StatusChip status={entry.status} />
+            {readingDatesLabel(entry) && <Chip>{readingDatesLabel(entry)}</Chip>}
+            {entry.folder && <Chip>{entry.folder}</Chip>}
+            {etiquetaFormato(entry, CON_AUDIOLIBROS) && <Chip>{etiquetaFormato(entry, CON_AUDIOLIBROS)}</Chip>}
+            {llevaLecturas && entry.times_read > 1 && <Chip>{entry.times_read} lecturas</Chip>}
+          </>
+        ) : (
+          <>
+            <EditorFechas entry={entry} onActualizar={onActualizar} />
+            <EditorCarpeta entry={entry} carpetas={carpetas} onActualizar={onActualizar} />
+            <EditorFormato entry={entry} onActualizar={onActualizar} />
+            <EditorPrecio entry={entry} onActualizar={onActualizar} />
+            {llevaLecturas && <EditorLecturas entry={entry} onActualizar={onActualizar} />}
+            {puedePuntuar && <BotonTop entry={entry} />}
+          </>
+        )}
+      </div>
+
+      {/* El audiolibro, si lo hay: solo en tu propia ficha (escucharlo
+          depende de tenerlo en tu estantería). */}
+      {CON_AUDIOLIBROS && !soloLectura && !muda && <BloqueAudiolibro key={`audio-${libro.id}`} bookId={libro.id} abierta={abierta} version={lecturaGuardada} pagina={entry.current_page} />}
+
+      {/* La key ata el botón al libro: la ficha no se desmonta al cerrarla,
+          y sin ella seguía diciendo «añadido» en el siguiente. */}
+      {soloLectura && onGuardarEnMiEstanteria && <BotonGuardarlo key={libro.id} onGuardar={onGuardarEnMiEstanteria} />}
+
+      <div className="mt-6"><Sinopsis key={libro.id} texto={libro.synopsis} /></div>
+
+      {!soloLectura && <EditorNotas key={libro.id} notes={entry.notes} onGuardar={notes => onActualizar({ notes })} />}
+
+      <div className="mt-8">
+        <Relacionados parte="saga" libro={libro} lista={relacionadosListos} relacionados={relacionados} onElegir={onSugerencia} />
+        {!muda && <OtrasLecturas key={libro.id} libroId={libro.id} exceptoId={deQuien?.id} />}
+        <Relacionados parte="autor" libro={libro} lista={relacionadosListos} relacionados={relacionados} onElegir={onSugerencia} />
+      </div>
+    </>
   )
 }
 
@@ -476,6 +512,7 @@ function HojaPagina({ hoja, pagina, total, onGuardar }) {
       <div className="flex items-center justify-between gap-3 py-2">
         <button className={redondo} data-pulsa="0.88" onClick={() => poner(valor - 1)} aria-label="Una menos">−</button>
         <input
+          data-grande
           value={valor}
           onChange={ev => poner(Number(ev.target.value.replace(/\D/g, '').slice(0, 5)) || 0)}
           inputMode="numeric"

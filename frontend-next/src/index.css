@@ -177,7 +177,7 @@
   /* iOS hace zoom al enfocar un campo con letra menor de 16px, y con el
      viewport bloqueado ese zoom se queda pegado sin forma de deshacerlo. */
   @media (max-width: 768px) {
-    input, textarea, select { font-size: 16px !important; }
+    input:not([data-grande]), textarea, select { font-size: 16px !important; }
   }
 
   /* Los campos de texto sí deben poder seleccionarse pese al -webkit-touch-callout
@@ -565,6 +565,9 @@
 .ficha-capa { position: fixed; inset: 0; z-index: 50; visibility: hidden; }
 .ficha-velo { position: absolute; inset: 0; background: var(--color-velo); opacity: 0; transition: opacity .32s; }
 .ficha-hoja { position: absolute; inset: 0; overflow: hidden; will-change: transform; }
+/* La del libro de al lado (pasarLibro.js): encima de la de ahora cuando llega. */
+.ficha-hoja[data-vecina] { z-index: 1; visibility: hidden; }
+[data-pasando] > .ficha-velo { pointer-events: none; }
 .ficha-fondo { position: absolute; inset: 0; background: var(--color-bg); }
 .ficha-fondo::before { content: ''; position: absolute; inset: 0 0 45%; background: var(--c); }
 .ficha-cuerpo { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: none; scrollbar-width: none; }
@@ -932,8 +935,10 @@
 .carrera { position: relative; display: block; width: calc(100% - 36px); height: calc(46px + var(--filas) * 38px); margin: 14px 18px 0; }
 .carrera > i { position: absolute; left: -18px; right: -18px; bottom: 26px; height: 8px; border-radius: 4px; background: rgb(255 255 255 / .22); }
 .carrera > i + i { right: auto; left: 0; width: 100%; border-radius: 0; background: rgb(255 255 255 / .5); transform-origin: 0 50%; }
+/* Al cambiar la página, la marca va a su sitio nuevo. */
+.carrera > i + i, .carrera > b, .carriles > u { transition: transform .5s cubic-bezier(.32, .72, 0, 1); }
 .carrera:has(> i + i) > i:first-child::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 18px; border-radius: 4px 0 0 4px; background: rgb(255 255 255 / .5); }
-.carrera > b { position: absolute; bottom: 0; width: 0; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.carrera > b { position: absolute; left: 0; bottom: 0; width: 100%; pointer-events: none; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .carrera > b::before { content: ''; position: absolute; left: -1.5px; bottom: 21px; width: 3px; height: 18px; border-radius: 2px; background: #fff; }
 .carrera > b > span { position: absolute; left: 0; bottom: 0; transform: translateX(-50%); }
 .carrera > span { position: absolute; bottom: calc(42px + var(--y) * 38px); width: 34px; height: 34px; margin-left: -17px; border-radius: 50%; box-shadow: 0 2px 6px rgb(0 0 0 / .4); }

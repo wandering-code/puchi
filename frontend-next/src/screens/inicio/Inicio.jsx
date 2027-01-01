@@ -37,7 +37,7 @@ export default function Inicio() {
       {shelf === null ? <Cargando /> : (
         <div className="inicio-columnas">
           <div>
-            <Leyendo entries={leyendo} onAbrir={abrirLibro} />
+            <div data-lista-libros><Leyendo entries={leyendo} onAbrir={abrirLibro} /></div>
             {player?.club_member && <Quedada shelf={shelf} />}
           </div>
           <div><TuAno shelf={shelf} leyendo={leyendo[0]} onAbrir={abrirLibro} /></div>
