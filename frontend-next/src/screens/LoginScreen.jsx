@@ -28,7 +28,7 @@ import Teclado, { Puntos } from './entrada/Teclado'
 // incluida: el registro no abre sesión y después no habría forma de subirla.
 const PASOS = ['quien', 'pin', 'nombre', 'cara', 'nuevo', 'otra', 'hecha']
 const ATRAS = { pin: 'quien', nombre: 'quien', cara: 'nombre', nuevo: 'cara', otra: 'nuevo' }
-const FONDO = '#66754c'   // el verde de la planta del logo
+const FONDO = 'var(--fondo-entrada)'
 
 const mismo = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
@@ -70,12 +70,13 @@ export default function LoginScreen() {
   const creando = PASOS.indexOf(paso) >= 2
   const conCara = PASOS.indexOf(paso) >= 3
   const enBaldosa = creando ? (conCara ? { name: nombre, color, avatar_url: foto?.url || cara.ver } : null) : quien
-  const tinte = enBaldosa?.color ? `oklch(from ${enBaldosa.color} clamp(.3, l, .48) c h)` : FONDO
 
   useEffect(() => { api('/players').then(setJugadores).catch(() => {}) }, [])
 
-  useEffect(() => { ponerBarraDePantalla(tinte) }, [tinte])
-  useEffect(() => () => ponerBarraDePantalla(null), [])
+  useEffect(() => {
+    ponerBarraDePantalla(FONDO)
+    return () => ponerBarraDePantalla(null)
+  }, [])
 
   // De un paso a otro, lo que se va sale por un lado mientras entra lo nuevo por
   // el otro. Lo que se va es una copia.
@@ -228,12 +229,12 @@ export default function LoginScreen() {
   }
 
   return (
-    <div ref={caja} className="entrada" style={{ '--c': tinte }}>
+    <div ref={caja} className="entrada">
       <div className="entrada-cartel">
         <Lomos />
         <div className="entrada-logo" data-con-cara={!!enBaldosa || undefined}>
           <Logo grande className="h-full w-full" />
-          <span className="entrada-cara"><Cara jugador={enBaldosa} /></span>
+          <Cara jugador={enBaldosa} />
         </div>
         {ATRAS[paso] && (
           <button type="button" onClick={volver} aria-label="Atrás" data-pulsa="0.9" className="entrada-atras">
@@ -275,21 +276,21 @@ function CampoNombre({ valor, onCambiar }) {
   )
 }
 
-// Se queda con la última cara mientras se encoge al irse.
+// La cara, con un aro de su color. Se queda la última mientras se encoge al irse.
 function Cara({ jugador }) {
   const ultima = useRef(jugador)
   if (jugador) ultima.current = jugador
-  return ultima.current && <Avatar jugador={ultima.current} size={76} className="!border-0" />
+  const j = ultima.current
+  return <span className="entrada-cara" style={{ '--suyo': j?.color }}>{j && <Avatar jugador={j} size={76} className="!border-0" />}</span>
 }
 
-// La balda de detrás: lomos del mismo color que el fondo, más claros o más
-// oscuros. [ancho, alto en %, luz]
+// La balda de detrás: lomos del color del fondo, más claros o más oscuros. [ancho, alto en %, luz]
 const LOMOS = [[30, 62, 8], [22, 78, -10], [38, 54, 13], [26, 70, -5], [18, 84, 9], [34, 66, -12], [28, 74, 6], [44, 50, -7], [22, 80, 12], [30, 60, -11], [26, 72, 7], [36, 56, -6], [20, 82, 10], [32, 64, -9], [24, 76, 8], [40, 52, -12], [28, 68, 11], [20, 80, -6], [34, 58, 9], [26, 74, -10]]
 function Lomos() {
   return (
     <div className="entrada-lomos" aria-hidden>
       {[...LOMOS, ...LOMOS].map(([ancho, alto, luz], i) => (
-        <i key={i} style={{ width: ancho, height: `${alto}%`, background: `color-mix(in oklab, var(--c), ${luz > 0 ? '#fff' : '#000'} ${Math.abs(luz) * 1.5}%)` }} />
+        <i key={i} style={{ width: ancho, height: `${alto}%`, background: `color-mix(in oklab, var(--c), ${luz > 0 ? '#fff' : 'var(--sombra-lomos)'} ${Math.abs(luz) * 1.5}%)` }} />
       ))}
     </div>
   )

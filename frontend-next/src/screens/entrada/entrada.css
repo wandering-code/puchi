@@ -1,13 +1,18 @@
 /* La pantalla de entrar (LoginScreen.jsx). Todo se mide desde arriba y con
    --alto, la pantalla sin teclado: así, al salir, nada cambia de sitio. */
-.entrada { --cartel: clamp(150px, calc(var(--alto, 100vh) * .3), 280px); position: absolute; inset: 0 0 auto; height: var(--alto, 100%); display: flex; flex-direction: column; overflow: hidden; background: var(--color-bg); }
-.entrada-cartel { position: relative; flex: none; height: calc(var(--cartel) + env(safe-area-inset-top, 0px)); padding-top: env(safe-area-inset-top, 0px); background: var(--c); transition: background-color .5s; }
+/* Un marrón muy suave, el de la madera del logo. En :root porque también lo toma
+   la barra de estado (platform/tema.js). En claro, las sombras de los lomos son
+   marrones: con negro salían grises. */
+:root { --fondo-entrada: #dccbba; --sombra-lomos: #7a4f35; }
+:root[data-tema="oscuro"] { --fondo-entrada: #43362e; --sombra-lomos: #000; }
+.entrada { --c: var(--fondo-entrada); --cartel: clamp(150px, calc(var(--alto, 100vh) * .3), 280px); position: absolute; inset: 0 0 auto; height: var(--alto, 100%); display: flex; flex-direction: column; overflow: hidden; background: var(--color-bg); }
+.entrada-cartel { position: relative; flex: none; height: calc(var(--cartel) + env(safe-area-inset-top, 0px)); padding-top: env(safe-area-inset-top, 0px); background: var(--c); }
 .entrada-lomos { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; gap: 3px; overflow: hidden; }
-.entrada-lomos > i { flex: none; border-radius: min(var(--radius-tapa), 5px) min(var(--radius-tapa), 5px) 0 0; transition: background-color .5s; }
+.entrada-lomos > i { flex: none; border-radius: min(var(--radius-tapa), 5px) min(var(--radius-tapa), 5px) 0 0; }
 .entrada-logo { position: absolute; z-index: 2; left: 50%; bottom: 30px; width: calc(var(--cartel) * .58); aspect-ratio: 1; margin-left: calc(var(--cartel) * -.29); border-radius: 27%; transition: transform .5s var(--ease-out-soft); }
 .entrada-logo img { filter: drop-shadow(0 14px 18px rgb(0 0 0 / .35)); }
 .entrada-logo[data-con-cara] { transform: translateX(-20px); }
-.entrada-cara { position: absolute; right: -44px; bottom: -8px; border-radius: 50%; box-shadow: 0 0 0 4px var(--c), 0 10px 20px -6px rgb(0 0 0 / .5); transform: scale(0); transition: transform .32s cubic-bezier(.4, 0, 1, 1), box-shadow .5s; }
+.entrada-cara { position: absolute; right: -44px; bottom: -8px; border-radius: 50%; box-shadow: 0 0 0 4px var(--suyo, var(--c)), 0 10px 20px -6px rgb(0 0 0 / .5); transform: scale(0); transition: transform .32s cubic-bezier(.4, 0, 1, 1), box-shadow .5s; }
 .entrada-logo[data-con-cara] .entrada-cara { transform: none; transition: transform .5s cubic-bezier(.3, 1.45, .5, 1), box-shadow .5s; }
 .entrada-atras { position: absolute; z-index: 3; top: calc(env(safe-area-inset-top, 0px) + 14px); left: 16px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgb(0 0 0 / .4); color: #fff; }
 
