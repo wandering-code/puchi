@@ -465,7 +465,7 @@ function snapshot() {
     'safe bottom': safe.bottom,
     viewport:   vv ? `${Math.round(vv.width)}×${Math.round(vv.height)}` : '—',
     // Con el viewport, para ver cuánto ocupa la barra de estado (el splash
-    // de index.html sube el logo la mitad de esa diferencia).
+    // de index.html la descuenta para colocar el logo).
     pantalla:   `${screen.width}×${screen.height}`,
     dpr:        window.devicePixelRatio,
     '--kb':     cs.getPropertyValue('--kb').trim() || '0px',
