@@ -37,7 +37,9 @@ function medidasEnPantalla(libros) {
 // El lomo de una tapa dura es curvo: tiras estrechas a lo largo de un arco. De
 // cada una, lo que mide, dónde va y qué trozo del lomo enseña.
 export const TIRAS = 7
-function arco(D, b) {
+// Las hojas de una tapa dura, al revés: hundidas por el centro (la media caña).
+export const TIRAS_HOJAS = 5
+function arco(D, b, TIRAS) {
   const R = (D * D / 4 + b * b) / (2 * b), A = Math.asin(D / 2 / R), paso = 2 * A / TIRAS, largo = 2 * R * Math.sin(paso / 2)
   return Array.from({ length: TIRAS }, (_, i) => {
     const a = -A + paso * (i + .5), r = R * Math.cos(paso / 2)
@@ -95,7 +97,8 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
       const { W, H, D } = medidas[i], s = libros[i].dura ? Math.max(2, H * .014) : .5, q = libros[i].dura ? Math.max(2, W * .018) : 0
       // [ancho, alto, dónde] de cada cara. En tapa dura las tapas sobresalen `s` de
       // las hojas y tienen `q` de grueso; en blanda, las hojas van a ras.
-      const h = D - 2 * q, b = libros[i].dura ? D * .2 : 0, tiras = b ? arco(D, b) : []
+      const h = D - 2 * q, b = libros[i].dura ? D * .2 : 0, tiras = b ? arco(D, b, TIRAS) : []
+      const hondo = b ? Math.min(h * .15, W * .05) : 0, media = hondo ? arco(h, hondo, TIRAS_HOJAS) : []
       const FORMA = {
         dentro: [W, H, d => d.translate(0, 0, -D / 2 + q)], dentro2: [W, H, d => d.translate(0, 0, D / 2 - q).rotateAxisAngle(0, 1, 0, 180)],
         corte: [h, H - 2 * s, d => d.rotateAxisAngle(0, 1, 0, 90).translate(0, 0, W / 2 - s)],
@@ -117,6 +120,10 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
       tiras.forEach((x, k) => {
         FORMA[`tira-${k}`] = [x.largo + .7, H, d => d.translate(-W / 2 - x.sale, 0, x.z).rotateAxisAngle(0, 1, 0, x.giro - 90), { '--trozo': `${-k * x.largo + .35}px`, '--entera': `${entera}px` }]
       })
+      const anchas = media.reduce((n, x) => n + x.largo, 0)
+      media.forEach((x, k) => {
+        FORMA[`hojas-${k}`] = [x.largo + .7, H - 2 * s, d => d.translate(W / 2 - s - x.sale, 0, x.z).rotateAxisAngle(0, 1, 0, 90 + x.giro), { '--trozo': `${-(TIRAS_HOJAS - 1 - k) * x.largo + .35}px`, '--entera': `${anchas}px` }]
+      })
       for (const [k, z] of [['a', D / 2 - q / 2], ['b', -D / 2 + q / 2]]) {
         FORMA[`canto-${k}`] = [q, H, d => d.translate(W / 2, 0, z).rotateAxisAngle(0, 1, 0, 90)]
         FORMA[`arriba-${k}`] = [W, q, d => d.translate(0, -H / 2, z).rotateAxisAngle(1, 0, 0, 90)]
@@ -124,6 +131,9 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
       }
       if (b) {
         const fuera = contorno(D, b, 0), tela = contorno(D, b, q), papel = contorno(D, b, q + Math.max(1.6, D * .045))
+        // Por arriba se ve la misma curva de las hojas.
+        const hasta = W - s, orilla = media.map(x => [hasta - x.sale, h / 2 + x.z])
+        e.style.setProperty('--media', recorte([[0, 0], [hasta, 0], ...orilla, [hasta, h], [0, h]]))
         for (const [k, v] of [['--fuera', recorte(fuera)], ['--tela', recorte(tela)], ['--papel', recorte(papel)], ['--ribete', recorte([...fuera, ...tela.reverse()])], ['--q', `${q}px`]]) e.style.setProperty(k, v)
       }
       e.style.setProperty('--u', `${W / 100}px`)

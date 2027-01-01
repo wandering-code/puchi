@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { IconPencil, IconX } from '../../ui/icons'
 import { totalPages } from '../luniteca/shelf'
-import { TIRAS, arrancarVitrina } from './motor'
+import { TIRAS, TIRAS_HOJAS, arrancarVitrina } from './motor'
+import { ponerPapel } from './papel'
 import { codigoDeBarras } from './datos'
 
 // La vitrina. Está montada y escondida desde antes de abrirse, que levantarla en
@@ -20,6 +21,7 @@ export default function Vitrina({ libros, cantos, abierta, pausada, sitioDe, onC
   useLayoutEffect(() => {
     const m = arrancarVitrina({ raiz: raiz.current, leer: () => vivos.current, cantos, sitioDe, fondoDe: i => vivos.current[i].fondo, alPasar: setCual, alTerminar: () => fin.current() })
     motor.current = m
+    ponerPapel(raiz.current)
     return () => m.quitar()
     // Con otros libros es otra vitrina (la `key` de Top5).
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -65,7 +67,9 @@ function Libro({ libro, n, cantos }) {
   return (
     <div className="vit-libro" data-dura={dura || undefined} style={{ '--c': color, '--tinta': letra }}>
       {dura && <><div {...cara('dentro')} className="vit-guarda" /><div {...cara('dentro2')} className="vit-guarda" /></>}
-      <div {...cara('corte')} className="vit-hojas" />
+      {dura
+        ? Array.from({ length: TIRAS_HOJAS }, (_, i) => <div key={i} {...cara(`hojas-${i}`)} className="vit-media"><span className="vit-hojas" /></div>)
+        : <div {...cara('corte')} className="vit-hojas" />}
       <div {...cara('cabeza')} className="vit-hojas" data-tumbada /><div {...cara('pies')} className="vit-hojas" data-tumbada />
       {dura && ['canto-b', 'arriba-b', 'abajo-b', 'canto-a', 'arriba-a', 'abajo-a'].map(c => <div key={c} {...cara(c)} className="vit-grueso" />)}
       {dura
