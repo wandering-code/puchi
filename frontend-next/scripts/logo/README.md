@@ -5,4 +5,5 @@
   `public/icons/`. Para volver a él: copiarlos allí y pasar `scripts/splash.py`.
 
 Si cambia el dibujo: `python scripts/iconos.py` y después `python scripts/splash.py`
-(necesitan Pillow), y subir el `?v=` de los iconos en `index.html` y `vite.config.js`.
+(necesitan Pillow), y subir el `?v=` en todos los sitios que salen con `grep -rn '?v=' index.html vite.config.js src
+public/kokito-sw.js`: sin eso, cada dispositivo sigue un tiempo con su copia del anterior.
