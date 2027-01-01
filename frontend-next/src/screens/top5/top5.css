@@ -109,7 +109,8 @@
 .vit-autor { margin-top: 7px; font-size: 16px; opacity: .88; }
 .vit-frase { margin-top: 10px; font-size: 17px; line-height: 1.35; text-wrap: balance; }
 .vit-pie button { margin-top: 16px; padding: 13px 24px; border-radius: 24px; background: rgb(255 255 255 / .18); font-weight: 650; }
-.vit-x { position: absolute; z-index: 3; top: calc(env(safe-area-inset-top, 0px) + 14px); right: 16px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgb(0 0 0 / .3); }
+/* Por encima del libro, que de cerca llena la pantalla. */
+.vit-x { position: absolute; z-index: 401; top: calc(env(safe-area-inset-top, 0px) + 14px); right: 16px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgb(0 0 0 / .3); }
 .vit-lapiz { right: auto; left: 16px; }
 .vit-pista { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); text-align: center; font-size: 15px; opacity: 0; }
 

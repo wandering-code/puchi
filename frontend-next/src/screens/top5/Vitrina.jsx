@@ -58,7 +58,7 @@ export default function Vitrina({ libros, cantos, abierta, pausada, sitioDe, onC
         {libro.frase && <p className="vit-frase">«{libro.frase}»</p>}
         <button data-pulsa="0.96" onClick={() => onVerLibro(libro.entry)}>Ver el libro</button>
       </div></div>
-      <p className="vit-pista" aria-hidden>Arrastra para girarlo. Toca para {sola ? 'guardarlo' : 'soltarlo'}.</p>
+      <p className="vit-pista" aria-hidden>Gíralo, pellizca para acercarlo o toca para {sola ? 'guardarlo' : 'soltarlo'}.</p>
       {onEditar && <button className="vit-x vit-lapiz" aria-label={sola ? 'Foto de la contraportada' : 'Cambiar tu top 5'} data-pulsa="0.9" onClick={onEditar}>{sola ? <IconCamara className="h-5 w-5" /> : <IconPencil className="h-5 w-5" />}</button>}
       <button className="vit-x" aria-label="Cerrar" data-pulsa="0.9" onClick={onCerrar}><IconX className="h-5 w-5" /></button>
     </div>,

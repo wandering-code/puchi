@@ -13,7 +13,16 @@ import { ponerBarraDeFicha } from '../../platform/tema'
 // lleva con el dedo sí es cuadro a cuadro.
 const LEJOS = 1150
 const n6 = n => Math.round(n * 1e6) / 1e6
-const proyectar = m => `matrix3d(${[m.m11, m.m12, m.m13, -m.m13 / LEJOS, m.m21, m.m22, m.m23, -m.m23 / LEJOS, m.m31, m.m32, m.m33, -m.m33 / LEJOS, m.m41, m.m42, m.m43, 1 - m.m43 / LEJOS].map(n6).join()})`
+// El zoom ({ k, lx, ly }: cuánto y corrido a dónde) va después de la perspectiva,
+// como quien acerca una foto: el libro no se deforma ni cambian las caras que se ven.
+const columna = (x, y, z, w, { k, lx, ly }) => [k * x + lx * w, k * y + ly * w, z, w]
+const proyectar = (m, zoom) => `matrix3d(${[
+  ...columna(m.m11, m.m12, m.m13, -m.m13 / LEJOS, zoom), ...columna(m.m21, m.m22, m.m23, -m.m23 / LEJOS, zoom),
+  ...columna(m.m31, m.m32, m.m33, -m.m33 / LEJOS, zoom), ...columna(m.m41, m.m42, m.m43, 1 - m.m43 / LEJOS, zoom),
+].map(n6).join()})`
+const SIN_ZOOM = { k: 1, lx: 0, ly: 0 }, ZOOM_MAX = 3
+// Pasado el tope cede, pero cada vez menos.
+const ceder = k => k > ZOOM_MAX ? ZOOM_MAX * (k / ZOOM_MAX) ** .3 : k < 1 ? k ** .3 : k
 const mez = (a, b, k) => a + (b - a) * k
 // Al ir y al volver, sale deprisa y se posa despacio.
 const curva = k => 1 - (1 - k) ** 3
@@ -159,10 +168,14 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
   // cada libro para estar en su sitio si se toca la vitrina a medio abrir.
   let pos = 0, vel = 0, meta = 0, g = 0, cogido = false, yaw = 0, pitch = 0, vy = 0, vp = 0, resto = null, falta = 0
   let fase = 'cerrada', vuelo = null, base = 0, antes = 0, escrito = -1, barra = -1, pedido = 0, parado = false, dedo = null
+  // Los dedos que hay puestos. Con dos no se gira: se acerca el libro. `zoom` es lo
+  // que se ve y `hacia`, a dónde va cuando no lo llevan los dedos.
+  const dedos = new Map()
+  let pellizco = null, zoom = SIN_ZOOM, hacia = SIN_ZOOM
   const mod = n => ((n % N) + N) % N
   const anchoRueda = () => Math.max(...medidas.map(m => m.W))
   const paso = () => anchoRueda() * 1.25
-  const EJES = ['x', 'y', 'z', 'rz', 'rx', 'ry', 'sx', 'sy', 'sz']
+  const EJES = ['x', 'y', 'z', 'rz', 'rx', 'ry', 'sx', 'sy', 'sz', 'k', 'lx', 'ly']
   const entreDos = (a, b, k) => { const v = { os: mez(a.os, b.os, k) }; for (const n of EJES) v[n] = mez(a[n], b[n], k); return v }
 
   // Dónde va cada libro en la ruleta y dónde en la franja.
@@ -175,13 +188,13 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
     const a = N === 2 ? Math.PI * (d - (1 - Math.cos(Math.PI * d)) / 6) : d * 2 * Math.PI / Math.max(N, 3), c = Math.cos(a), s = Math.sin(a), delante = Math.max(0, c) ** 4
     return {
       x: s * radio, y: (alto - l.H) / 2 * (1 - g * delante), z: (c - 1) * radio * .95 + g * delante * 120, rz: 0,
-      rx: pitch * g * delante - 3 * delante, ry: -50 * s + delante * (27 + mez(meneo, yaw, g)), sx: 1, sy: 1, sz: 1, os: (1 - c) * .31, delante,
+      rx: pitch * g * delante - 3 * delante, ry: -50 * s + delante * (27 + mez(meneo, yaw, g)), sx: 1, sy: 1, sz: 1, os: (1 - c) * .31, delante, ...zoom,
     }
   }
   function enFranja(l, i) {
     let r = sitioDe(i)?.getBoundingClientRect()
     if (!r?.width) r = { left: innerWidth / 2 - l.W / 2, top: innerHeight + 40, width: l.W, height: l.H }
-    const O = { x: r.left + r.width / 2 - innerWidth / 2, y: r.top + r.height / 2 - centro, rx: 0, os: 0, enFranja: true }
+    const O = { x: r.left + r.width / 2 - innerWidth / 2, y: r.top + r.height / 2 - centro, rx: 0, os: 0, enFranja: true, ...SIN_ZOOM }
     // Sin fondo: con él asomaban las hojas y el lomo justo al llegar, y al
     // cambiarse por la portada de la franja, que es plana, daba un salto.
     if (!cantos) return Object.assign(O, { z: -l.D / 2 * PLANO, rz: 0, ry: 0, sx: r.width / l.W, sy: r.height / l.H, sz: PLANO })
@@ -193,11 +206,12 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
   const matriz = v => new DOMMatrix().translateSelf(v.x, v.y, v.z).rotateAxisAngleSelf(0, 0, 1, v.rz).rotateAxisAngleSelf(1, 0, 0, v.rx).rotateAxisAngleSelf(0, 1, 0, v.ry).scaleSelf(v.sx, v.sy, v.sz)
   // El marcapáginas va en su lienzo, y hay que llevarlo a la vez que el libro.
   const sinEscala = v => new DOMMatrix().rotateAxisAngleSelf(0, 0, 1, v.rz).rotateAxisAngleSelf(1, 0, 0, v.rx).rotateAxisAngleSelf(0, 1, 0, v.ry)
-  const marcar = (v, corrido, calma = 1) => sola?.marca?.(piezas[0], { x: innerWidth / 2, y: centro, lejos: LEJOS, corrido }, matriz(v), sinEscala(v), v, quieto ? 0 : calma)
+  const conZoom = ({ k, lx, ly }, c = { kx: 1, ky: 1, tx: 0, ty: 0 }) => ({ kx: c.kx / k, ky: c.ky / k, tx: (c.tx - lx - innerWidth / 2 * (1 - k)) / k, ty: (c.ty - ly - centro * (1 - k)) / k })
+  const marcar = (v, c, calma = 1) => sola?.marca?.(piezas[0], { x: innerWidth / 2, y: centro, lejos: LEJOS, corrido: conZoom(v, c) }, matriz(v), sinEscala(v), v, quieto ? 0 : calma)
   // En el vuelo, el libro lo lleva el navegador y lo que se dibuja aquí siempre va un
   // pelo por detrás: se descolgaba. Así que el lienzo vuela igual que el libro, por
   // el mismo camino, y dentro de él solo se dibuja lo que gira.
-  const enPantalla = v => { const w = 1 - v.z / LEJOS; return { x: innerWidth / 2 + v.x / w, y: centro + v.y / w, sx: v.sx / w, sy: v.sy / w } }
+  const enPantalla = v => { const w = 1 - v.z / LEJOS; return { x: innerWidth / 2 + v.x / w * v.k + v.lx, y: centro + v.y / w * v.k + v.ly, sx: v.sx / w * v.k, sy: v.sy / w * v.k } }
   const correr = (v, r) => { const p = enPantalla(v), kx = p.sx / r.sx, ky = p.sy / r.sy; return { kx, ky, tx: p.x - kx * r.x, ty: p.y - ky * r.y } }
   const enCss = c => `translate(${c.tx}px, ${c.ty}px) scale(${c.kx}, ${c.ky})`
   function llevarMarca(abrir, anims, tiempo) {
@@ -230,7 +244,7 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
       // Las de espaldas, a cero y a mano: `backface-visibility` falla en Safari con
       // estas matrices. Siguen dibujadas, y al asomar no hay que pintarlas.
       if (mira !== x.vista) x.f.style.opacity = mira ? '' : 0
-      if (mira || x.vista !== false) x.f.style.transform = proyectar(w)
+      if (mira || x.vista !== false) x.f.style.transform = proyectar(w, v)
       x.vista = mira
       if (mira && conSombra) oscurecer(x, os)
     }
@@ -252,10 +266,10 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
     pie.style.transform = `translateX(${-fr * 90}px)`
     pie.style.pointerEvents = g > .5 ? 'none' : ''
     num.style.transform = `translateX(${-fr * innerWidth * .9}px)`
-    if (!sola) pista.style.opacity = g * .85
+    pista.style.opacity = (sola ? 1 : g * .85) * entre(0, 1 - (zoom.k - 1) * 4, 1)
   }
   function sombrear(l, P) {
-    l.sombra.style.transform = proyectar(new DOMMatrix().translateSelf(P.x, alto / 2 + 22 + (sola?.bajo?.(l) || 0), P.z).rotateAxisAngleSelf(1, 0, 0, 90))
+    l.sombra.style.transform = proyectar(new DOMMatrix().translateSelf(P.x, alto / 2 + 22 + (sola?.bajo?.(l) || 0), P.z).rotateAxisAngleSelf(1, 0, 0, 90), P)
     l.sombra.style.opacity = 1 - g * P.delante * .6
   }
   function dibujar(ahora) {
@@ -270,12 +284,17 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
 
   function cuadro(ahora) {
     const dt = Math.min(.034, (ahora - antes) / 1000); antes = ahora
-    if (!dedo) {
+    if (!dedo && !pellizco) {
       if (meta != null) { vel += ((meta - pos) * 90 - vel * 17) * dt; pos += vel * dt }
       if (cogido) { yaw += vy * dt; pitch += vp * dt; vy *= Math.exp(-2.2 * dt); vp *= Math.exp(-5 * dt); pitch *= Math.exp(-1.5 * dt) }
       else if (g > 0) yaw *= Math.exp(-6 * dt)
     }
     g += ((cogido ? 1 : 0) - g) * (1 - Math.exp(-8 * dt)); if (!cogido && g < .002) g = 0
+    if (!cogido) hacia = SIN_ZOOM
+    if (!pellizco && zoom !== hacia) {
+      const e = 1 - Math.exp(-12 * dt), z = { k: mez(zoom.k, hacia.k, e), lx: mez(zoom.lx, hacia.lx, e), ly: mez(zoom.ly, hacia.ly, e) }
+      zoom = Math.abs(z.k - hacia.k) < .0005 && Math.hypot(z.lx - hacia.lx, z.ly - hacia.ly) < .1 ? hacia : z
+    }
     falta *= Math.exp(-7 * dt); if (falta < .002) falta = 0
     dibujar(ahora)
     pedido = requestAnimationFrame(cuadro)
@@ -286,10 +305,11 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
   // Todo el camino de un sitio a otro, en pasos, para cada cara que llegue a verse.
   const camino = (de, a) => piezas.map((l, i) => {
     const pasos = Array.from({ length: PASOS + 1 }, (_, j) => {
-      return matriz(volando(de[i], a[i], curva(j / PASOS)))
+      const v = volando(de[i], a[i], curva(j / PASOS))
+      return { v, M: matriz(v) }
     })
     return l.caras.map(x => {
-      const ve = [], cuadros = pasos.map(M => { const w = M.multiply(x.m); ve.push(seVe(w)); return proyectar(w) })
+      const ve = [], cuadros = pasos.map(({ v, M }) => { const w = M.multiply(x.m); ve.push(seVe(w)); return proyectar(w, v) })
       return ve.includes(true) ? { cuadros, ve } : null
     })
   })
@@ -360,7 +380,7 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
   let preparada = 0, salida = null, rematar = null
   const colocar = () => {
     montar()
-    pos = vel = meta = yaw = pitch = vy = vp = falta = 0; g = sola ? 1 : 0; cogido = !!sola; escrito = barra = -1
+    pos = vel = meta = yaw = pitch = vy = vp = falta = 0; zoom = hacia = SIN_ZOOM; g = sola ? 1 : 0; cogido = !!sola; escrito = barra = -1
     contar()
     const de = piezas.map(enFranja), a = piezas.map((l, i) => enRuleta(l, i))
     piezas.forEach((l, i) => { l.caras.forEach(x => { x.vista = null }); poner(l, de[i]); sombrear(l, a[i]); if (l.tapa) l.tapa.style.opacity = 1 })
@@ -375,23 +395,73 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
   const ir = n => { interrumpir(); if (!cogido && N > 1) meta = Math.round(meta ?? pos) + n }
   const soltar = () => { cogido = false; yaw = ((yaw + 180) % 360 + 360) % 360 - 180 }
 
+  // ── Los dedos ──
+  const posar = (x, y, mas) => { const n = performance.now(); dedo = { x, y, x0: x, y0: y, n, t0: n, v: 0, w: 0, ...mas } }
+  // Dónde están los dos dedos, desde el centro del libro, y cuánto se separan.
+  const entreDedos = () => {
+    const [a, b] = [...dedos.values()]
+    return { x: (a.x + b.x) / 2 - innerWidth / 2, y: (a.y + b.y) / 2 - centro, lejos: Math.max(24, Math.hypot(a.x - b.x, a.y - b.y)) }
+  }
+  // Sin pasarse de grande ni de chico, y sin que el libro se vaya de la pantalla.
+  const caber = ({ k, lx, ly }) => {
+    k = entre(1, k, ZOOM_MAX)
+    if (k < 1.04) return SIN_ZOOM
+    const m = medidas[mod(Math.round(pos))], x = (k - 1) * m.W * .6, y = (k - 1) * m.H * .6
+    return { k, lx: entre(-x, lx, x), ly: entre(-y, ly, y) }
+  }
+  const pellizcar = () => {
+    dedo = null
+    vy = vp = vel = 0
+    // En la ruleta, pellizcar es coger el de delante.
+    if (!cogido) { cogido = true; meta = Math.round(pos) }
+    pellizco = { ...entreDedos(), zoom }
+  }
   const alPosar = ev => {
-    if (ev.target.closest('button') || (fase !== 'abierta' && fase !== 'abriendo') || parado) return
+    // Un dedo del que no se supo que se levantaba no puede quedarse contando.
+    if (ev.isPrimary) { dedos.clear(); pellizco = dedo = null }
+    if (ev.target.closest('button') || (fase !== 'abierta' && fase !== 'abriendo') || parado || dedos.size > 1) return
     interrumpir()
     raiz.setPointerCapture(ev.pointerId)
-    const n = performance.now()
-    dedo = { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, n, t0: n, v: 0, w: 0 }
+    dedos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY })
+    if (dedos.size === 2) pellizcar(); else posar(ev.clientX, ev.clientY)
   }
   const alMover = ev => {
+    const este = dedos.get(ev.pointerId)
+    if (!este) return
+    este.x = ev.clientX; este.y = ev.clientY
+    if (pellizco) {
+      // Lo que había entre los dos dedos sigue entre ellos.
+      const { x, y, lejos } = entreDedos(), { zoom: z } = pellizco, k = ceder(z.k * lejos / pellizco.lejos), c = k / z.k
+      zoom = hacia = { k, lx: x - c * (pellizco.x - z.lx), ly: y - c * (pellizco.y - z.ly) }
+      return
+    }
     if (!dedo) return
+    // El dedo que queda tras un pellizco no gira el libro hasta que se mueve a propósito.
+    if (dedo.queda) { if (Math.hypot(este.x - dedo.x0, este.y - dedo.y0) > 14) posar(este.x, este.y, { movido: true }); return }
     const dx = ev.clientX - dedo.x, dy = ev.clientY - dedo.y, n = performance.now(), dt = Math.max(1, n - dedo.n) / 1000
     Object.assign(dedo, { x: ev.clientX, y: ev.clientY, n, v: mez(dedo.v, dx / dt, .5), w: mez(dedo.w, dy / dt, .5) })
-    if (cogido) { yaw += dx * .55; pitch = entre(-38, pitch - dy * .3, 38) } else if (N > 1) pos -= dx / paso()
+    if (cogido) { yaw += dx * .55 / zoom.k; pitch = entre(-38, pitch - dy * .3 / zoom.k, 38) } else if (N > 1) pos -= dx / paso()
   }
-  const alSoltar = () => {
+  // Con el ratón, la rueda; en un portátil, el pellizco del panel llega igual.
+  const alRodar = ev => {
+    ev.preventDefault()
+    if (!cogido || fase !== 'abierta' || parado || pellizco) return
+    const pasa = ev.deltaY * (ev.deltaMode ? 16 : 1), k = entre(1, hacia.k * Math.exp(-entre(-120, pasa, 120) * (ev.ctrlKey ? .01 : .002)), ZOOM_MAX)
+    const x = ev.clientX - innerWidth / 2, y = ev.clientY - centro, c = k / hacia.k
+    hacia = caber({ k, lx: x - c * (x - hacia.lx), ly: y - c * (y - hacia.ly) })
+  }
+  const alSoltar = ev => {
+    if (!dedos.delete(ev.pointerId)) return
+    if (pellizco) {
+      pellizco = null
+      hacia = caber(zoom)
+      const [queda] = dedos.values()
+      if (queda) posar(queda.x, queda.y, { queda: true })
+      return
+    }
     if (!dedo) return
     const { x, y, x0, y0, n, t0, v: v0, w: w0 } = dedo, ahora = performance.now(), tarde = ahora - n > 90
-    const v = tarde ? 0 : v0, w = tarde ? 0 : w0, toca = Math.hypot(x - x0, y - y0) < 7 && ahora - t0 < 350
+    const v = tarde ? 0 : v0, w = tarde ? 0 : w0, toca = ev.type === 'pointerup' && !dedo.queda && !dedo.movido && Math.hypot(x - x0, y - y0) < 7 && ahora - t0 < 350
     dedo = null
     if (toca && sola) sola.alTocar()
     else if (toca) {
@@ -399,7 +469,7 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
       if (cogido) soltar()
       else if (Math.abs(x0 - innerWidth / 2) < m.W * .62 && Math.abs(y0 - centro) < m.H * .62) { cogido = true; vy = vp = 0 }
       else if (y0 < centro + alto / 2 + 20) ir(x0 > innerWidth / 2 ? 1 : -1)
-    } else if (cogido) { vy = v * .55; vp = -w * .2 } else if (N > 1) { vel = -v / paso(); meta = Math.round(pos + entre(-1.6, vel * .22, 1.6)) }
+    } else if (cogido) { vy = v * .55 / zoom.k; vp = -w * .2 / zoom.k } else if (N > 1) { vel = -v / paso(); meta = Math.round(pos + entre(-1.6, vel * .22, 1.6)) }
   }
   const alPulsar = ev => { if (parado || (fase !== 'abierta' && fase !== 'abriendo')) return; if (ev.key === 'ArrowRight') ir(1); else if (ev.key === 'ArrowLeft') ir(-1) }
   // La franja aparece debajo y, ya pintada, se quita lo de encima. A la vez, o al
@@ -417,12 +487,15 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
     if (fase === 'abriendo') alAbrirse()
     falta = 0
     montar()
+    dedos.clear(); pellizco = dedo = null
+    zoom = hacia = caber(hacia)
     dibujar(performance.now())
   }
   raiz.addEventListener('pointerdown', alPosar)
   raiz.addEventListener('pointermove', alMover)
   raiz.addEventListener('pointerup', alSoltar)
   raiz.addEventListener('pointercancel', alSoltar)
+  raiz.addEventListener('wheel', alRodar, { passive: false })
   window.addEventListener('keydown', alPulsar)
   window.addEventListener('resize', alCambiarTamano)
 
@@ -467,7 +540,7 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
     },
     cerrar() {
       if (fase !== 'abierta' && fase !== 'abriendo') return
-      dedo = null
+      dedos.clear(); pellizco = dedo = null
       cancelAnimationFrame(pedido)
       const viejo = vuelo
       if (cogido) soltar()
@@ -483,13 +556,15 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
       if (viejo) viejo.reloj.onfinish = null
       volar(de, a, false, camino(de, a), llegar)
       if (viejo) for (const x of viejo.anims) x.cancel()
-      pos = Math.round(mod(pos + .5) - .5); meta = pos; vel = g = yaw = pitch = falta = 0
+      pos = Math.round(mod(pos + .5) - .5); meta = pos; vel = g = yaw = pitch = falta = 0; zoom = hacia = SIN_ZOOM
       ponerBarraDeFicha(sola?.barra() ?? null)
     },
     // Con algo encima (la ficha de un libro, el editor) no se dibuja nada.
     parar(si) {
       if (si === parado) return
       parado = si
+      if (si && pellizco) hacia = caber(zoom)
+      dedos.clear(); pellizco = dedo = null
       if (fase !== 'abierta') return
       if (si) { cancelAnimationFrame(pedido); antes = performance.now(); return }
       base += performance.now() - antes
@@ -503,7 +578,7 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
       fase = 'cerrada'
       esconder()
       raiz.removeEventListener('pointerdown', alPosar); raiz.removeEventListener('pointermove', alMover)
-      raiz.removeEventListener('pointerup', alSoltar); raiz.removeEventListener('pointercancel', alSoltar)
+      raiz.removeEventListener('pointerup', alSoltar); raiz.removeEventListener('pointercancel', alSoltar); raiz.removeEventListener('wheel', alRodar)
       window.removeEventListener('keydown', alPulsar); window.removeEventListener('resize', alCambiarTamano)
       if (!sola || estaba) ponerBarraDeFicha(sola?.barra() ?? null)
     },
