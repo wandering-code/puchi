@@ -5,6 +5,7 @@ import { usarPreferencia } from '../../platform/preferencias'
 // ocultas no se pintan (los libros siguen en la cuenta, solo no salen aquí).
 export const SECCIONES_ESTANTERIA = [
   { id: 'reading', nombre: 'Leyendo' },
+  { id: 'paused', nombre: 'En pausa' },
   { id: 'want', nombre: 'Por leer' },
   { id: 'read', nombre: 'Leídos' },
   { id: 'dropped', nombre: 'Dropeados' },
@@ -14,10 +15,10 @@ const IDS = SECCIONES_ESTANTERIA.map(x => x.id)
 export function usarOrdenDeSecciones() {
   const [guardado, poner] = usarPreferencia('secciones', null)
   const valor = useMemo(() => {
-    // Lo guardado, sin ids desconocidos ni repetidos, y con las que falten al
-    // final (por si algún día hay una sección nueva).
-    const orden = [...new Set((guardado?.orden || []).filter(id => IDS.includes(id))), ...IDS]
-      .filter((id, i, l) => l.indexOf(id) === i)
+    // Lo guardado, sin ids desconocidos ni repetidos. Las que falten (una
+    // sección nueva), detrás de la que llevan delante de serie.
+    const orden = [...new Set((guardado?.orden || []).filter(id => IDS.includes(id)))]
+    IDS.forEach((id, i) => { if (!orden.includes(id)) orden.splice(i ? orden.indexOf(IDS[i - 1]) + 1 : 0, 0, id) })
     const ocultas = (guardado?.ocultas || []).filter(id => IDS.includes(id))
     return { orden, ocultas, visibles: orden.filter(id => !ocultas.includes(id)) }
   }, [guardado])
@@ -32,6 +33,7 @@ export function usarOrdenDeSecciones() {
 // en platform/tema.js). Por defecto, los de siempre.
 export const COLOR_DE_ESTADO = {
   reading: 'var(--color-seccion-reading)',
+  paused:  'var(--color-seccion-paused)',
   read:    'var(--color-seccion-read)',
   want:    'var(--color-seccion-want)',
   dropped: 'var(--color-seccion-dropped)',

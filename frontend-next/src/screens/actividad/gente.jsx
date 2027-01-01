@@ -6,7 +6,7 @@ import { loMismo, recordado, recordar } from '../../platform/memoria'
 import Avatar from '../../ui/Avatar'
 import { IconChevron } from '../../ui/icons'
 import { Cover } from '../luniteca/piezas'
-import { progressPct, totalPages } from '../luniteca/shelf'
+import { progressPct, seLeeAhora, totalPages } from '../luniteca/shelf'
 
 // Los demás y qué lee cada uno. Sale de sus estanterías, que ya las puede ver
 // cualquiera; se guarda solo el resumen. Cuentas hay pocas: si llegaran a ser
@@ -25,7 +25,7 @@ export function usarGente(yo) {
         if (suyos) recordar(`quien:${j.id}`, { ...recordado(`quien:${j.id}`), quien: j, shelf: suyos })
         return [j, suyos || []]
       })).then(todos => todos.map(([j, suyos]) => {
-        const leyendo = suyos.filter(e => e.status === 'reading' || e.status === 'rereading')
+        const leyendo = suyos.filter(seLeeAhora)
           .sort((a, b) => (b.started_at || '').localeCompare(a.started_at || ''))
         return {
           jugador: { id: j.id, name: j.name, color: j.color, avatar_url: j.avatar_url, avatar_emoji: j.avatar_emoji },

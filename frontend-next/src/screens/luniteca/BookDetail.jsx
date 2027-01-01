@@ -5,14 +5,15 @@ import { api } from '../../platform/api'
 import { useAuth } from '../../platform/auth'
 import {
   etiquetaFormato, paginaDesdeLado, paginaEnLado, readingDatesLabel, statusPatch,
-  totalEreader, totalFisico, cifrasDe, totalPages,
+  totalEreader, totalFisico, cifrasDe, totalPages, enPausa, estadoDe, fmtDate, pausaPatch, seLeeAhora,
 } from './shelf'
 import { Chip, Cover, EditableRating, StarRating, StatusChip, Titular } from './piezas'
 import { usarCantos } from '../../platform/diseno'
 import { EditorCarpeta, EditorEstado, EditorFechas, EditorFormato, EditorLecturas, EditorPrecio, Segmentos, Sinopsis } from './editores'
-import { IconCheck, IconPencil } from '../../ui/icons'
+import { IconCheck, IconPausa, IconPencil, IconPlay } from '../../ui/icons'
 import { usarMantener } from '../../ui/mantener'
 import Avatar from '../../ui/Avatar'
+import Desplegable from '../../ui/Desplegable'
 import BookEditForm from './BookEditForm'
 import BotonTop from '../top5/BotonTop'
 import BotonLeer from '../lector/BotonLeer'
@@ -225,6 +226,7 @@ function Contenido({
       {llevaProgreso && (
         <div className="mt-6">
           {soloLectura ? <VisorProgreso entry={entry} /> : <EditorProgreso entry={entry} onActualizar={actualizar} />}
+          {!soloLectura && (seLeeAhora(entry) || enPausa(entry)) && <Pausa entry={entry} onActualizar={actualizar} />}
         </div>
       )}
 
@@ -240,7 +242,7 @@ function Contenido({
       {!suelto && <div className="al-centro mt-4 flex flex-wrap justify-center gap-2">
         {soloLectura ? (
           <>
-            <StatusChip status={entry.status} />
+            <StatusChip status={estadoDe(entry)} />
             {readingDatesLabel(entry) && <Chip>{readingDatesLabel(entry)}</Chip>}
             {entry.folder && <Chip>{entry.folder}</Chip>}
             {etiquetaFormato(entry, CON_AUDIOLIBROS) && <Chip>{etiquetaFormato(entry, CON_AUDIOLIBROS)}</Chip>}
@@ -371,7 +373,7 @@ function OtrasLecturas({ libroId, exceptoId, alSalir }) {
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm">{l.player.name}</span>
               <span className="block text-xs text-ink-mute">
-                {(l.status === 'read' && readingDatesLabel(l)) || ESTADOS_TEXTO[l.status] || ''}
+                {(l.status === 'read' && readingDatesLabel(l)) || ESTADOS_TEXTO[estadoDe(l)] || ''}
               </span>
             </span>
             {l.rating > 0 && <StarRating rating={l.rating} />}
@@ -397,6 +399,7 @@ const LEIDO = ['read', 'rereading']
 const ESTADOS_TEXTO = {
   reading:      'Leyéndolo ahora',
   rereading:    'Releyéndolo',
+  paused:       'En pausa',
   want_to_read: 'Por leer',
   dropped:      'Lo dejó a medias',
   read:         'Leído',
@@ -473,6 +476,7 @@ function EditorProgreso({ entry, onActualizar }) {
   const hoja = useHoja()
   const paginaBase = paginaEnLado(entry, lado) ?? 0
   const pagina = previa ?? paginaBase
+  const parado = enPausa(entry)
 
   function guardar(nueva) {
     if (nueva === paginaBase) return
@@ -515,11 +519,14 @@ function EditorProgreso({ entry, onActualizar }) {
   return (
     <div>
       {hayDos && <InterruptorLado lado={lado} onCambiar={setLado} />}
-      <Cifras pagina={pagina} total={total} onTocar={() => hoja.abrir()} />
+      <Cifras pagina={pagina} total={total} onTocar={parado ? null : () => hoja.abrir()} />
       <div
-        {...gesto}
+        {...(parado ? null : gesto)}
+        ref={gesto.ref}
+        data-pausa={parado || undefined}
         role="slider"
-        tabIndex={0}
+        aria-disabled={parado || undefined}
+        tabIndex={parado ? -1 : 0}
         aria-label="Página"
         aria-valuemin={0}
         aria-valuemax={total}
@@ -527,11 +534,34 @@ function EditorProgreso({ entry, onActualizar }) {
         className="regla"
         data-coge={previa != null || undefined}
         style={{ '--p': pagina / total }}
-        onKeyDown={teclear}
+        onKeyDown={parado ? undefined : teclear}
       >
         <i /><b />
       </div>
       <HojaPagina hoja={hoja} pagina={paginaBase} total={total} onGuardar={guardar} />
+    </div>
+  )
+}
+
+// Dejarlo para más adelante, y volver a él. El mismo botón en el mismo sitio: solo
+// cambia lo que dice, y nada de lo de debajo se mueve más que la línea de la fecha.
+function Pausa({ entry, onActualizar }) {
+  const parado = enPausa(entry)
+  // Al retomarlo, la línea se pliega diciendo lo que decía.
+  const desde = useRef(null)
+  if (parado) desde.current = entry.paused_at
+  const Icono = parado ? IconPlay : IconPausa
+  return (
+    <div className="al-centro mt-1 flex flex-col items-center">
+      <Desplegable abierto={parado}>
+        <p className="pb-3 text-center text-[15px] text-ink-dim">En pausa desde el {desde.current && fmtDate(desde.current)}</p>
+      </Desplegable>
+      <button
+        type="button" data-pulsa="0.95" onClick={() => onActualizar(pausaPatch(!parado))}
+        className={`inline-flex h-11 min-w-[140px] items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold transition-colors duration-300 ${parado ? 'bg-accent text-on-accent' : 'bg-surface text-ink'}`}
+      >
+        <Icono className="h-[18px] w-[18px]" />{parado ? 'Retomar' : 'Pausar'}
+      </button>
     </div>
   )
 }

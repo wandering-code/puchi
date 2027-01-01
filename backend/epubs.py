@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from auth import get_current_player
 from database import Activity, Audiobook, AudiobookBook, Book, PersonalShelf, Player, PlayerEpub, get_db
 from epub_lectura import IMAGENES, VERSION, EpubMalo, buscar, preparar
+from pausa import retomar
 from ws_manager import manager
 
 router = APIRouter(prefix="/epubs", tags=["epubs"])
@@ -287,8 +288,10 @@ def _llevar_a_la_estanteria(db: Session, p: Player, book_id: int, pagina: int, f
         pagina = min(pagina, total - 1)
         if pagina > (c.current_page or 0):
             c.current_page, c.progress, cambio = pagina, pagina / total, True
+            actividad = retomar(db, c) or actividad
     elif frac > (c.progress or 0) + 0.005:
         c.progress, cambio = min(frac, .99), True
+        actividad = retomar(db, c) or actividad
     return cambio, actividad
 
 

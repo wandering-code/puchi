@@ -3,7 +3,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../../platform/api'
 import { useAuth } from '../../platform/auth'
-import { EMPTY_FILTERS, agruparEstanteria, copiarAMiEstanteria, generosDeAutores, opcionesDeFiltro } from '../luniteca/shelf'
+import { EMPTY_FILTERS, agruparEstanteria, copiarAMiEstanteria, generosDeAutores, opcionesDeFiltro, seLeeAhora } from '../luniteca/shelf'
 import { Aviso, CabeceraLeyendo, Listados, ListadosCargando, Mandos, SeccionesDeEstanteria, usarCambioDeVista } from '../luniteca/estanteria'
 import { usarCantos } from '../../platform/diseno'
 import { CabeceraCantos } from '../cantos/Tira'
@@ -31,7 +31,7 @@ import Avatar from '../../ui/Avatar'
 // actividad para llevarte a "lo que Lucía tiene de este libro".
 
 // De otra persona interesa antes lo que ha leído que lo que tiene pendiente.
-const ORDEN = ['read', 'want', 'dropped']
+const ORDEN = ['read', 'paused', 'want', 'dropped']
 
 export default function Perfil() {
   const { id } = useParams()
@@ -144,7 +144,7 @@ export default function Perfil() {
     return <div className="pt-[calc(env(safe-area-inset-top,0px)+24px)]"><p className="rounded-xl2 bg-surface px-4 py-3 text-sm text-danger">{error}</p></div>
   }
 
-  const leyendo = (shelf || []).filter(e => e.status === 'reading' || e.status === 'rereading')
+  const leyendo = (shelf || []).filter(seLeeAhora)
   const conColor = leyendo.length > 0 && !cantos
   const arriba = (
     <>

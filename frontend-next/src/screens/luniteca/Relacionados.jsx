@@ -26,6 +26,7 @@ import { Aparece } from '../../ui/Desplegable'
 //   de encontrárselo de golpe. Si al final no hay nada (un libro sin saga),
 //   el hueco se pliega suave. Lo ya recordado sale directo, sin ese paso.
 
+const suEstado = s => (s.shelf_paused ? 'paused' : s.shelf_status)
 const recordadas = new Map()   // book_id → respuesta de /related, durante la sesión
 // Lo recordado dice qué tenías EN AQUEL MOMENTO. Si la estantería cambia por
 // otro camino (añadir buscando, desde otra ficha, otro dispositivo), deja de
@@ -85,7 +86,7 @@ export function useRelacionados(libroId, lista) {
   // marcado al volver a abrir la ficha) sin volver a pedir nada.
   function marcarAnadido(sugerencia, entrada) {
     const marcar = s => (s === sugerencia
-      ? { ...s, in_shelf: true, shelf_status: entrada?.status || 'want_to_read', book_id: entrada?.book?.id ?? s.book_id }
+      ? { ...s, in_shelf: true, shelf_status: entrada?.status || 'want_to_read', shelf_paused: !!entrada?.paused_at, book_id: entrada?.book?.id ?? s.book_id }
       : s)
     setDatos(prev => {
       if (!prev) return prev
@@ -368,7 +369,7 @@ function Sugerencia({ s, onElegir, etiqueta, linea, refNodo }) {
           {conMarca && (
             <span
               className="absolute -bottom-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-[color:var(--color-bg)] text-on-accent"
-              style={{ background: STATUS_COLOR[s.shelf_status] || 'var(--color-read)' }}
+              style={{ background: STATUS_COLOR[suEstado(s)] || 'var(--color-read)' }}
             >
               <IconCheck className="h-3.5 w-3.5" />
             </span>
@@ -435,8 +436,8 @@ export function HojaSugerencia({ hoja, onAnadido, onAbrirLibro }) {
               )}
               {v.in_shelf && (
                 <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-xs text-ink-dim">
-                  <span className="h-2 w-2 rounded-full" style={{ background: STATUS_COLOR[v.shelf_status] || 'var(--color-read)' }} />
-                  En tu estantería{STATUS_LABEL[v.shelf_status] ? ` · ${STATUS_LABEL[v.shelf_status]}` : ''}
+                  <span className="h-2 w-2 rounded-full" style={{ background: STATUS_COLOR[suEstado(v)] || 'var(--color-read)' }} />
+                  En tu estantería{STATUS_LABEL[suEstado(v)] ? ` · ${STATUS_LABEL[suEstado(v)]}` : ''}
                 </p>
               )}
             </div>

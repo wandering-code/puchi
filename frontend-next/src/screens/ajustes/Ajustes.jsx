@@ -235,7 +235,7 @@ function Vista() {
   )
 }
 
-const CLAVE_COLOR = { reading: 'colorReading', read: 'colorRead', want: 'colorWant', dropped: 'colorDropped' }
+const CLAVE_COLOR = { reading: 'colorReading', paused: 'colorPaused', read: 'colorRead', want: 'colorWant', dropped: 'colorDropped' }
 
 // El orden de las secciones, cuáles se ven y el color de cada una. Las filas
 // van en una Lista: al subir o bajar una, se desliza a su sitio (FLIP, solo

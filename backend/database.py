@@ -198,6 +198,10 @@ class PersonalShelf(Base):
     spine_url   = Column(String, nullable=True)
     started_at  = Column(DateTime, nullable=True)
     finished_at = Column(DateTime, nullable=True)
+    # En pausa desde cuándo (NULL, no lo está) y los días que ha estado parada
+    # esta lectura. Ver pausa.py.
+    paused_at   = Column(DateTime, nullable=True)
+    paused_days = Column(Integer, nullable=False, default=0, server_default='0')
     notes       = Column(Text, nullable=True)
     sort_order  = Column(Integer, nullable=True)    # orden en la estantería física
     added_at    = Column(DateTime, default=lambda: datetime.now(timezone.utc))

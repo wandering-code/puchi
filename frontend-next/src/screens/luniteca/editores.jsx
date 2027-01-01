@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { CON_AUDIOLIBROS } from '../../platform/variante'
 import Interruptor from '../../ui/Interruptor'
-import { etiquetaFormato, STATUS_LABEL, formatoPrecio, readingDatesLabel, statusPatch } from './shelf'
+import { enPausa, etiquetaFormato, STATUS_LABEL, formatoPrecio, readingDatesLabel, statusPatch } from './shelf'
 import { IconChevron } from '../../ui/icons'
 import HojaInferior, { useHoja } from './HojaInferior'
 import { LLEGADA, SALIDA } from '../../ui/curvas'
@@ -29,13 +29,16 @@ export function Pastilla({ children, onClick, color }) {
 // ─── Estado ────────────────────────────────────────────────────────────────
 // Los cuatro de siempre, a la vista, y la marca que se desliza al elegido.
 // «Releyendo» comparte sitio con «Leyendo»: al tocarlo desde un libro ya leído
-// se pregunta, porque puede ser una relectura o que aún no estuviera acabado.
+// se pregunta, porque puede ser una relectura o que aún no estuviera acabado. «En
+// pausa» también va en ese sitio, y se retoma con su botón.
 const ESTADOS = ['want_to_read', 'reading', 'read', 'dropped']
 export function EditorEstado({ entry, onActualizar }) {
   const hoja = useHoja()
   const cual = entry.status === 'rereading' ? 'reading' : entry.status
   const poner = id => { if (id !== entry.status) onActualizar(statusPatch(id, entry)) }
+  const parado = enPausa(entry)
   const tocar = id => {
+    if (parado && id === 'reading') return
     if (id === 'reading' && (cual === 'reading' || entry.status === 'read')) hoja.abrir()
     else poner(id)
   }
@@ -43,7 +46,7 @@ export function EditorEstado({ entry, onActualizar }) {
     <>
       <Segmentos
         etiqueta="Estado"
-        opciones={ESTADOS.map(id => [id, id === 'reading' && entry.status === 'rereading' ? 'Releyendo' : STATUS_LABEL[id]])}
+        opciones={ESTADOS.map(id => [id, id === 'reading' && parado ? STATUS_LABEL.paused : id === 'reading' && entry.status === 'rereading' ? 'Releyendo' : STATUS_LABEL[id]])}
         elegida={cual}
         onElegir={tocar}
       />
