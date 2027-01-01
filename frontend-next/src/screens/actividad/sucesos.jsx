@@ -21,6 +21,7 @@ function frase({ event_type, book, times_read }, tuyo) {
   switch (event_type) {
     case 'added':    return <>{di('añadió', 'Añadiste')} {titulo} a {di('su', 'tu')} estantería</>
     case 'started':  return <>{di('empezó', 'Empezaste')} a leer {titulo}</>
+    case 'resumed':  return <>{di('ha retomado', 'Has retomado')} {titulo}</>
     case 'listening': return <>{di('empezó', 'Empezaste')} a escuchar {titulo}</>
     case 'finished': return <>{di('terminó', 'Terminaste')} {titulo}{times_read >= 2 && <> por {ORDINALES[times_read] || `${times_read}ª`} vez</>}</>
     case 'proposed': return <>{di('propuso', 'Propusiste')} {titulo} al club</>

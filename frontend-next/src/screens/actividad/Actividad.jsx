@@ -47,6 +47,7 @@ export default function Actividad() {
     const params = new URLSearchParams({ limit: String(POR_PAGINA), offset: String(desde) })
     if (filtrarPor) params.set('player_id', String(filtrarPor.id))
     // Solo /kokito pide "empezó a escuchar": la Puchi normal no lo recibe.
+    params.set('con_pausas', 'true')
     if (CON_AUDIOLIBROS) params.set('con_escucha', 'true')
     const datos = await api(`/activity/feed?${params}`)
     setHayMas(datos.has_more)

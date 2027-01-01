@@ -12,7 +12,7 @@ import { comoEntrada, diaDeSesion, faltanPara } from '../club/clubShelf'
 import { colorConocido, colorDePortada } from '../luniteca/colorPortada'
 import { FichaMia, usarMiEstanteria } from '../luniteca/miEstanteria'
 import { Cover } from '../luniteca/piezas'
-import { progressPct, totalPages } from '../luniteca/shelf'
+import { progressPct, seLeeAhora, totalPages } from '../luniteca/shelf'
 import Techo from '../Techo'
 import { comparar, curiosidades, esp, laDeHoy, resumen, ritmo } from '../numeros/calculos'
 import { usarCantos } from '../../platform/diseno'
@@ -28,7 +28,7 @@ export default function Inicio() {
   const cantos = usarCantos()
   const Leyendo = cantos ? SeguirCantos : Seguir
   const leyendo = useMemo(() => (shelf || [])
-    .filter(e => e.status === 'reading' || e.status === 'rereading')
+    .filter(seLeeAhora)
     .sort((a, b) => (b.started_at || '').localeCompare(a.started_at || '')), [shelf])
 
   return (
@@ -224,7 +224,7 @@ function LoUltimo({ yo }) {
   const [items, ponerItems] = useState(() => recordado(clave) ?? null)
   const cargar = useCallback(() => {
     // De más: lo tuyo no sale, que ya lo tienes arriba.
-    api(`/activity/feed?limit=40${CON_AUDIOLIBROS ? '&con_escucha=true' : ''}`).then(datos => {
+    api(`/activity/feed?limit=40&con_pausas=true${CON_AUDIOLIBROS ? '&con_escucha=true' : ''}`).then(datos => {
       const lista = sinRepetidos(datos.items).filter(x => x.player?.id !== yo.id && x.book).slice(0, CUANTOS)
       recordar(clave, lista, { enDisco: true })
       ponerItems(previos => (loMismo(previos, lista) ? previos : lista))

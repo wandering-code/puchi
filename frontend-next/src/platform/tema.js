@@ -236,8 +236,9 @@ export const ASPECTO = {
   portadas: { clave: 'luni_portadas', valores: ['pequenas', 'normales', 'grandes'], porDefecto: 'normales' },
   // El color de cada sección (data-color-reading, etc.). Por defecto, los de
   // siempre: Leyendo con el acento, Leídos en verde, Por leer en gris y
-  // Dropeados en rojo.
+  // Dropeados en rojo; En pausa, en ocre.
   colorReading: { clave: 'luni_color_reading', valores: IDS_SECCION, porDefecto: 'acento' },
+  colorPaused:  { clave: 'luni_color_paused',  valores: IDS_SECCION, porDefecto: 'ocre' },
   colorRead:    { clave: 'luni_color_read',    valores: IDS_SECCION, porDefecto: 'verde' },
   colorWant:    { clave: 'luni_color_want',    valores: IDS_SECCION, porDefecto: 'gris' },
   colorDropped: { clave: 'luni_color_dropped', valores: IDS_SECCION, porDefecto: 'rojo' },

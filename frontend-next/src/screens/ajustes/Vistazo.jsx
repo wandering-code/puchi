@@ -7,7 +7,7 @@ import { usarCantos } from '../../platform/diseno'
 import Techo from '../Techo'
 import { CabeceraLeyendo, Mandos, SeccionesDeEstanteria, usarVista } from '../luniteca/estanteria'
 import { usarOrdenDeSecciones } from '../luniteca/secciones'
-import { generosDeAutores } from '../luniteca/shelf'
+import { enPausa, generosDeAutores, seLeeAhora } from '../luniteca/shelf'
 
 // La vista previa de Ajustes: un trozo de TU Luniteca, con tus libros, pintado
 // con las mismas piezas que la de verdad (cabecera, barra, secciones, lomos o
@@ -81,8 +81,9 @@ function MiniLuniteca({ shelf }) {
     const leidos = de('read').sort((a, b) => String(b.finished_at || '').localeCompare(String(a.finished_at || '')))
     const ano = leidos[0]?.finished_at?.slice(0, 4) || 'sin-fecha'
     return {
-      leyendo: de('reading', 'rereading').slice(0, 4),
+      leyendo: shelf.filter(seLeeAhora).slice(0, 4),
       grupos: {
+        paused: shelf.filter(enPausa).slice(0, 6),
         want: de('want_to_read').slice(0, 9),
         dropped: de('dropped').slice(0, 6),
         readYearGroups: leidos.length ? [{ year: ano, items: leidos.filter(e => (e.finished_at?.slice(0, 4) || 'sin-fecha') === ano).slice(0, 9) }] : [],

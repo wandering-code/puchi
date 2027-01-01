@@ -12,6 +12,7 @@ export const STATUS_LABEL = {
   read:         'Leído',
   want_to_read: 'Por leer',
   dropped:      'Dropeado',
+  paused:       'En pausa',
 }
 
 export const STATUS_ORDER = ['want_to_read', 'reading', 'rereading', 'read', 'dropped']
@@ -24,7 +25,17 @@ export const STATUS_COLOR = {
   read:         'var(--color-read)',
   want_to_read: 'var(--color-want)',
   dropped:      'var(--color-danger)',
+  paused:       'var(--color-seccion-paused)',
 }
+
+// En pausa no es un estado en la base de datos, sino una marca sobre «leyendo» o
+// «releyendo» (backend/pausa.py). Para enseñarlo, este; para saber si se está
+// leyendo de verdad, `seLeeAhora`.
+const ABIERTO = ['reading', 'rereading']
+export const enPausa = e => !!e.paused_at && ABIERTO.includes(e.status)
+export const estadoDe = e => (enPausa(e) ? 'paused' : e.status)
+export const seLeeAhora = e => ABIERTO.includes(e.status) && !e.paused_at
+export const pausaPatch = si => ({ paused: si, paused_at: si ? new Date().toISOString() : null })
 
 export function progressPct(e) {
   const total = totalPages(e)
@@ -205,7 +216,7 @@ export function readingDatesLabel(e) {
 export function statusPatch(newStatus, entry) {
   const today = new Date().toISOString().slice(0, 10)
   const total = totalPages(entry)
-  const patch = { status: newStatus }
+  const patch = { status: newStatus, paused_at: null }
   const deHoy = f => f?.slice(0, 10) === today
   if (newStatus === 'reading' && !entry.started_at) patch.started_at = today
   // Terminado hoy y devuelto a leyendo: no estaba terminado.
@@ -244,7 +255,9 @@ export function agruparEstanteria(shelf, { filters, query, sort, conAudio = null
   const s = shelf || []
   const visible = buscarEn(s.filter(e => matchesFilters(e, filters, conAudio)), query)
 
-  const reading = visible.filter(e => e.status === 'reading' || e.status === 'rereading')
+  const reading = visible.filter(seLeeAhora)
+  // Lo último que se dejó, lo primero.
+  const paused  = visible.filter(enPausa).sort((a, b) => (sort.field ? compareEntries(a, b, sort) : b.paused_at.localeCompare(a.paused_at)))
   const read    = visible.filter(e => e.status === 'read')
   const dropped = visible.filter(e => e.status === 'dropped')
   // "Por leer" se ordena por autor y luego título cuando no hay orden
@@ -279,6 +292,7 @@ export function agruparEstanteria(shelf, { filters, query, sort, conAudio = null
   return {
     visible,
     reading,
+    paused,
     want,
     dropped,
     readYearGroups: years.map(year => ({ year, items: porAno[year] })),
@@ -427,8 +441,10 @@ export function ritmoDe(e, hoy = new Date()) {
   if (!e.started_at) return r
   const [a, m, d] = e.started_at.slice(0, 10).split('-').map(Number)
   const medianoche = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())
-  const dias = Math.round((medianoche - new Date(a, m - 1, d)) / 864e5) + 1
-  if (dias < 1) return r
+  const pasados = Math.round((medianoche - new Date(a, m - 1, d)) / 864e5) + 1
+  if (pasados < 1) return r
+  // Los que ha estado en pausa no cuentan.
+  const dias = Math.max(1, pasados - (e.paused_days || 0))
   r.push({ que: 'dias', n: n(dias), dice: dias === 1 ? 'día leyéndolo' : 'días leyéndolo' })
   const alDia = van / dias
   // Con un solo día, o parado desde hace meses, el cálculo no dice nada.

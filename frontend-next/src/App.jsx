@@ -54,6 +54,7 @@ export default function App() {
   usarAspecto('portadas')
   usarAspecto('diseno')
   usarAspecto('colorReading')
+  usarAspecto('colorPaused')
   usarAspecto('colorRead')
   usarAspecto('colorWant')
   usarAspecto('colorDropped')

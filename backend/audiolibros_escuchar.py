@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session
 from auth import get_current_player
 from audiolibros import _ahora, _estado, _iso, _minutos
 from audiolibros_peticiones import capitulo_deseado
+from pausa import retomar
 from ws_manager import manager
 from database import (
     Activity,
@@ -443,6 +444,10 @@ def _llevar_a_la_estanteria(db: Session, ab: Audiobook, p: Player, pct: Optional
             e.listening = True
             db.add(Activity(player_id=p.id, book_id=e.book_id, event_type="started"))
             cambio = actividad = True
+        elif e.paused_at:
+            # Darle al play es retomarlo.
+            actividad = retomar(db, e) or actividad
+            cambio = True
         if primera_vez:
             if not e.listening:
                 e.listening, cambio = True, True

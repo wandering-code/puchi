@@ -628,13 +628,14 @@ export function SeccionesDeEstanteria({ grupos, orden, vista, buscando, conFiltr
   const comun = { vista, onAbrir, generosDeAutor }
   if (buscando || conFiltros) {
     const read = grupos.readYearGroups.flatMap(g => g.items)
-    const planas = { reading: ['Leyendo', grupos.reading], want: ['Por leer', grupos.want], read: ['Leídos', read], dropped: ['Dropeados', grupos.dropped] }
+    const planas = { reading: ['Leyendo', grupos.reading], paused: ['En pausa', grupos.paused], want: ['Por leer', grupos.want], read: ['Leídos', read], dropped: ['Dropeados', grupos.dropped] }
     return ['reading', ...orden.filter(id => id !== 'reading')].map(id => planas[id][1].length > 0 && (
       <Seccion key={`b-${id}`} titulo={planas[id][0]} estado={id} entries={planas[id][1]} conNota={id === 'read'} {...comun} />
     ))
   }
   const clave = id => (guarda == null ? null : guarda + id)
   return orden.map(id => {
+    if (id === 'paused' && grupos.paused.length) return <Plegado key={id} clave={clave(id)} titulo="En pausa" estado="paused" cuenta={grupos.paused.length} abiertoDeEntrada entries={grupos.paused} {...comun} />
     if (id === 'want' && grupos.want.length) return <Plegado key={id} clave={clave(id)} titulo="Por leer" estado="want" cuenta={grupos.want.length} abiertoDeEntrada entries={grupos.want} {...comun} />
     if (id === 'read' && grupos.readYearGroups.length) return <Leidos key={id} guarda={guarda} anos={grupos.readYearGroups} {...comun} />
     if (id === 'dropped' && grupos.dropped.length) return <Plegado key={id} clave={clave(id)} titulo="Dropeados" estado="dropped" cuenta={grupos.dropped.length} entries={grupos.dropped} {...comun} />

@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { trasArranque } from '../../platform/arranque'
 import { useSearchParams } from 'react-router-dom'
-import { EMPTY_FILTERS, agruparEstanteria, generosDeAutores, opcionesDeFiltro } from './shelf'
+import { EMPTY_FILTERS, agruparEstanteria, generosDeAutores, opcionesDeFiltro, seLeeAhora } from './shelf'
 import HojaFiltros from './HojaFiltros'
 import { precargarColores } from './colorPortada'
 import { precargarProporciones } from './proporcionLomo'
@@ -94,7 +94,7 @@ export default function Luniteca() {
   const cantos = usarCantos()
   const conCabecera = !secciones.ocultas.includes('reading')
   // Sobre la estantería entera: la cabecera no cambia al buscar ni al filtrar.
-  const leyendo = useMemo(() => (shelf || []).filter(e => e.status === 'reading' || e.status === 'rereading'), [shelf])
+  const leyendo = useMemo(() => (shelf || []).filter(seLeeAhora), [shelf])
   const orden = useMemo(() => secciones.visibles.filter(id => id !== 'reading'), [secciones])
   // Subir o bajar una sección, desde la hoja de filtros: se cambia por la que
   // tiene al lado a la vista.

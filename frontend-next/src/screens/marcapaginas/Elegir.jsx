@@ -6,6 +6,7 @@ import { IconCheck } from '../../ui/icons'
 import { Cover } from '../luniteca/piezas'
 import HojaInferior, { useHoja } from '../luniteca/HojaInferior'
 import { MARCAPAGINAS, marcaDe } from './catalogo'
+import { seLeeAhora } from '../luniteca/shelf'
 import { seEstaLeyendo, usarMiMarcapaginas } from './datos'
 import Asoma from './Asoma'
 
@@ -54,7 +55,7 @@ function usarUnLibro(hace) {
   }, [hace, estanteria, player?.id, clave])
   if (!estanteria) return null
   const con = estanteria.filter(e => e.book?.cover_url)
-  return con.find(seEstaLeyendo) || con[0] || SIN_LIBRO
+  return con.find(seLeeAhora) || con.find(seEstaLeyendo) || con[0] || SIN_LIBRO
 }
 const SIN_LIBRO = { book: { title: '' } }
 

@@ -25,7 +25,7 @@ export function usarMarcapaginas(idQuien) {
   return marcaDe(esOtro ? suyo : mio)
 }
 
-// Solo en lo que se está leyendo.
+// Solo en lo que se está leyendo, también si está en pausa: ahí es donde se dejó.
 export const seEstaLeyendo = entry => entry.status === 'reading' || entry.status === 'rereading'
 // De 0 (la primera página) a 1.
 export function porDonde(entry) {

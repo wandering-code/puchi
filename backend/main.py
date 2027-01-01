@@ -26,6 +26,7 @@ import audiolibros
 import audiolibros_escuchar
 import audiolibros_peticiones
 import epubs
+import pausa
 import avisos_audiolibros
 import push
 import novedades
@@ -1685,6 +1686,10 @@ def _migrate():
         # backfill: no hay forma de reconstruirlo para filas ya existentes,
         # se quedan en NULL.
         "ALTER TABLE personal_shelf ADD COLUMN IF NOT EXISTS origin VARCHAR",
+
+        # personal_shelf: en pausa (#163, ver pausa.py)
+        "ALTER TABLE personal_shelf ADD COLUMN IF NOT EXISTS paused_at TIMESTAMP",
+        "ALTER TABLE personal_shelf ADD COLUMN IF NOT EXISTS paused_days INTEGER NOT NULL DEFAULT 0",
     ]
     with engine.connect() as conn:
         for stmt in stmts:
@@ -3078,6 +3083,7 @@ def _related_candidate_out(candidate: dict, current_book_id: int, my_shelf: dict
         "is_current":   is_current,
         "in_shelf":     entry is not None,
         "shelf_status": entry.status if entry else None,
+        "shelf_paused": bool(entry and entry.paused_at),
         # Número de tomo dentro de la saga (None en "Más del autor" y en los
         # tomos que la fuente no numera).
         "position":     int(position) if isinstance(position, float) and position.is_integer() else position,
@@ -3381,6 +3387,7 @@ class ShelfUpdateRequest(BaseModel):
     ereader_total_pages: Optional[int]   = None
     price:               Optional[float] = None   # lo que costó esta copia
     spine_url:           Optional[str]   = None   # "" o null → volver al lomo del libro
+    paused:              Optional[bool]  = None   # en pausa o retomado (pausa.py); la Puchi anterior no lo manda
     listening:           Optional[bool]  = None   # además en audiolibro (#67); la Puchi anterior no lo manda
 
 @app.get("/shelf/personal")
@@ -3423,7 +3430,7 @@ def _actividad_de_estado(db: Session, entry: PersonalShelf, antes: str):
             Activity.event_type.in_(tipos), Activity.created_at >= desde,
         )
     if entry.status == 'want_to_read':
-        recientes('started', 'finished').delete(synchronize_session=False)
+        recientes('started', 'finished', 'resumed').delete(synchronize_session=False)
     elif entry.status == 'reading':
         if antes == 'read':
             recientes('finished').delete(synchronize_session=False)
@@ -3643,7 +3650,7 @@ async def update_personal_shelf(
     entry = db.query(PersonalShelf).filter(PersonalShelf.id == entry_id).first()
     if not entry or entry.player_id != current.id:
         raise HTTPException(status_code=404, detail="Entrada no encontrada")
-    old_status = entry.status
+    old_status, pagina_antes = entry.status, entry.current_page or 0
     if body.status             is not None: entry.status             = body.status
     if body.progress           is not None: entry.progress           = body.progress
     if body.rating             is not None: entry.rating             = body.rating
@@ -3686,6 +3693,17 @@ async def update_personal_shelf(
     status_changed = bool(body.status and body.status != old_status)
     if status_changed:
         _actividad_de_estado(db, entry, old_status)
+        # Cambiarlo de estado lo saca de la pausa. Una lectura nueva no arrastra
+        # los días parados de la anterior.
+        pausa.quitar(entry)
+        if entry.status in ('want_to_read', 'rereading'):
+            entry.paused_days = 0
+    pausa_contada = False
+    if body.paused:
+        pausa_contada = pausa.pausar(db, entry)
+    elif entry.paused_at and (body.paused is False or (entry.current_page or 0) > pagina_antes):
+        # Avanzar página (la Puchi anterior no sabe de pausas) también es retomarlo.
+        pausa_contada = pausa.retomar(db, entry)
     # Puntuar (o corregir la puntuación) NUNCA crea actividad nueva — solo
     # actualiza en el sitio la de "terminó" más reciente de este libro, si
     # existe. Así un tropiezo puntuando en el móvil (fácil de tocar la
@@ -3709,7 +3727,7 @@ async def update_personal_shelf(
             rating_activity_updated = True
     db.commit()
     db.refresh(entry)
-    if status_changed or rating_activity_updated:
+    if status_changed or rating_activity_updated or pausa_contada:
         await _notify_luni("activity")
     # Sin esto, un cambio hecho desde una Luniteca (estado, fechas, progreso,
     # nota, carpeta, veces leído, portada personal...) no se veía en la otra
@@ -3781,7 +3799,7 @@ def _borrar_entrada(db: Session, entry: PersonalShelf) -> bool:
         db.query(Activity).filter(
             Activity.player_id == entry.player_id,
             Activity.book_id == entry.book_id,
-            Activity.event_type.in_(("added", "started", "finished")),
+            Activity.event_type.in_(("added", "started", "finished", "resumed")),
             # Con unos segundos de holgura: la entrada y su actividad se
             # fechan por separado en la misma petición, y la actividad puede
             # quedar unos microsegundos por delante de added_at.
@@ -3801,6 +3819,8 @@ def get_activity_feed(
     # Solo /kokito lo pide (audiolibros, #67): incluye "empezó a escuchar". La
     # Puchi de la raíz no sabe pintarlo, así que sin esto no le llega.
     con_escucha: bool = False,
+    # Lo mismo con "ha retomado" (#163): solo a quien sabe pintarlo.
+    con_pausas: bool = False,
     db: Session = Depends(get_db),
     current: Player = Depends(get_current_player),
 ):
@@ -3823,6 +3843,8 @@ def get_activity_feed(
         base_query = base_query.filter(Activity.player_id == player_id)
     if not con_escucha:
         base_query = base_query.filter(Activity.event_type != 'listening')
+    if not con_pausas:
+        base_query = base_query.filter(Activity.event_type != 'resumed')
     activities = (
         base_query
         .order_by(Activity.created_at.desc(), Activity.id.desc())
@@ -4506,6 +4528,8 @@ def _shelf_entry_out(e: PersonalShelf, hide_notes=False) -> dict:
         "notes":       None if hide_notes else e.notes,
         "started_at":  e.started_at.isoformat()  if e.started_at  else None,
         "finished_at": e.finished_at.isoformat()  if e.finished_at else None,
+        "paused_at":   e.paused_at.isoformat() + "Z" if e.paused_at else None,
+        "paused_days": e.paused_days or 0,
         "sort_order":  e.sort_order,
         "added_at":    e.added_at.isoformat() if e.added_at else None,
         "origin":      e.origin,
