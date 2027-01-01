@@ -15,6 +15,7 @@ import { usarMantener } from '../../ui/mantener'
 import Avatar from '../../ui/Avatar'
 import BookEditForm from './BookEditForm'
 import BotonTop from '../top5/BotonTop'
+import LibroEnFicha from '../top5/LibroEnFicha'
 import PantallaFicha from './PantallaFicha'
 import HojaInferior, { SinHojas, useHoja } from './HojaInferior'
 import { HojaSugerencia, Relacionados, useRelacionados } from './Relacionados'
@@ -35,6 +36,7 @@ export default function BookDetail({
   onLibroAnadido, onAbrirLibro,
 }) {
   const cantos = usarCantos()
+  const { player } = useAuth()
   const libro = entry.book
 
   // Cada vez que se guarda por dónde vas (o el estado), el bloque del
@@ -91,10 +93,13 @@ export default function BookDetail({
   }, [libro.id, abierta])
 
   // La cabecera de la ficha de un libro: la del abierto y la de los de al lado.
-  const cabecera = e => ({
+  const cabecera = (e, deAhora = false) => ({
     portadaUrl: e.book.cover_url,
     cabeza: cantos && <Titular libro={e.book} paginas={totalPages(e)} cifras={cifrasDe(e)} />,
-    portada: <Cover url={e.book.cover_url} title={e.book.title} priority relieve realce={false} ajustar className="sombra-portada" />,
+    portada: conLibro3D(
+      <Cover url={e.book.cover_url} title={e.book.title} priority relieve realce={false} ajustar className="sombra-portada" />,
+      deAhora && !editando && { entry: e, tuyo: !soloLectura, idQuien: deQuien?.id ?? player?.id, lista: abierta && posada },
+    ),
     // El lápiz solo si hay con qué guardar: desde la actividad se abre tu
     // propio registro, pero los datos del LIBRO (que son de todo el club) se
     // editan desde la estantería, que es donde está esa maquinaria.
@@ -112,7 +117,7 @@ export default function BookDetail({
       refCuerpo={cuerpo}
       alPosarse={setPosada}
       clave={libro.id}
-      {...cabecera(entry)}
+      {...cabecera(entry, true)}
       // Editando, la ✕ sale de la edición y no de la ficha: si cerrara del todo
       // se perderían los cambios sin avisar.
       onX={() => (editando ? setEditando(false) : onCerrar())}
@@ -157,6 +162,9 @@ export default function BookDetail({
     </PantallaFicha>
   )
 }
+
+// Las de los libros de al lado, con el mismo bloque alrededor pero sin nada dentro.
+const conLibro3D = (tapa, datos) => (datos ? <LibroEnFicha {...datos}>{tapa}</LibroEnFicha> : <div className="ficha-3d">{tapa}</div>)
 
 // Todo lo que va en el papel. `muda`: la del libro de al lado, que solo se ve
 // mientras se pasa de uno a otro; no pide nada al servidor.

@@ -36,6 +36,10 @@
 .top5-mini { display: grid; place-items: center; } .top5-mini > i { display: block; height: 28px; background: var(--c) center/100% 100%; }
 .top5-boton[data-fuera] .top5-mini { visibility: hidden; }
 .vitrina { position: fixed; inset: 0; z-index: 45; overflow: hidden; color: #fff; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; visibility: hidden; }
+/* Un libro suelto, encima de su ficha y debajo de las hojas que suben. */
+.vitrina[data-sola] { z-index: 59; } .vitrina[data-sola] :is(.vit-num, .vit-pieza) { display: none !important; } .vit-cara > .vit-relieve { box-shadow: inset 0 0 0 1px var(--filo-portada); border-radius: inherit; } .vitrina[data-sola] .vit-pista { color: rgb(255 255 255 / .85); }
+.ficha-3d { display: block; width: 100%; -webkit-touch-callout: none; }
+.ficha-portada .ficha-3d[data-fuera] .sombra-portada { background: none; box-shadow: none; transition: box-shadow .25s; } .ficha-3d[data-fuera] .sombra-portada > *, .ficha-3d[data-fuera] .sombra-portada::after, .ficha-3d[data-fuera] .sombra-portada::before { visibility: hidden; }
 .vitrina[data-ve] { visibility: visible; }
 .vitrina[data-ve="casi"] { opacity: .01; pointer-events: none; }
 .vit-fondo, .vit-luz, .vit-num, .vit-pie { will-change: opacity; }
