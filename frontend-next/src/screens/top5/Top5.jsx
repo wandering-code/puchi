@@ -5,7 +5,7 @@ import { trasArranque } from '../../platform/arranque'
 import { useCapa } from '../../platform/capas'
 import { usarCantos } from '../../platform/diseno'
 import { useHoja } from '../luniteca/HojaInferior'
-import { IconPencil, IconTrofeo } from '../../ui/icons'
+import { IconPencil } from '../../ui/icons'
 import EditorTop from './EditorTop'
 import Vitrina from './Vitrina'
 import { librosDelTop, usarContraportadas } from './datos'
@@ -72,7 +72,7 @@ export default function Top5({ idQuien, top, shelf, tuyo = false, onCambiar, onV
                 ))}
               </span>
             )
-            : <IconTrofeo className="h-[22px] w-[22px]" />}
+            : <SinElegir />}
         </button>
         {abierta}
         {edicion}
@@ -119,3 +119,11 @@ export default function Top5({ idQuien, top, shelf, tuyo = false, onCambiar, onV
     </section>
   )
 }
+
+// El botón sin libros: un libro con un corazón, el hueco de los favoritos.
+const SinElegir = () => (
+  <svg viewBox="0 0 30 30" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="h-[30px] w-[30px]">
+    <path d="M7.5 3.5H22a2 2 0 0 1 2 2v19a2 2 0 0 1-2 2H7.5a1.5 1.5 0 0 1-1.5-1.5V5a1.5 1.5 0 0 1 1.5-1.5zM10 3.5v23" />
+    <path d="M17 19.2c-2.6-1.7-4-3.1-4-4.9a2.1 2.1 0 0 1 4-1 2.1 2.1 0 0 1 4 1c0 1.8-1.4 3.2-4 4.9z" fill="currentColor" strokeWidth="1" />
+  </svg>
+)

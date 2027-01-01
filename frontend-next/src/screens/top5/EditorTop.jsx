@@ -43,7 +43,7 @@ export default function EditorTop({ abierta, onCerrar, top, shelf, onCambiar }) 
 
   return (
     <>
-      <HojaInferior abierta={abierta} titulo="Tu top 5" onCerrar={onCerrar}>
+      <HojaInferior abierta={abierta} titulo={top.length ? 'Tu top 5' : 'Elige tus 5 favoritos'} onCerrar={onCerrar}>
         {lista.length > 0 && (
           <Reorder.Group axis="y" values={lista} onReorder={setLista} className="top5-puestos">
             <AnimatePresence initial={false}>
