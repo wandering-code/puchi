@@ -40,6 +40,8 @@ guardar(baldosa, 'icon-192.png', 192)
 guardar(baldosa, 'icon-512.png', 512)
 guardar(baldosa, 'favicon-64.png', 64)
 guardar(entero, 'apple-touch-icon.png', 180)
+# El de la pantalla de entrar, que es donde más grande se ve.
+baldosa.resize((420, 420), Image.LANCZOS).save(os.path.join(ICONOS, 'logo-grande.webp'), quality=88, method=6)
 # Android lo recorta a su forma: con margen, para que no se coma el dibujo.
 con_margen = Image.new('RGB', (512, 512), CREMA)
 n = 430

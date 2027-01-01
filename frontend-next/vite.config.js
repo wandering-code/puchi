@@ -188,7 +188,7 @@ export default defineConfig(({ mode }) => {
       // aunque el servidor mande Cache-Control: no-cache.
       // splash-logo.webp: el logo del splash de index.html; sin él en la
       // caché, abrir la app sin red enseñaría el splash sin logo.
-      includeAssets: ['icons/apple-touch-icon.png', 'icons/splash-logo.webp'],
+      includeAssets: ['icons/apple-touch-icon.png', 'icons/splash-logo.webp', 'icons/logo-grande.webp'],
       manifest: {
         // /kokito es otra app instalable para el sistema operativo: su propio
         // icono en la pantalla de inicio, que no pisa el de la Puchi normal.
