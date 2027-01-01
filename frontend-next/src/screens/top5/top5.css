@@ -116,12 +116,8 @@
 
 /* El libro abierto (libreta.js). */
 .vit-taller { position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: none; }
-.vit-pagina { will-change: transform; } .vit-pagina::after { will-change: opacity; }
-/* Hacia el pliegue la hoja se hunde, y por fuera se ven las de debajo. */
-.vit-pagina::before { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, rgb(58 38 14 / .42), rgb(58 38 14 / .17) 5%, rgb(58 38 14 / .05) 13%, transparent 24% 96%, rgb(58 38 14 / .1)); }
-.vit-pagina[data-lado="izq"]::before { transform: scaleX(-1); } .vit-pagina::after { z-index: 2; }
-.vit-pagina > div { position: absolute; top: 0; left: 0; }
-.vit-pagina > small { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font: 12px/1 ui-serif, "New York", Georgia, serif; color: #8a7a63; }
+.vit-pagina { will-change: transform; } .vit-pagina::after { display: none; }
+.vit-pagina > canvas { display: block; width: 100%; height: 100%; } .vit-pagina > i { position: absolute; inset: 0; background: #2a1c0c; opacity: 0; will-change: opacity; }
 .vit-leer { position: absolute; z-index: 401; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 58px); display: grid; justify-items: center; pointer-events: none; }
 .vit-leer > button { display: grid; width: 152px; height: 48px; overflow: hidden; border-radius: 24px; background: #fff; color: #1b1517; font-size: 16px; font-weight: 650; pointer-events: auto; }
 @media (height <= 520px) { .vit-leer { justify-items: end; right: calc(env(safe-area-inset-right, 0px) + 20px); bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); } }

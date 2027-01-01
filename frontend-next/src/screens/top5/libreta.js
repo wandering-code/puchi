@@ -1,3 +1,5 @@
+import { crearCurva } from './curva'
+import { imprimir } from './impresa'
 import { levantarPanel, paginaDe, primero } from '../lector/panel'
 
 // El libro abierto de la vitrina, con las páginas de verdad: se abre por donde vas
@@ -5,11 +7,15 @@ import { levantarPanel, paginaDe, primero } from '../lector/panel'
 // puestas y dónde cae cada cosa.
 //
 // Hay seis páginas: las dos que se ven, las dos de detrás y las dos de delante. Una
-// hoja que pasa son dos de ellas, una por cada cara. El texto lo reparte lo mismo
+// hoja que pasa son dos de ellas, una por cada cara (curva.js). El texto lo reparte lo mismo
 // que en el lector (panel.js), a su tamaño y sin girar, en un taller que no se ve:
 // en 3D no se puede medir.
-const ANCHO = 360, PAPEL = '#f4ecdb'
+const ANCHO = 360, PAPEL = '#fbf7ee'
 const ABIERTO = 176
+// Al abrirlo, detrás de la tapa van cayendo unas hojas sueltas. La última es la de
+// la página por la que se abre.
+const SUELTAS = 3, TAPA = .74
+const suave = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k) }
 const grados = a => a * 180 / Math.PI, radianes = a => a * Math.PI / 180
 const igual = (a, b) => a === b || (a && b && a.doc === b.doc && a.pag === b.pag)
 
@@ -41,32 +47,31 @@ export async function crearLibreta({ raiz, forma, docs, cargar, urlDe, numero, p
   const antes = async s => s && (s.pag ? { doc: s.doc, pag: s.pag - 1 } : s.doc ? { doc: s.doc - 1, pag: (await traer(s.doc - 1)).p.paginas - 1 } : null)
 
   // ── Las seis páginas ──
+  // Cada una impresa en su lienzo, que es también lo que se curva al pasarla.
+  const curva = crearCurva(), escala = Math.min(3, Math.max(2, devicePixelRatio || 1))
   const hacer = (_, i) => {
-    const el = document.createElement('div'), host = document.createElement('div'), pie = document.createElement('small')
+    const el = document.createElement('div'), lienzo = document.createElement('canvas'), velo = document.createElement('i')
     el.className = 'vit-pagina'
     el.dataset.lado = i % 2 ? 'der' : 'izq'
     Object.assign(el.style, { width: `${ANCHO}px`, height: `${alto}px`, left: `${-ANCHO / 2}px`, top: `${-alto / 2}px`, background: PAPEL, opacity: 0 })
-    el.append(host, pie)
-    return { el, host, pie, doc: -1, sitio: null, texto: null, f: el, vista: false, os: null, z: null }
+    el.append(lienzo, velo)
+    return { el, lienzo, velo, sitio: undefined, texto: null, textura: null, f: el, vista: false, os: null, z: null }
   }
   async function llenar(h, sitio) {
+    if (h.sitio !== undefined && igual(h.sitio, sitio)) return
     const { p, inicios } = sitio ? await traer(sitio.doc) : {}
-    if (sitio && h.doc !== sitio.doc) {
-      const copia = [...p.raiz.childNodes].map(n => n.cloneNode(true))
-      // Con las fotos ya dispuestas, que no aparezcan a media vuelta.
-      await Promise.race([Promise.all(copia.at(-1).querySelectorAll ? [...copia.at(-1).querySelectorAll('img')].map(i => i.decode().catch(() => {})) : []), new Promise(k => setTimeout(k, 1500))])
-      const sombra = h.host.shadowRoot || h.host.attachShadow({ mode: 'open' })
-      sombra.replaceChildren(...copia)
-      h.doc = sitio.doc
-    }
-    h.host.style.visibility = sitio ? '' : 'hidden'
-    h.sitio = sitio
-    h.texto = sitio && { doc: sitio.doc, car: inicios[sitio.pag] }
-    // El papel va en lo mismo que las fotos, que se funden con él.
-    if (sitio) Object.assign(h.host.style, { transform: `translateX(${-sitio.pag * ANCHO}px)`, width: `${p.paginas * ANCHO}px`, height: `${alto}px`, background: PAPEL })
+    // Entre una y otra, un respiro: que no se note en lo que se esté moviendo.
+    await new Promise(k => setTimeout(k))
+    if (!vivo) return
+    const texto = sitio && { doc: sitio.doc, car: inicios[sitio.pag] }, n = sitio && numero(texto)
     // Una página del libro puede ser más de una de estas: el número, en la primera.
-    const n = sitio && numero(h.texto)
-    h.pie.textContent = sitio && !(sitio.pag && numero({ doc: sitio.doc, car: inicios[sitio.pag - 1] }) === n) ? n : ''
+    const pie = sitio && !(sitio.pag && numero({ doc: sitio.doc, car: inicios[sitio.pag - 1] }) === n) ? n : ''
+    imprimir(h.lienzo, p, sitio?.pag, { ancho: ANCHO, alto, escala, papel: PAPEL, izquierda: h.el.dataset.lado === 'izq', pie })
+    h.textura = curva?.textura(h.lienzo, h.textura) || null
+    h.sitio = sitio
+    h.texto = texto
+    h.el.dataset.sitio = sitio ? `${sitio.doc}.${sitio.pag}` : ''
+    h.el.dataset.pie = pie
   }
   // En orden: [izq. de antes, der. de antes, izquierda, derecha, izq. de luego, der. de luego].
   let seis = Array.from({ length: 6 }, hacer)
@@ -99,7 +104,7 @@ export async function crearLibreta({ raiz, forma, docs, cargar, urlDe, numero, p
     const aqui = { doc, pag: paginaDe(p, car) }
     // La primera del libro cae a la derecha, como en el papel.
     const [izq, der] = await antes(aqui) ? [aqui, await despues(aqui)] : [null, aqui]
-    if (seis[2].doc >= 0 && igual(izq, seis[2].sitio) && igual(der, seis[3].sitio)) return
+    if (seis[2].sitio !== undefined && igual(izq, seis[2].sitio) && igual(der, seis[3].sitio)) return
     vez++
     await trabajo
     await llenar(seis[2], izq); await llenar(seis[3], der)
@@ -111,6 +116,7 @@ export async function crearLibreta({ raiz, forma, docs, cargar, urlDe, numero, p
   // `ab`: cuánto está abierto. `pasa`: { lado, f }, la hoja que se está pasando (f,
   // de 0 a 1). La tapa gira por el canto de las hojas que quedan a la derecha, y
   // las que ya se han leído van con ella.
+  let sueltas = false
   let leido = parte(seis[2].texto || seis[3].texto)
   const cantos = ['', 'cabeza', 'pies'].map(c => {
     const f = document.createElement('div')
@@ -119,8 +125,8 @@ export async function crearLibreta({ raiz, forma, docs, cargar, urlDe, numero, p
     f.style.opacity = 0
     return { f, c, vista: false, os: null, z: null }
   })
-  function geometria(l, ab) {
-    const { W, H, D, s, q, h } = l, a = ABIERTO * ab, t = h * Math.max(.02, Math.min(.98, leido)) * Math.min(1, ab * 4)
+  function geometria(l, va) {
+    const ab = suave(va / TAPA), { W, H, D, s, q, h } = l, a = ABIERTO * ab, t = h * Math.max(.02, Math.min(.98, leido)) * Math.min(1, ab * 4)
     const z = D / 2 - q - t, lomo = -W / 2
     const giro = x => new DOMMatrix().translateSelf(lomo, 0, z).rotateAxisAngleSelf(0, 1, 0, -x)
     // La tapa dura asoma alrededor de las hojas; de frente, por la perspectiva, no se veía.
@@ -130,10 +136,10 @@ export async function crearLibreta({ raiz, forma, docs, cargar, urlDe, numero, p
     const d = t + q, cx = d * Math.sin(radianes(a)), cz = z + D / 2 + d * Math.cos(radianes(a))
     const delLomo = new DOMMatrix().translateSelf(lomo, 0, -D / 2).rotateAxisAngleSelf(0, 1, 0, -grados(Math.atan2(cx, cz))).scaleSelf(1, 1, Math.max(.01, Math.hypot(cx, cz) / D)).translateSelf(-lomo, 0, D / 2)
     const hojas = new DOMMatrix().translateSelf(0, 0, -h / 2).scaleSelf(1, 1, Math.max(.01, (h - t) / h)).translateSelf(0, 0, h / 2)
-    return { a, t, z, giro, hojasIzq, tapa, fija: asoma, lomo: delLomo, hojas, w: W - s, alto: H - 2 * s }
+    return { va, a, t, z, giro, hojasIzq, tapa, fija: asoma, lomo: delLomo, hojas, w: W - s, alto: H - 2 * s }
   }
   return {
-    montar(e) { e.append(...cantos.map(c => c.f), ...seis.map(h => h.el)) },
+    montar(e) { e.append(...cantos.map(c => c.f), ...seis.map(h => h.el), ...(curva ? [curva.lienzo] : [])) },
     medir(l) {
       const { W, H, D, s, h } = l, q = (D - h) / 2
       for (const c of cantos) {
@@ -146,25 +152,38 @@ export async function crearLibreta({ raiz, forma, docs, cargar, urlDe, numero, p
     },
     geometria,
     // `cara(x, matriz, sombra, orden)` la pinta motor.js, con la perspectiva puesta.
-    pintar(G, pasa, cara, fuera) {
-      const { a, giro, w, alto: al } = G, [, derA, izq, der, izqL, derL] = seis, izqA = seis[0]
+    // `donde`: { M, v, centro, lejos }, lo mismo para las que van curvadas.
+    pintar(G, pasa, cara, fuera, donde) {
+      const { a, va, giro, w, alto: al } = G, [izqA, derA, izq, der, izqL, derL] = seis
       const delante = x => giro(x).translateSelf(w / 2, 0, .15).scaleSelf(w / ANCHO, al / alto, 1)
       const detras = x => giro(x).translateSelf(w / 2, 0, -.15).rotateAxisAngleSelf(0, 1, 0, 180).scaleSelf(w / ANCHO, al / alto, 1)
-      const f = pasa ? (pasa.lado > 0 ? pasa.f : 1 - pasa.f) : 0, alza = Math.sin(f * Math.PI)
-      const tumbada = .34 * Math.cos(radianes(a / 2)) ** 2
-      const quietaI = pasa?.lado < 0 ? izqA : izq, quietaD = pasa?.lado > 0 ? derL : der
-      cara(quietaI, detras(a), tumbada + (f > .5 ? alza * .22 : 0), 6)
-      cara(quietaD, delante(0), tumbada + (f && f < .5 ? alza * .22 : 0), 3)
-      const puestas = [quietaI, quietaD]
-      if (pasa) {
-        const [haz, enves] = pasa.lado > 0 ? [der, izqL] : [derA, izq]
-        cara(haz, delante(a * f), alza * .3, 8); cara(enves, detras(a * f), alza * .3, 8)
-        puestas.push(haz, enves)
+      const curvas = curva?.vale()
+      // Se decide con la tapa aún encima: a medio abrir, aparecerían de golpe.
+      if (va <= .14 || va >= 1) sueltas = curvas && !!derA.sitio && lista[-1]
+      const abriendo = va < 1 && sueltas
+      const hojas = []
+      if (abriendo) for (let j = 0; j < SUELTAS; j++) hojas.push({ f: Math.max(0, Math.min(1, (va - .14 - .11 * j) / .64)), haz: derA.textura, enves: (j === SUELTAS - 1 ? izq : izqA).textura })
+      else if (pasa && curvas) hojas.push({ f: pasa.lado > 0 ? pasa.f : 1 - pasa.f, ...(pasa.lado > 0 ? { haz: der.textura, enves: izqL.textura } : { haz: derA.textura, enves: izq.textura }) })
+      const quietaI = pasa?.lado < 0 || abriendo ? izqA : izq, quietaD = pasa?.lado > 0 ? derL : der
+      const puestas = [quietaI, quietaD], tumbada = .16 * Math.cos(radianes(a / 2)) ** 2
+      cara(quietaI, detras(a), tumbada, 6)
+      cara(quietaD, delante(0), tumbada, 3)
+      if (hojas.length) {
+        // Mientras se ve la portada, lo de dentro va por detrás de ella.
+        curva.dibujar({ ...donde, M: donde.M.multiply(giro(0)), hojas, abre: radianes(ABIERTO), tope: radianes(a), w, h: al, orden: a < 90 ? 4 : 8 })
+      } else {
+        curva?.limpiar()
+        // Sin WebGL, la hoja gira recta.
+        if (pasa) {
+          const f = pasa.lado > 0 ? pasa.f : 1 - pasa.f, [haz, enves] = pasa.lado > 0 ? [der, izqL] : [derA, izq]
+          cara(haz, delante(a * f), Math.sin(f * Math.PI) * .15, 8); cara(enves, detras(a * f), Math.sin(f * Math.PI) * .15, 8)
+          puestas.push(haz, enves)
+        }
       }
       for (const h of seis) if (!puestas.includes(h)) fuera(h)
       for (const c of cantos) cara(c, G.hojasIzq.multiply(c.m(G.t)), 0, 5)
     },
-    esconder(fuera) { for (const x of [...seis, ...cantos]) fuera(x) },
+    esconder(fuera) { curva?.limpiar(); for (const x of [...seis, ...cantos]) fuera(x) },
     puede: lado => lista[lado],
     // La hoja ya ha caído del otro lado.
     asentar(lado) {
@@ -175,6 +194,6 @@ export async function crearLibreta({ raiz, forma, docs, cargar, urlDe, numero, p
     avanzar(k) { const va = parte(seis[2].texto || seis[3].texto); leido += (va - leido) * k },
     abrirPor: async s => { await abrirPor(s); leido = parte(s) },
     donde: () => seis[2].texto || seis[3].texto,
-    quitar() { vivo = false; vez++; taller.remove(); for (const x of [...seis, ...cantos]) (x.el || x.f).remove() },
+    quitar() { vivo = false; vez++; taller.remove(); curva?.quitar(); for (const x of [...seis, ...cantos]) (x.el || x.f).remove() },
   }
 }

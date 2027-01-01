@@ -28,8 +28,11 @@ const mez = (a, b, k) => a + (b - a) * k
 const curva = k => 1 - (1 - k) ** 3
 const CURVA = 'cubic-bezier(.333, 1, .667, 1)', IDA = 900, VUELTA = 720, PASOS = 32, PLANO = .01
 // Abrir el libro y pasar una hoja, en segundos.
-const ABRIR = .95, PASAR = .6
+const ABRIR = 1.35, PASAR = .8
 const suave = k => k * k * (3 - 2 * k)
+// El centro, en un píxel entero: con medio, el navegador lo redondea y el libro no
+// cuadra con lo que va dibujado en un lienzo.
+const medio = () => Math.round(innerWidth / 2)
 const entre = (a, x, b) => Math.max(a, Math.min(b, x))
 
 // Lo que ocupa cada libro: el más alto (25 cm) llena el sitio y los demás, a
@@ -111,7 +114,8 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
     libros = leer()
     medidas = medidasEnPantalla(libros, sola)
     alto = Math.max(...medidas.map(m => m.H))
-    centro = sola ? innerHeight * .48 : innerHeight * ARRIBA + alto / 2
+    centro = Math.round(sola ? innerHeight * .48 : innerHeight * ARRIBA + alto / 2)
+    rueda.style.left = `${medio()}px`
     rueda.style.top = `${centro}px`
     pie.style.top = `${centro + alto / 2 + DEBAJO}px`
     piezas = [...rueda.querySelectorAll('.vit-libro')].map((e, i) => {
@@ -205,15 +209,15 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
   const escalaAbierto = l => Math.min((innerWidth - 20) / (2 * l.W), innerHeight * .68 / l.H)
   function abrirse(l, P) {
     if (!ab) return P
-    const e = suave(ab), k = escalaAbierto(l), O = { x: 0, y: -innerHeight * .02, z: 0, rz: 0, rx: 9 + cabeceo, ry: 2 + ladeo, sx: k, sy: k, sz: k, os: 0, ...zoom }
-    const v = { os: 0, delante: P.delante, abierto: e }
+    const e = suave(Math.min(1, ab / .8)), k = escalaAbierto(l), O = { x: 0, y: -innerHeight * .02, z: 0, rz: 0, rx: 9 + cabeceo, ry: 2 + ladeo, sx: k, sy: k, sz: k, os: 0, ...zoom }
+    const v = { os: 0, delante: P.delante, abierto: e, va: ab }
     for (const n of EJES) v[n] = mez(P[n], O[n], e)
     return v
   }
   function enFranja(l, i) {
     let r = sitioDe(i)?.getBoundingClientRect()
-    if (!r?.width) r = { left: innerWidth / 2 - l.W / 2, top: innerHeight + 40, width: l.W, height: l.H }
-    const O = { x: r.left + r.width / 2 - innerWidth / 2, y: r.top + r.height / 2 - centro, rx: 0, os: 0, enFranja: true, ...SIN_ZOOM }
+    if (!r?.width) r = { left: medio() - l.W / 2, top: innerHeight + 40, width: l.W, height: l.H }
+    const O = { x: r.left + r.width / 2 - medio(), y: r.top + r.height / 2 - centro, rx: 0, os: 0, enFranja: true, ...SIN_ZOOM }
     // Sin fondo: con él asomaban las hojas y el lomo justo al llegar, y al
     // cambiarse por la portada de la franja, que es plana, daba un salto.
     if (!cantos) return Object.assign(O, { z: -l.D / 2 * PLANO, rz: 0, ry: 0, sx: r.width / l.W, sy: r.height / l.H, sz: PLANO })
@@ -225,12 +229,12 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
   const matriz = v => new DOMMatrix().translateSelf(v.x, v.y, v.z).rotateAxisAngleSelf(0, 0, 1, v.rz).rotateAxisAngleSelf(1, 0, 0, v.rx).rotateAxisAngleSelf(0, 1, 0, v.ry).scaleSelf(v.sx, v.sy, v.sz)
   // El marcapáginas va en su lienzo, y hay que llevarlo a la vez que el libro.
   const sinEscala = v => new DOMMatrix().rotateAxisAngleSelf(0, 0, 1, v.rz).rotateAxisAngleSelf(1, 0, 0, v.rx).rotateAxisAngleSelf(0, 1, 0, v.ry)
-  const conZoom = ({ k, lx, ly }, c = { kx: 1, ky: 1, tx: 0, ty: 0 }) => ({ kx: c.kx / k, ky: c.ky / k, tx: (c.tx - lx - innerWidth / 2 * (1 - k)) / k, ty: (c.ty - ly - centro * (1 - k)) / k })
-  const marcar = (v, c, calma = 1) => sola?.marca?.(piezas[0], { x: innerWidth / 2, y: centro, lejos: LEJOS, corrido: conZoom(v, c) }, matriz(v), sinEscala(v), v, quieto ? 0 : calma)
+  const conZoom = ({ k, lx, ly }, c = { kx: 1, ky: 1, tx: 0, ty: 0 }) => ({ kx: c.kx / k, ky: c.ky / k, tx: (c.tx - lx - medio() * (1 - k)) / k, ty: (c.ty - ly - centro * (1 - k)) / k })
+  const marcar = (v, c, calma = 1) => sola?.marca?.(piezas[0], { x: medio(), y: centro, lejos: LEJOS, corrido: conZoom(v, c) }, matriz(v), sinEscala(v), v, quieto ? 0 : calma)
   // En el vuelo, el libro lo lleva el navegador y lo que se dibuja aquí siempre va un
   // pelo por detrás: se descolgaba. Así que el lienzo vuela igual que el libro, por
   // el mismo camino, y dentro de él solo se dibuja lo que gira.
-  const enPantalla = v => { const w = 1 - v.z / LEJOS; return { x: innerWidth / 2 + v.x / w * v.k + v.lx, y: centro + v.y / w * v.k + v.ly, sx: v.sx / w * v.k, sy: v.sy / w * v.k } }
+  const enPantalla = v => { const w = 1 - v.z / LEJOS; return { x: medio() + v.x / w * v.k + v.lx, y: centro + v.y / w * v.k + v.ly, sx: v.sx / w * v.k, sy: v.sy / w * v.k } }
   const correr = (v, r) => { const p = enPantalla(v), kx = p.sx / r.sx, ky = p.sy / r.sy; return { kx, ky, tx: p.x - kx * r.x, ty: p.y - ky * r.y } }
   const enCss = c => `translate(${c.tx}px, ${c.ty}px) scale(${c.kx}, ${c.ky})`
   function llevarMarca(abrir, anims, tiempo) {
@@ -259,7 +263,7 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
   function pintarHoja(x, w, v, sombra, orden) {
     const mira = seVe(w)
     if (mira !== x.vista) x.f.style.opacity = mira ? '' : 0
-    if (mira) { x.f.style.transform = proyectar(w, v); oscurecer(x, sombra.toFixed(3)) }
+    if (mira) { x.f.style.transform = proyectar(w, v); if (x.velo) { const o = sombra.toFixed(2); if (x.os !== o) x.velo.style.opacity = x.os = o } else oscurecer(x, sombra.toFixed(2)) }
     if (x.z !== orden) x.f.style.zIndex = x.z = orden
     x.vista = mira
   }
@@ -267,7 +271,7 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
     const M = matriz(v), os = v.os.toFixed(2)
     // Al abrirse, el centro pasa de ser el del libro a ser el lomo.
     if (v.abierto) M.translateSelf(l.W / 2 * v.abierto, 0, 0)
-    const G = v.abierto ? libreta.geometria(l, v.abierto) : null
+    const G = v.abierto ? libreta.geometria(l, v.va) : null
     if (!vuelo && !(ab > .2)) marcar(v)
     if (libreta) { const lienzo = raiz.querySelector('.marca-viva'); if (lienzo) lienzo.style.opacity = entre(0, 1 - ab * 5, 1) }
     for (const x of l.caras) {
@@ -281,7 +285,7 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
       const orden = G ? { lomo: 1, tapa: 5 }[x.va] || 2 : ''
       if (orden !== (x.orden ?? '')) x.f.style.zIndex = x.orden = orden
     }
-    if (G) libreta.pintar(G, pasa && { lado: pasa.lado, f: pasa.f }, (x, suya, sombra, orden) => pintarHoja(x, M.multiply(suya), v, sombra, orden), apartar)
+    if (G) libreta.pintar(G, pasa && { lado: pasa.lado, f: pasa.f }, (x, suya, sombra, orden) => pintarHoja(x, M.multiply(suya), v, sombra, orden), apartar, { M, v, centro, medio: medio(), lejos: LEJOS })
     // En la franja no se pisan: se quedan en el orden que traían de la ruleta.
     if (v.enFranja) return
     const z = Math.round((1000 + v.z) / 4)
@@ -325,7 +329,8 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
   }
   function moverLibro(dt) {
     const va = abierto ? 1 : 0
-    if (ab !== va) {
+    // Con una hoja en el aire no se cierra: primero se posa.
+    if (ab !== va && !(pasa && !abierto)) {
       ab = quieto ? va : entre(0, ab + (va - ab > 0 ? dt : -dt) / ABRIR, 1)
       if (!ab) { libreta.esconder(apartar); pasa = null; cola = 0; ladeo = cabeceo = 0 }
     }
@@ -464,7 +469,7 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
   // Dónde están los dos dedos, desde el centro del libro, y cuánto se separan.
   const entreDedos = () => {
     const [a, b] = [...dedos.values()]
-    return { x: (a.x + b.x) / 2 - innerWidth / 2, y: (a.y + b.y) / 2 - centro, lejos: Math.max(24, Math.hypot(a.x - b.x, a.y - b.y)) }
+    return { x: (a.x + b.x) / 2 - medio(), y: (a.y + b.y) / 2 - centro, lejos: Math.max(24, Math.hypot(a.x - b.x, a.y - b.y)) }
   }
   // Sin pasarse de grande ni de chico, y sin que el libro se vaya de la pantalla.
   const caber = ({ k, lx, ly }) => {
@@ -532,7 +537,7 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
     ev.preventDefault()
     if (!cogido || fase !== 'abierta' || parado || pellizco) return
     const pasa = ev.deltaY * (ev.deltaMode ? 16 : 1), k = entre(1, hacia.k * Math.exp(-entre(-120, pasa, 120) * (ev.ctrlKey ? .01 : .002)), ZOOM_MAX)
-    const x = ev.clientX - innerWidth / 2, y = ev.clientY - centro, c = k / hacia.k
+    const x = ev.clientX - medio(), y = ev.clientY - centro, c = k / hacia.k
     hacia = caber({ k, lx: x - c * (x - hacia.lx), ly: y - c * (y - hacia.ly) })
   }
   const alSoltar = ev => {
@@ -549,13 +554,13 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
     const v = tarde ? 0 : v0, w = tarde ? 0 : w0, toca = ev.type === 'pointerup' && !dedo.queda && !dedo.movido && Math.hypot(x - x0, y - y0) < 7 && ahora - t0 < 350
     const hoja = dedo.hoja
     dedo = null
-    if (abierto) { if (hoja) soltarHoja(v); else if (toca) pasarHoja(x0 > innerWidth / 2 ? 1 : -1); return }
+    if (abierto) { if (hoja) soltarHoja(v); else if (toca) pasarHoja(x0 > medio() ? 1 : -1); return }
     if (toca && sola) { if (!ab) sola.alTocar() }
     else if (toca) {
       const m = medidas[mod(Math.round(pos))]
       if (cogido) soltar()
-      else if (Math.abs(x0 - innerWidth / 2) < m.W * .62 && Math.abs(y0 - centro) < m.H * .62) { cogido = true; vy = vp = 0 }
-      else if (y0 < centro + alto / 2 + 20) ir(x0 > innerWidth / 2 ? 1 : -1)
+      else if (Math.abs(x0 - medio()) < m.W * .62 && Math.abs(y0 - centro) < m.H * .62) { cogido = true; vy = vp = 0 }
+      else if (y0 < centro + alto / 2 + 20) ir(x0 > medio() ? 1 : -1)
     } else if (cogido) { vy = v * .55 / zoom.k; vp = -w * .2 / zoom.k } else if (N > 1) { vel = -v / paso(); meta = Math.round(pos + entre(-1.6, vel * .22, 1.6)) }
   }
   const alPulsar = ev => { if (parado || (fase !== 'abierta' && fase !== 'abriendo')) return; if (abierto) { if (ev.key === 'ArrowRight') pasarHoja(1); else if (ev.key === 'ArrowLeft') pasarHoja(-1) } else if (ev.key === 'ArrowRight') ir(1); else if (ev.key === 'ArrowLeft') ir(-1) }
