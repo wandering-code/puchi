@@ -36,6 +36,9 @@ nginx directamente, igual que el frontend actual.
   búsqueda, filtros y orden, ficha del libro con todo lo editable, edición de los
   datos del libro y su portada, y alta de libros (buscador contra Open Library y a
   mano; falta el escáner de código de barras).
+- **Leer un EPUB**: cada uno sube el suyo desde la edición de un libro de su estantería
+  (solo lo ve quien lo sube) y lo lee en la app, página a página. Lector en
+  `screens/lector/`, servidor en `backend/epubs.py`.
 - **Lo social**: Actividad, perfiles y la estantería de otra persona, que se ve y se
   maneja igual que la tuya (mismas vistas, misma barra de herramientas, filtros y
   búsqueda propios que se deshacen al salir) pero sin poder editar nada suyo.

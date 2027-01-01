@@ -15,6 +15,7 @@ import { usarMantener } from '../../ui/mantener'
 import Avatar from '../../ui/Avatar'
 import BookEditForm from './BookEditForm'
 import BotonTop from '../top5/BotonTop'
+import BotonLeer from '../lector/BotonLeer'
 import LibroEnFicha from '../top5/LibroEnFicha'
 import Asoma from '../marcapaginas/Asoma'
 import { seEstaLeyendo, usarMarcapaginas } from '../marcapaginas/datos'
@@ -218,6 +219,8 @@ function Contenido({
       )}
 
       {!soloLectura && <div className="mt-5"><EditorEstado entry={entry} onActualizar={actualizar} /></div>}
+
+      {!soloLectura && <BotonLeer key={`leer-${libro.id}`} entry={entry} muda={muda} abierta={abierta} onActualizar={actualizar} />}
 
       {llevaProgreso && (
         <div className="mt-6">
