@@ -4,6 +4,8 @@
 // El libro está hecho con caras de CSS, así que aquí se dibuja también, pero sin
 // color: solo para que tape lo que queda entre las hojas o detrás. Por eso el lienzo
 // puede ir siempre encima.
+import { ordenDeMalla } from '../top5/curva'
+
 const VERTICE = `
 attribute vec3 a; attribute vec2 u; uniform mat4 P, M; uniform vec2 corte; varying vec2 v; varying float sobra;
 void main() { v = u; sobra = min(a.y - corte.x, corte.y - a.y); gl_Position = P * M * vec4(a, 1.); }`
@@ -51,7 +53,7 @@ function crear() {
   const lienzo = document.createElement('canvas')
   const gl = lienzo.getContext('webgl', { alpha: true, antialias: true, depth: true, premultipliedAlpha: true })
   if (!gl) return null
-  let pinta, liso, cubo, lados, subidos
+  let pinta, liso, cubo, lados, subidos, hoja, ordenHoja
   const programa = (v, f) => {
     const p = gl.createProgram()
     for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(p, x) }
@@ -66,6 +68,7 @@ function crear() {
     pinta.G = pinta.u('G'); pinta.corte = pinta.u('corte'); pinta.color = pinta.u('color'); pinta.relieve = pinta.u('relieve'); liso.f = liso.u('f')
     cubo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, cubo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(CUBO), gl.STATIC_DRAW)
     lados = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, lados); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(LADOS), gl.STATIC_DRAW)
+    hoja = ordenHoja = null
     gl.enable(gl.DEPTH_TEST); gl.enableVertexAttribArray(0)
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
   }
@@ -102,7 +105,8 @@ function crear() {
   // `libro`: { W, H, h, q, s, b, mm, alto }: el de motor.js; `mm`, cuántos píxeles
   // hace un milímetro. `M`, su matriz; `G`, la misma sin escalas.
   // `pose`: cómo lo han dejado las físicas, si las tiene.
-  function dibujar(marca, vista, libro, donde, M, G, pose = null) {
+  // `abierto`: con el libro abierto, su sitio y lo que lo tapa (`marca` en libreta.js).
+  function dibujar(marca, vista, libro, donde, M, G, pose = null, abierto = null) {
     const s = subir(marca)
     const { ancho, alto, x, y, lejos, dpr } = vista, w = Math.round(ancho * dpr), a = Math.round(alto * dpr)
     if (lienzo.width !== w || lienzo.height !== a) { lienzo.width = w; lienzo.height = a }
@@ -120,19 +124,40 @@ function crear() {
     gl.useProgram(liso.p); gl.uniformMatrix4fv(liso.P, false, P)
     gl.disableVertexAttribArray(1)
     gl.bindBuffer(gl.ARRAY_BUFFER, cubo); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, lados)
-    const caja = (cx, cy, cz, sx, sy, sz, n = 36) => { gl.uniformMatrix4fv(liso.M, false, M.translate(cx, cy, cz).scale(sx, sy, sz).toFloat32Array()); gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_BYTE, 0) }
+    const caja = (cx, cy, cz, sx, sy, sz, N = M, n = 36) => { gl.uniformMatrix4fv(liso.M, false, N.translate(cx, cy, cz).scale(sx, sy, sz).toFloat32Array()); gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_BYTE, 0) }
     gl.colorMask(false, false, false, false)
-    caja(-vuelo / 2, 0, 0, W - vuelo, H - 2 * vuelo, h)
-    if (q) for (const z of [D / 2 - q / 2, q / 2 - D / 2]) caja(0, 0, z, W, H, q)
-    if (b) caja(-W / 2 - b / 2, 0, 0, b, H, D * .7)
+    if (abierto) {
+      for (const c of abierto.cajas) caja(...c.caja, c.m ? M.multiply(c.m) : M)
+      if (abierto.mallas.length) {
+        hoja ||= gl.createBuffer()
+        if (!ordenHoja) { ordenHoja = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ordenHoja); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ordenDeMalla(), gl.STATIC_DRAW) }
+        gl.bindBuffer(gl.ARRAY_BUFFER, hoja); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ordenHoja)
+        for (const { m, puntos } of abierto.mallas) {
+          gl.bufferData(gl.ARRAY_BUFFER, puntos, gl.DYNAMIC_DRAW); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0)
+          gl.uniformMatrix4fv(liso.M, false, M.multiply(m).toFloat32Array())
+          gl.drawElements(gl.TRIANGLES, ordenDeMalla.largo, gl.UNSIGNED_SHORT, 0)
+        }
+        gl.bindBuffer(gl.ARRAY_BUFFER, cubo); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, lados)
+      }
+    } else {
+      caja(-vuelo / 2, 0, 0, W - vuelo, H - 2 * vuelo, h)
+      if (q) for (const z of [D / 2 - q / 2, q / 2 - D / 2]) caja(0, 0, z, W, H, q)
+      if (b) caja(-W / 2 - b / 2, 0, 0, b, H, D * .7)
+    }
     gl.colorMask(true, true, true, true)
 
-    const { x: px, z } = sitioEnElLibro(libro, donde)
+    const { x: px, z } = abierto?.sitio || sitioEnElLibro(libro, donde), cantos = abierto?.cantos || { z: 0, h }
     // La sombra de lo de arriba sobre las hojas.
     gl.enable(gl.BLEND); gl.depthMask(false)
     gl.uniform1f(liso.f, .5)
-    gl.uniformMatrix4fv(liso.M, false, M.translate(px, -H / 2 + vuelo - .15, 0).rotateAxisAngle(1, 0, 0, 90).scale(34 * mm, h, 0).toFloat32Array())
+    gl.uniformMatrix4fv(liso.M, false, M.translate(px, -H / 2 + vuelo - .15, cantos.z).rotateAxisAngle(1, 0, 0, 90).scale(34 * mm, cantos.h, 0).toFloat32Array())
     gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_BYTE, 0)
+    // Y la del cordón, tendido sobre la página.
+    if (abierto?.tendido > .02) {
+      gl.uniform1f(liso.f, .4 * abierto.tendido)
+      gl.uniformMatrix4fv(liso.M, false, M.translate(px + 1.3 * mm, 0, abierto.z + .4).scale(9 * mm, (H - 2 * vuelo) * 1.02, 1).translate(0, 0, -.5).toFloat32Array())
+      gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_BYTE, 0)
+    }
     gl.disable(gl.BLEND); gl.depthMask(true)
 
     gl.useProgram(pinta.p); gl.uniformMatrix4fv(pinta.P, false, P)
@@ -154,12 +179,17 @@ function crear() {
       gl.drawElements(gl.TRIANGLES, cuantos, gl.UNSIGNED_SHORT, desde * 2)
     }
     // El cordón se corta nada más entrar en el libro: torcido, asomaría por una tapa.
-    const { asoma, arriba, abajo } = marca, cuelga = loQueCuelga(marca, libro.alto), dentro = vuelo / mm + 1.5
+    const { asoma, arriba, abajo } = marca, cuelga = loQueCuelga(marca, libro.alto), dentro = vuelo / mm + (abierto ? .6 : 1.5)
     const A = [px, -H / 2, z], B = [px, H / 2, z]
     // Una dirección de la pieza, vista desde el libro.
     const hacia = ([x, y, z], m, k) => [x + m.m21 * k * mm, y + m.m22 * k * mm, z + m.m23 * k * mm]
     const sube = pose?.arriba || ninguna, baja = pose?.cordon || ninguna, lleva = pose?.abajo || ninguna
     pieza('cordon', A, [0, 86 - asoma, 0], { suelta: sube, corte: [86 - asoma - dentro, 1e6] })
+    // Por encima de la página va tendido, a tramos.
+    if (abierto) {
+      const desde = 86 - asoma
+      for (let va = 0; va < libro.alto; va += 76) pieza('cordon', [px, -H / 2 + va * mm, z], [0, desde, 0], { corte: [desde - Math.min(76.3, libro.alto - va), desde] })
+    }
     pieza('cordon', B, [0, 2 + cuelga, 0], { suelta: baja, corte: [-1e6, 2 + cuelga + dentro] })
     pieza(arriba.pieza, hacia(A, sube, -asoma), arriba.ancla, { ...arriba, suelta: sube })
     pieza(abajo.pieza, hacia(B, baja, cuelga), abajo.ancla, { ...abajo, suelta: lleva })

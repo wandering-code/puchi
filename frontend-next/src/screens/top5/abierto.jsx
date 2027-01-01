@@ -21,7 +21,6 @@ export function usarAbierto({ entry, tuyo, motor, activa, abierta }) {
   useEffect(() => {
     if (!v || !activa) return
     let vivo = true, empezar
-    const m = motor.current
     setError(null)
     // Mientras vuela no se le quita tiempo.
     const quieto = new Promise(k => { empezar = k }), reloj = setTimeout(empezar, 1000)
@@ -30,18 +29,19 @@ export function usarAbierto({ entry, tuyo, motor, activa, abierta }) {
       if (!vivo) return null
       const numeros = crearNumeracion(libro, ficha.current.paginas), traidos = new Map()
       const x = await crearLibreta({
-        raiz: document.querySelector('.vitrina[data-sola][data-ve]') || document.body, forma: m.forma(), docs: libro.docs.length,
+        raiz: document.querySelector('.vitrina[data-sola][data-ve]') || document.body, forma: motor.current.forma(), docs: libro.docs.length,
         cargar: n => { if (!traidos.has(n)) traidos.set(n, api(`/epubs/book/${id}/doc/${n}?v=${libro.v}`).catch(e => { traidos.delete(n); throw e })); return traidos.get(n) },
         urlDe: p => `/api/epubs/book/${id}/image?path=${encodeURIComponent(p)}&v=${libro.v}`,
         numero: s => numeros.pagina(enElLibro(libro, s)), parte: s => (s ? enElLibro(libro, s) / libro.total : 0),
         empieza: porDondeSeAbre(libro, numeros, ficha.current.va),
       })
       if (!vivo) { x.quitar(); return null }
-      m.ponerLibreta(x)
+      // El motor de ahora: el de cuando se empezó puede no ser ya el mismo.
+      motor.current.ponerLibreta(x)
       return x
     })()
     libreta.current.catch(e => { if (vivo) setError(e.message || 'No se ha podido abrir el libro.') })
-    return () => { vivo = false; clearTimeout(reloj); libreta.current = null; m.ponerLibreta(null) }
+    return () => { vivo = false; clearTimeout(reloj); libreta.current = null; motor.current?.ponerLibreta(null) }
   }, [v, id, activa, motor])
 
   const abierto = !!capa.abierta

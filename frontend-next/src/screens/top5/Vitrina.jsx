@@ -77,18 +77,20 @@ function conMarca(raiz, suelto) {
   const cual = () => { const m = suelto.current?.marca; return m && traer(m.marca).listo && elPintor() ? m : null }
   let fisicas = null
   return {
-    marca(l, donde, M, G, v, calma) {
+    // `abierto`: con el libro abierto, cuánto se ha corrido y dónde queda (libreta.js).
+    marca(l, donde, M, G, v, calma, abierto) {
       const m = cual()
       if (!m || !raiz.current) return
       const pintor = elPintor()
       if (pintor.lienzo.parentNode !== raiz.current) { pintor.lienzo.className = 'marca-viva'; raiz.current.append(pintor.lienzo); fisicas = null }
+      const puesto = abierto?.de(sitioEnElLibro(l, m.donde)) || null
       let pose = null
       if (m.marca.fisicas) {
-        const s = sitioEnElLibro(l, m.donde), mm = l.mm, enMm = y => [s.x / mm, y / mm, s.z / mm]
+        const s = puesto?.sitio || sitioEnElLibro(l, m.donde), mm = l.mm, enMm = y => [(s.x + (abierto?.corre || 0)) / mm, y / mm, s.z / mm]
         fisicas ||= crearFisicas({ cuelga: loQueCuelga(m.marca, l.alto), ...m.marca.fisicas })
         pose = fisicas.mover({ G, vuelta: v.ry, tras: [v.x / mm, v.y / mm, v.z / mm], arriba: enMm(-l.H / 2), abajo: enMm(l.H / 2), calma })
       }
-      pintor.enVivo(m.marca, { ancho: innerWidth, alto: innerHeight, dpr: Math.min(3, devicePixelRatio || 1), ...donde }, l, m.donde, M, G, pose)
+      pintor.enVivo(m.marca, { ancho: innerWidth, alto: innerHeight, dpr: Math.min(3, devicePixelRatio || 1), ...donde }, l, m.donde, M, G, pose, puesto)
     },
     // Lo que cuelga, que la sombra del suelo tiene que quedar por debajo.
     bajo: l => { const m = cual(); return m ? (loQueCuelga(m.marca, l.alto) + m.marca.abajo.alto) * l.mm : 0 },

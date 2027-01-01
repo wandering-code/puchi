@@ -230,7 +230,7 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
   // El marcapáginas va en su lienzo, y hay que llevarlo a la vez que el libro.
   const sinEscala = v => new DOMMatrix().rotateAxisAngleSelf(0, 0, 1, v.rz).rotateAxisAngleSelf(1, 0, 0, v.rx).rotateAxisAngleSelf(0, 1, 0, v.ry)
   const conZoom = ({ k, lx, ly }, c = { kx: 1, ky: 1, tx: 0, ty: 0 }) => ({ kx: c.kx / k, ky: c.ky / k, tx: (c.tx - lx - medio() * (1 - k)) / k, ty: (c.ty - ly - centro * (1 - k)) / k })
-  const marcar = (v, c, calma = 1) => sola?.marca?.(piezas[0], { x: medio(), y: centro, lejos: LEJOS, corrido: conZoom(v, c) }, matriz(v), sinEscala(v), v, quieto ? 0 : calma)
+  const marcar = (v, c, calma = 1, M = matriz(v), abierto = null) => sola?.marca?.(piezas[0], { x: medio(), y: centro, lejos: LEJOS, corrido: conZoom(v, c) }, M, sinEscala(v), v, quieto ? 0 : calma, abierto)
   // En el vuelo, el libro lo lleva el navegador y lo que se dibuja aquí siempre va un
   // pelo por detrás: se descolgaba. Así que el lienzo vuela igual que el libro, por
   // el mismo camino, y dentro de él solo se dibuja lo que gira.
@@ -272,8 +272,7 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
     // Al abrirse, el centro pasa de ser el del libro a ser el lomo.
     if (v.abierto) M.translateSelf(l.W / 2 * v.abierto, 0, 0)
     const G = v.abierto ? libreta.geometria(l, v.va) : null
-    if (!vuelo && !(ab > .2)) marcar(v)
-    if (libreta) { const lienzo = raiz.querySelector('.marca-viva'); if (lienzo) lienzo.style.opacity = entre(0, 1 - ab * 5, 1) }
+    if (!vuelo && !G) marcar(v)
     for (const x of l.caras) {
       const w = M.multiply(G?.[x.va] ? G[x.va].multiply(x.m) : x.m), mira = seVe(w)
       // Las de espaldas, a cero y a mano: `backface-visibility` falla en Safari con
@@ -286,6 +285,8 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
       if (orden !== (x.orden ?? '')) x.f.style.zIndex = x.orden = orden
     }
     if (G) libreta.pintar(G, pasa && { lado: pasa.lado, f: pasa.f }, (x, suya, sombra, orden) => pintarHoja(x, M.multiply(suya), v, sombra, orden), apartar, { M, v, centro, medio: medio(), lejos: LEJOS })
+    // Después de las hojas, que son las que lo tapan.
+    if (G && !vuelo) marcar(v, undefined, 1, M, { corre: l.W / 2 * v.abierto, de: cerrado => libreta.marca(G, l, pasa, cerrado) })
     // En la franja no se pisan: se quedan en el orden que traían de la ruleta.
     if (v.enFranja) return
     const z = Math.round((1000 + v.z) / 4)

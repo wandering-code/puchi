@@ -1,4 +1,4 @@
-import { crearCurva } from './curva'
+import { crearCurva, enLaHoja, hueco, mallaDe } from './curva'
 import { imprimir } from './impresa'
 import { levantarPanel, paginaDe, primero } from '../lector/panel'
 
@@ -99,14 +99,17 @@ export async function crearLibreta({ raiz, forma, docs, cargar, urlDe, numero, p
   // `hecho`: el lado del que se viene, que sigue puesto y se puede volver ya.
   const preparar = hecho => { const t = ++vez; lista = { 1: hecho === 1, '-1': hecho === -1 }; trabajo = trabajo.then(() => t === vez && vivo && lados(t)) }
 
+  // A cuántas hojas de la del marcapáginas se está (hacia delante, más).
+  let lejos = 0, enElAire = []
   async function abrirPor({ doc, car }) {
     const { p } = await traer(doc)
     const aqui = { doc, pag: paginaDe(p, car) }
     // La primera del libro cae a la derecha, como en el papel.
     const [izq, der] = await antes(aqui) ? [aqui, await despues(aqui)] : [null, aqui]
-    if (seis[2].sitio !== undefined && igual(izq, seis[2].sitio) && igual(der, seis[3].sitio)) return
+    if (seis[2].sitio !== undefined && igual(izq, seis[2].sitio) && igual(der, seis[3].sitio)) { lejos = 0; return }
     vez++
     await trabajo
+    lejos = 0
     await llenar(seis[2], izq); await llenar(seis[3], der)
     preparar()
   }
@@ -180,13 +183,51 @@ export async function crearLibreta({ raiz, forma, docs, cargar, urlDe, numero, p
           puestas.push(haz, enves)
         }
       }
+      enElAire = hojas
       for (const h of seis) if (!puestas.includes(h)) fuera(h)
       for (const c of cantos) cara(c, G.hojasIzq.multiply(c.m(G.t)), 0, 5)
     },
     esconder(fuera) { curva?.limpiar(); for (const x of [...seis, ...cantos]) fuera(x) },
+    // El marcapáginas, con el libro abierto: dónde está (desde el centro del libro) y
+    // qué lo tapa. El cordón va por el margen, pegado al pliegue. Se queda entre las
+    // dos páginas donde se dejó: si se pasa la hoja se va con ella, y al volver, vuelve.
+    // `cerrado`: dónde está con el libro cerrado, que de ahí sale.
+    marca(G, l, pasa, cerrado) {
+      const { a, z, t, w, alto: al } = G, { W, H, D, s, q, h, b, mm } = l, lomo = -W / 2
+      const k = a / ABIERTO, sale = Math.min(1, k * 4), r = cerrado.x - lomo + (w * .04 - (cerrado.x - lomo)) * k
+      const curvada = f => ({ f, abre: radianes(ABIERTO), tope: radianes(a), w }), hojas = enElAire.map(x => curvada(x.f))
+      const f = pasa ? (pasa.lado > 0 ? pasa.f : 1 - pasa.f) : null
+      const posada = 1.35 * mm, metida = -2.8 * mm
+      let x = r, y = metida, tumba = 0
+      const conLaHoja = pasa && (pasa.lado > 0 ? lejos === 0 : lejos === 1)
+      if (conLaHoja || lejos > 0) {
+        // Con la hoja que pasa, o ya al otro lado: por la cara de la derecha.
+        const p = conLaHoja ? enLaHoja(curvada(f), r) : { x: r * Math.cos(radianes(a)), z: r * Math.sin(radianes(a)), a: radianes(a) }
+        // Boca abajo, algo más hundido: si no, el cordón se clarea entre las hojas.
+        const sobre = posada + 1.3 * mm * Math.max(0, -Math.cos(p.a))
+        x = p.x - Math.sin(p.a) * sobre; y = p.z + Math.cos(p.a) * sobre; tumba = p.a
+      } else if (lejos === 0 || (pasa?.lado > 0 && lejos === -1)) {
+        y = Math.min(posada, ...hojas.map(c => hueco(c, r) + metida), ...(a < 90 ? [r * Math.tan(radianes(a)) + metida] : []))
+      }
+      const caja = (m, cx, cy, cz, sx, sy, sz) => ({ m, caja: [cx, cy, cz, sx, sy, sz] })
+      const fondo = (z - h / 2) / 2, alta = z + h / 2
+      return {
+        sitio: { x: lomo + x, z: cerrado.z + (z + y - cerrado.z) * sale },
+        // Cuánto se ve tendido sobre la página, para su sombra.
+        tendido: k * Math.max(0, Math.cos(tumba)) * Math.max(0, Math.min(1, y / posada)), z, cantos: { z: fondo, h: alta },
+        cajas: [
+          caja(null, -s / 2, 0, fondo, W - s, H - 2 * s, alta),
+          caja(G.hojasIzq, -s / 2, 0, z + t / 2, W - s, H - 2 * s, t),
+          ...(q ? [caja(G.fija, 0, 0, q / 2 - D / 2, W, H, q), caja(G.tapa, 0, 0, D / 2 - q / 2, W, H, q)] : []),
+          ...(b ? [caja(G.lomo, -W / 2 - b / 2, 0, 0, b, H, D * .7)] : []),
+        ],
+        mallas: hojas.map(c => ({ m: G.giro(0), puntos: mallaDe(c, al) })),
+      }
+    },
     puede: lado => lista[lado],
     // La hoja ya ha caído del otro lado.
     asentar(lado) {
+      lejos += lado
       seis = lado > 0 ? [...seis.slice(2), seis[0], seis[1]] : [seis[4], seis[5], ...seis.slice(0, 4)]
       preparar(-lado)
     },
