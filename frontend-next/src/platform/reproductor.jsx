@@ -249,7 +249,7 @@ export function ReproductorProvider({ children }) {
     if (!('mediaSession' in navigator) || !libro || !cap) return
     const portada = libro.cover_url
       ? [{ src: new URL(libro.cover_url, location.origin).href, sizes: '600x900', type: 'image/jpeg' }]
-      : [{ src: `${import.meta.env.BASE_URL}icons/maskable-512.png`, sizes: '512x512', type: 'image/png' }]
+      : [{ src: `${import.meta.env.BASE_URL}icons/maskable-512.png?v=2`, sizes: '512x512', type: 'image/png' }]
     navigator.mediaSession.metadata = new window.MediaMetadata({
       title: cap.title, artist: libro.author || '', album: libro.title, artwork: portada,
     })

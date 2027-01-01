@@ -53,7 +53,7 @@ export default function BarraInferior({ onNavegar, onAnadir }) {
   return createPortal(
     <>
     <nav aria-label="Todas las secciones" className="lateral" data-ida={presente ? undefined : ''}>
-      <span className="lateral-marca"><img src={`${import.meta.env.BASE_URL}icons/splash-logo.webp`} alt="" />Puchi</span>
+      <span className="lateral-marca"><img src={`${import.meta.env.BASE_URL}icons/splash-logo.webp?v=2`} alt="" />Puchi</span>
       <button onClick={onAnadir} data-pulsa="0.97" aria-label="Añadir libro" className="lateral-anadir"><IconPlus className="h-5 w-5" /><span>Añadir libro</span></button>
       <div className="lateral-lista">
         <i aria-hidden style={{ '--i': Math.max(0, fila), opacity: fila < 0 ? 0 : 1 }} />

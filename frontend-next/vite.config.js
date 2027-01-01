@@ -16,7 +16,7 @@ const imagenesDeArranque = {
     tag: 'link',
     attrs: {
       rel: 'apple-touch-startup-image',
-      href: `/splash/launch-${w * r}x${h * r}.png`,
+      href: `/splash/launch-${w * r}x${h * r}.png?v=2`,
       media: `(device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: ${r}) and (orientation: portrait)`,
     },
     injectTo: 'head',
@@ -222,6 +222,9 @@ export default defineConfig(({ mode }) => {
         // Lo que hace "autoUpdate": el SW nuevo no espera a que se cierren
         // las pestañas viejas y toma el control de las abiertas. El plugin
         // solo lo pone solo con injectRegister 'auto'; aquí va explícito.
+        // El `?v=` de los iconos (scripts/logo/README.md) es para las copias del
+        // navegador y de Cloudflare: en la caché de la app son el mismo archivo.
+        ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^v$/],
         skipWaiting: true,
         clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],

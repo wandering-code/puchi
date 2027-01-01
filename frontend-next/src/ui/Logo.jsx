@@ -11,7 +11,7 @@ export default function Logo({ className = '', grande = false }) {
   const conAdorno = usarHayAdorno('logo')
   const imagen = (clases) => (
     <img
-      src={`${import.meta.env.BASE_URL}icons/${grande ? 'logo-grande.webp' : 'logo.png'}`}
+      src={`${import.meta.env.BASE_URL}icons/${grande ? 'logo-grande.webp' : 'logo.png'}?v=2`}
       alt=""
       aria-hidden="true"
       draggable={false}
