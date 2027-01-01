@@ -51,10 +51,12 @@ const hasCerts = fs.existsSync(`${CERTS}/key.pem`) && fs.existsSync(`${CERTS}/fu
 
 // El backend es el de siempre (docker compose up en la raíz del repo), el
 // mismo que usa la Puchi actual en local.
+// PUCHI_BACKEND: otro, para probar una rama sin tocar el de siempre.
+const BACKEND = process.env.PUCHI_BACKEND || 'http://localhost:8001'
 const PROXY = {
-  '/api':     { target: 'http://localhost:8001', changeOrigin: true, rewrite: (p) => p.replace(/^\/api/, '') },
-  '/ws':      { target: 'http://localhost:8001', ws: true, changeOrigin: true },
-  '/uploads': { target: 'http://localhost:8001', changeOrigin: true },
+  '/api':     { target: BACKEND, changeOrigin: true, rewrite: (p) => p.replace(/^\/api/, '') },
+  '/ws':      { target: BACKEND, ws: true, changeOrigin: true },
+  '/uploads': { target: BACKEND, changeOrigin: true },
 }
 
 // En `dev`, el sello de arriba se calcula UNA vez, al arrancar Vite, y se queda

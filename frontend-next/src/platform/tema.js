@@ -50,7 +50,9 @@ export function ponerBarraDelEvento(barra) {
 
 // La barra de estado sigue a lo que hay arriba del todo: el color del libro
 // abierto o, en la Luniteca, el de la cabecera. Manda la ficha.
-let barraDeFicha = null, barraDePantalla = null
+let barraDeFicha = null, barraDePantalla = null, barraDelLector = null
+// Leyendo un EPUB, el color del papel, por encima de todo.
+export function ponerBarraDelLector(color) { barraDelLector = color || null; pintarBarra() }
 export function ponerBarraDeFicha(color) { barraDeFicha = color || null; pintarBarra() }
 export function ponerBarraDePantalla(color) { barraDePantalla = color || null; pintarBarra() }
 
@@ -66,7 +68,7 @@ function pintarBarra() {
   // Con el splash puesto, la barra es la del splash (index.html).
   if (!arrancado()) return
   const tema = document.documentElement.dataset.tema === 'oscuro' ? 'oscuro' : 'claro'
-  const color = conVelo(barraDeFicha || barraDePantalla || barraDelEvento?.[tema] || BARRA[tema])
+  const color = conVelo(barraDelLector || barraDeFicha || barraDePantalla || barraDelEvento?.[tema] || BARRA[tema])
   if (color === pintada) return
   pintada = color
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color)

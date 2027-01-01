@@ -1,0 +1,36 @@
+/* El lector. Encima de la ficha y del audiolibro, debajo de las hojas que suben. */
+.lector {
+  position: fixed; inset: 0; z-index: 58; overflow: hidden; background: var(--lec-fondo); color: var(--lec-tinta);
+  transform: translateY(100%); transition: transform .3s cubic-bezier(.32, .72, 0, 1), background-color .3s;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.lector[data-dentro] { transform: none; }
+.lector[data-sobre-3d] { z-index: 59; }
+/* El relleno es lo que se aparta el texto de los bordes: lo lee Lector.jsx. */
+.lec-caja { position: absolute; inset: 0; overflow: hidden; touch-action: none; padding: calc(env(safe-area-inset-top, 0px) + 46px) 0 calc(env(safe-area-inset-bottom, 0px) + 44px); opacity: 0; transition: opacity .2s; }
+.lec-caja[data-listo] { opacity: 1; }
+.lec-cabeza, .lec-pie { position: absolute; z-index: 1; left: 24px; right: 24px; max-width: 620px; margin: auto; color: var(--lec-suave); font-size: 13px; pointer-events: none; }
+.lec-cabeza { top: calc(env(safe-area-inset-top, 0px) + 14px); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lec-pie { bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); display: flex; justify-content: space-between; gap: 16px; font-variant-numeric: tabular-nums; transition: opacity .2s; }
+.lec-espera { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 32px; text-align: center; color: var(--lec-suave); }
+.lec-espera button { height: 44px; padding: 0 20px; border-radius: 22px; background: var(--lec-tarjeta); color: var(--lec-tinta); font-weight: 600; }
+
+.lec-arriba, .lec-abajo { position: absolute; z-index: 3; left: 0; right: 0; background: var(--lec-fondo); transition: transform .28s cubic-bezier(.32, .72, 0, 1), background-color .3s, visibility 0s .28s; visibility: hidden; }
+.lec-arriba { top: 0; transform: translateY(-100%); display: flex; align-items: center; gap: 4px; padding: calc(env(safe-area-inset-top, 0px) + 8px) 10px 8px; border-bottom: 1px solid var(--lec-tarjeta); }
+.lec-abajo { bottom: 0; transform: translateY(100%); padding: 14px 20px calc(env(safe-area-inset-bottom, 0px) + 14px); border-top: 1px solid var(--lec-tarjeta); }
+.lector[data-mandos] :is(.lec-arriba, .lec-abajo) { transform: none; visibility: visible; transition-delay: 0s; }
+.lec-arriba strong { flex: 1; min-width: 0; text-align: center; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lec-arriba button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+.lec-arriba button:disabled { opacity: .4; }
+.lec-arriba button[aria-pressed="true"] { color: var(--lec-acento); } .lec-arriba button[aria-pressed="true"] svg { fill: currentColor; }
+.lec-abajo > * { max-width: 560px; margin-inline: auto; }
+.lec-abajo .regla { --color-surface-2: var(--lec-tarjeta); --color-accent: var(--lec-acento); --color-bg: var(--lec-fondo); }
+.lec-donde { display: flex; justify-content: space-between; gap: 16px; font-size: 15px; } .lec-donde span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .lec-donde b { font-variant-numeric: tabular-nums; }
+.lec-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+.lec-botones button { display: flex; align-items: center; justify-content: center; gap: 8px; height: 50px; border-radius: 20px; background: var(--lec-tarjeta); font-size: 15px; font-weight: 600; } .lec-botones b { font-size: 18px; }
+.lec-aviso { position: absolute; z-index: 2; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 4px); max-width: calc(100% - 40px); height: 36px; padding: 0 18px; border-radius: 18px; background: var(--lec-tinta); color: var(--lec-fondo); font-size: 15px; font-weight: 600; white-space: nowrap; transform: translateX(-50%); transition: transform .28s cubic-bezier(.32, .72, 0, 1); animation: lec-sube .3s cubic-bezier(.32, .72, 0, 1); }
+.lector[data-mandos] .lec-aviso { transform: translate(-50%, -185px); }
+/* Va en el sitio del pie, para no tapar el texto. Por fuera, más fácil de tocar. */
+.lec-aviso::before { content: ''; position: absolute; inset: -6px 0 -4px; } .lector[data-aviso] .lec-pie { opacity: 0; }
+@keyframes lec-sube { from { transform: translate(-50%, 110px); } }
+@media (prefers-reduced-motion: reduce) { .lector, .lec-arriba, .lec-abajo, .lec-aviso { transition-duration: .01s; animation: none; } }

@@ -25,6 +25,7 @@ from ws_manager import manager
 import audiolibros
 import audiolibros_escuchar
 import audiolibros_peticiones
+import epubs
 import avisos_audiolibros
 import push
 import novedades
@@ -1476,6 +1477,7 @@ app.include_router(push.router)
 app.include_router(novedades.router)
 app.include_router(eventos.router)
 app.include_router(valoraciones.router)
+app.include_router(epubs.router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -1976,6 +1978,7 @@ async def admin_delete_player(
 
     db.delete(player)
     db.commit()
+    epubs.borrar_todos(player_id)
     await _notify_luni("players")
     return {"ok": True}
 
@@ -2003,8 +2006,10 @@ def delete_account(
     db.query(Vote).filter(Vote.player_id == player.id).delete()
     db.query(ClubShelf).filter(ClubShelf.proposed_by == player.id).update({"proposed_by": None})
 
+    suyo = player.id
     db.delete(player)
     db.commit()
+    epubs.borrar_todos(suyo)
 
     response.delete_cookie("luni_token")
     return {"ok": True}

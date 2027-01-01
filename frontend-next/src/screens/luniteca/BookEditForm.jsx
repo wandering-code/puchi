@@ -9,6 +9,7 @@ import { usarMisContraportadas } from '../top5/datos'
 import SelectorLomo from './SelectorLomo'
 import { MM_MAX, MM_MIN, TAMANOS, medidas, usarAnchoLomo } from './Lomos'
 import { IconRefresh, IconX } from '../../ui/icons'
+import FilaEpub from '../lector/FilaEpub'
 import BotonPeligro from '../../ui/BotonPeligro'
 
 // Editar los datos del LIBRO: título, autor, género, año, páginas, sinopsis y
@@ -144,6 +145,8 @@ export default function BookEditForm({ entry, generos, onGuardar, onCancelar, on
           {!contraportadas[libro.id] && 'Foto de la contra\u00adportada'}
         </button>
       </div>
+
+      <FilaEpub libroId={libro.id} />
 
       <RellenarDatos borrador={borrador} setBorrador={setBorrador} />
 

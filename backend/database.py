@@ -212,6 +212,28 @@ class PersonalShelf(Base):
     book   = relationship("Book")
 
 
+class PlayerEpub(Base):
+    """El EPUB que una persona ha subido a un libro de su estantería, y por dónde
+    lo va leyendo en la app. Solo lo ve ella (ver epubs.py)."""
+    __tablename__ = "player_epubs"
+    __table_args__ = (UniqueConstraint("player_id", "book_id"),)
+
+    id         = Column(Integer, primary_key=True, index=True)
+    player_id  = Column(Integer, ForeignKey("players.id", ondelete="CASCADE"), nullable=False)
+    book_id    = Column(Integer, ForeignKey("books.id", ondelete="CASCADE"), nullable=False)
+    # sha256 del archivo, que es también su nombre en disco.
+    epub_hash  = Column(String, nullable=False)
+    size       = Column(Integer, nullable=False)
+    title      = Column(String, nullable=True)
+    author     = Column(String, nullable=True)
+    # Por dónde va: documento del EPUB, carácter dentro de él y parte del libro.
+    pos_doc    = Column(Integer, nullable=True)
+    pos_char   = Column(Integer, nullable=True)
+    pos_frac   = Column(Float, nullable=True)
+    bookmarks  = Column(JSON, nullable=False, default=list)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+
 class ClubShelf(Base):
     """Libros del club: propuestos por cualquiera, activados/finalizados por el admin."""
     __tablename__ = "club_shelf"

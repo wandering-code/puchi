@@ -13,7 +13,7 @@ import '../marcapaginas/marcapaginas.css'
 // La vitrina. Está montada y escondida desde antes de abrirse, que levantarla en
 // el toque se notaba. Sale de la franja y avisa cuando los libros han vuelto a su
 // sitio (`onFin`). El movimiento, entero, en motor.js. `motor`: para prepararla.
-export default function Vitrina({ libros, cantos, abierta, pausada, sitioDe, onCerrar, onFin, onVerLibro, onEditar, directa, motor, sola = null }) {
+export default function Vitrina({ libros, cantos, abierta, pausada, sitioDe, onCerrar, onFin, onVerLibro, onEditar, directa, motor, sola = null, leer = null }) {
   const raiz = useRef(null)
   const [cual, setCual] = useState(0)
   const fin = useRef(onFin)
@@ -58,9 +58,14 @@ export default function Vitrina({ libros, cantos, abierta, pausada, sitioDe, onC
         {libro.frase && <p className="vit-frase">«{libro.frase}»</p>}
         <button data-pulsa="0.96" onClick={() => onVerLibro(libro.entry)}>Ver el libro</button>
       </div></div>
-      <p className="vit-pista" aria-hidden>Arrastra para girarlo. Toca para {sola ? 'guardarlo' : 'soltarlo'}.</p>
-      {onEditar && <button className="vit-x vit-lapiz" aria-label={sola ? 'Foto de la contraportada' : 'Cambiar tu top 5'} data-pulsa="0.9" onClick={onEditar}>{sola ? <IconCamara className="h-5 w-5" /> : <IconPencil className="h-5 w-5" />}</button>}
-      <button className="vit-x" aria-label="Cerrar" data-pulsa="0.9" onClick={onCerrar}><IconX className="h-5 w-5" /></button>
+      <p className="vit-pista" aria-hidden>{leer?.error || (leer?.abierto ? 'Pasa las hojas con el dedo.' : `Gíralo, pellizca para acercarlo o toca para ${sola ? 'guardarlo' : 'soltarlo'}.`)}</p>
+      {leer && (
+        <div className="vit-leer" data-abierto={leer.abierto || undefined}>
+          <button data-pulsa="0.96" aria-label={leer.abierto ? 'Leer aquí' : 'Abrir el libro'} onClick={leer.abierto ? leer.onLeer : leer.onAbrir}><span>Abrir el libro</span><span>Leer aquí</span></button>
+        </div>
+      )}
+      {onEditar && !leer?.abierto && <button className="vit-x vit-lapiz" aria-label={sola ? 'Foto de la contraportada' : 'Cambiar tu top 5'} data-pulsa="0.9" onClick={onEditar}>{sola ? <IconCamara className="h-5 w-5" /> : <IconPencil className="h-5 w-5" />}</button>}
+      <button className="vit-x" aria-label={leer?.abierto ? 'Cerrar el libro' : 'Cerrar'} data-pulsa="0.9" onClick={leer?.abierto ? leer.onCerrar : onCerrar}><IconX className="h-5 w-5" /></button>
     </div>,
     document.body,
   )

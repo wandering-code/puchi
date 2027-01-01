@@ -15,6 +15,7 @@ import { usarMantener } from '../../ui/mantener'
 import Avatar from '../../ui/Avatar'
 import BookEditForm from './BookEditForm'
 import BotonTop from '../top5/BotonTop'
+import BotonLeer from '../lector/BotonLeer'
 import LibroEnFicha from '../top5/LibroEnFicha'
 import Asoma from '../marcapaginas/Asoma'
 import { seEstaLeyendo, usarMarcapaginas } from '../marcapaginas/datos'
@@ -121,7 +122,7 @@ export default function BookDetail({
     cabeza: cantos && <Titular libro={e.book} paginas={totalPages(e)} cifras={cifrasDe(e)} />,
     portada: conLibro3D(
       <><Cover url={e.book.cover_url} title={e.book.title} priority relieve realce={false} ajustar className="sombra-portada" />{marcado(e, !deAhora || asoma)}</>,
-      deAhora && !editando && { marca: marca && seEstaLeyendo(e) ? marca : null, entry: e, tuyo: !soloLectura, idQuien: deQuien?.id ?? player?.id, lista: abierta && posada },
+      deAhora && !editando && { marca: marca && seEstaLeyendo(e) ? marca : null, entry: e, tuyo: !soloLectura, idQuien: deQuien?.id ?? player?.id, lista: abierta && posada, onActualizar: actualizar },
     ),
     // El lápiz solo si hay con qué guardar: desde la actividad se abre tu
     // propio registro, pero los datos del LIBRO (que son de todo el club) se
@@ -218,6 +219,8 @@ function Contenido({
       )}
 
       {!soloLectura && <div className="mt-5"><EditorEstado entry={entry} onActualizar={actualizar} /></div>}
+
+      {!soloLectura && <BotonLeer key={`leer-${libro.id}`} entry={entry} muda={muda} abierta={abierta} onActualizar={actualizar} />}
 
       {llevaProgreso && (
         <div className="mt-6">

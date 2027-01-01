@@ -4,6 +4,7 @@ import './top5.css'
 import { useCapa } from '../../platform/capas'
 import { colorConocido } from '../luniteca/colorPortada'
 import { useHoja } from '../luniteca/HojaInferior'
+import { IrAlLector, usarAbierto } from './abierto'
 import SelectorContraportada from './SelectorContraportada'
 import Vitrina from './Vitrina'
 import { usarContraportadas, usarMiTop } from './datos'
@@ -15,7 +16,7 @@ import { porDonde } from '../marcapaginas/datos'
 // siendo la portada de siempre, que es donde aterriza el vuelo de abrir.
 //
 // `lista`: la ficha ya está quieta, y se puede levantar lo de 3D sin estorbar.
-export default function LibroEnFicha({ entry, idQuien, tuyo, lista, marca, children }) {
+export default function LibroEnFicha({ entry, idQuien, tuyo, lista, marca, onActualizar, children }) {
   const [top] = usarMiTop()
   const tapa = tuyo ? top.find(x => x.libro === entry.book.id)?.tapa : undefined
   const elegidos = useMemo(() => [{ libro: entry.book.id, entry, tapa }], [entry, tapa])
@@ -32,6 +33,7 @@ export default function LibroEnFicha({ entry, idQuien, tuyo, lista, marca, child
   const motor = useRef(null), sitio = useRef(null)
   const sitioDe = useCallback(() => sitio.current?.firstElementChild, [])
   const foto = useHoja()
+  const leer = usarAbierto({ entry, tuyo, motor, activa: fuera, abierta: !!capa.abierta })
   const abrir = () => { if (lista && !capa.abierta) capa.abrir() }
   return (
     <>
@@ -43,11 +45,12 @@ export default function LibroEnFicha({ entry, idQuien, tuyo, lista, marca, child
       </button>
       {(levantado || fuera) && (
         <Suelto
-          elegidos={elegidos} fotos={fotos} motor={motor} abierta={capa.abierta} pausada={!!foto.abierta} sitioDe={sitioDe}
+          elegidos={elegidos} fotos={fotos} motor={motor} abierta={capa.abierta} pausada={!!foto.abierta || !!leer?.leyendo} leer={leer} sitioDe={sitioDe}
           onCerrar={() => capa.cerrar()} onFin={() => flushSync(() => setFuera(false))} onEditar={tuyo ? foto.abrir : null}
           sola={{ alTocar: () => capa.cerrar(), barra: colorConocido(entry.book.cover_url)?.color || null, marca: marca && { marca, donde: porDonde(entry) } }}
         />
       )}
+      {leer && <IrAlLector entry={entry} leer={leer} onActualizar={onActualizar} />}
       {tuyo && levantado && <SelectorContraportada abierta={foto.abierta} libro={entry.book} onCerrar={foto.cerrar} />}
     </>
   )
