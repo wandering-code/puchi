@@ -5,13 +5,50 @@
 // La hoja no se estira: cada punto está a su distancia del lomo, siguiendo la curva.
 // El borde va por delante, que es de donde se tira, y el lomo llega el último.
 const COLUMNAS = 30, FILAS = 8
+
+// La misma curva que hace la tarjeta gráfica (`giro`, más abajo), para lo que tiene
+// que saber por dónde va una hoja: el marcapáginas, que queda debajo o se va con ella.
+const K = .62
+function perfil({ f, abre, tope, w }, v = .5) {
+  const va = f + .05 * (v - .5) * Math.sin(f * Math.PI), puntos = [{ x: 0, z: 0, a: 0 }]
+  const giro = u => { const x = Math.max(0, Math.min(1, va * (1 + K) - K * (1 - u))); return Math.min(abre * x * x * (3 - 2 * x), tope) }
+  puntos[0].a = giro(0)
+  for (let i = 0; i < COLUMNAS; i++) {
+    const a = giro((i + .5) / COLUMNAS), { x, z } = puntos[i]
+    puntos.push({ x: x + Math.cos(a) * w / COLUMNAS, z: z + Math.sin(a) * w / COLUMNAS, a: giro((i + 1) / COLUMNAS) })
+  }
+  return puntos
+}
+// Lo que hay entre la página y la hoja a `r` del lomo. Sin hoja encima, infinito.
+export function hueco(hoja, r) {
+  const p = perfil(hoja)
+  for (let i = 1; i < p.length; i++) if (p[i].x >= r) return p[i - 1].z + (p[i].z - p[i - 1].z) * (r - p[i - 1].x) / Math.max(1e-6, p[i].x - p[i - 1].x)
+  return Infinity
+}
+// Dónde está y hacia dónde mira el punto de la hoja a `r` del lomo.
+export function enLaHoja(hoja, r) {
+  const p = perfil(hoja), n = Math.min(COLUMNAS - 1e-6, r / hoja.w * COLUMNAS), i = Math.floor(n), k = n - i, m = c => p[i][c] + (p[i + 1][c] - p[i][c]) * k
+  return { x: m('x'), z: m('z'), a: m('a') }
+}
+// La hoja entera, en triángulos.
+export function mallaDe(hoja, h) {
+  const puntos = new Float32Array((FILAS + 1) * (COLUMNAS + 1) * 3)
+  for (let j = 0, n = 0; j <= FILAS; j++) for (const { x, z } of perfil(hoja, j / FILAS)) { puntos[n++] = x; puntos[n++] = (j / FILAS - .5) * h; puntos[n++] = z }
+  return puntos
+}
+export const ordenDeMalla = () => {
+  const orden = []
+  for (let j = 0; j < FILAS; j++) for (let i = 0; i < COLUMNAS; i++) { const a = j * (COLUMNAS + 1) + i, b = a + COLUMNAS + 1; orden.push(a, b, a + 1, a + 1, b, b + 1) }
+  return new Uint16Array(orden)
+}
+ordenDeMalla.largo = COLUMNAS * FILAS * 6
 const VERTICES = `#version 300 es
 precision highp float;
 in vec2 aqui;
 uniform mat4 M; uniform vec4 pantalla; uniform vec3 zoom; uniform float lejos;
 uniform float f, abre, tope, w, h, sube, sombra;
 out vec2 uv; out float luz; out float borde;
-const float K = .62;
+const float K = ${K};
 float giro(float u, float v) {
   float va = f + .05 * (v - .5) * sin(f * 3.14159);
   float x = clamp(va * (1. + K) - K * (1. - u), 0., 1.);
@@ -66,11 +103,10 @@ export function crearCurva() {
   gl.useProgram(prog)
   const u = {}
   for (const n of ['M', 'pantalla', 'zoom', 'lejos', 'f', 'abre', 'tope', 'w', 'h', 'sube', 'sombra', 'haz', 'enves']) u[n] = gl.getUniformLocation(prog, n)
-  const puntos = [], orden = []
+  const puntos = []
   for (let j = 0; j <= FILAS; j++) for (let i = 0; i <= COLUMNAS; i++) puntos.push(i / COLUMNAS, j / FILAS)
-  for (let j = 0; j < FILAS; j++) for (let i = 0; i < COLUMNAS; i++) { const a = j * (COLUMNAS + 1) + i, b = a + COLUMNAS + 1; orden.push(a, b, a + 1, a + 1, b, b + 1) }
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(puntos), gl.STATIC_DRAW)
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(orden), gl.STATIC_DRAW)
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ordenDeMalla(), gl.STATIC_DRAW)
   const sitio = gl.getAttribLocation(prog, 'aqui')
   gl.enableVertexAttribArray(sitio); gl.vertexAttribPointer(sitio, 2, gl.FLOAT, false, 0, 0)
   gl.uniform1i(u.haz, 0); gl.uniform1i(u.enves, 1)
