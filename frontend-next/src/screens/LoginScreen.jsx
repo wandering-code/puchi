@@ -20,26 +20,16 @@ import Teclado, { Puntos } from './entrada/Teclado'
 // escribe con él, va siempre por encima de donde llega, y lo que tapa es hueco.
 // El PIN lleva el suyo propio (entrada/Teclado.jsx).
 //
-// No se enseña la lista de cuentas en ningún momento: solo aparece la cara de
-// quien escribe su nombre entero, o la de quien entró la última vez aquí.
+// No se enseña la lista de cuentas en ningún momento ni se recuerda quién entró
+// la última vez: solo aparece la cara de quien escribe su nombre entero.
 //
 // Crear la cuenta no da acceso: queda pendiente hasta que un admin la aprueba, y
 // por eso acaba en una pantalla que lo explica. Va todo en una petición, foto
 // incluida: el registro no abre sesión y después no habría forma de subirla.
 const PASOS = ['quien', 'pin', 'nombre', 'cara', 'nuevo', 'otra', 'hecha']
 const ATRAS = { pin: 'quien', nombre: 'quien', cara: 'nombre', nuevo: 'cara', otra: 'nuevo' }
-const AZUL = '#3d4a73'   // el del libro del perrito
+const FONDO = '#66754c'   // el verde de la planta del logo
 
-const ULTIMO = 'puchi_ultimo'
-function ultimoAqui() {
-  try { return JSON.parse(localStorage.getItem(ULTIMO)) || null } catch { return null }
-}
-function recordarAqui({ id, name, color, avatar_url, avatar_emoji }) {
-  try { localStorage.setItem(ULTIMO, JSON.stringify({ id, name, color, avatar_url, avatar_emoji })) } catch { /* privado */ }
-}
-function olvidarAqui() {
-  try { localStorage.removeItem(ULTIMO) } catch { /* privado */ }
-}
 const mismo = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
 // El alto de la pantalla sin teclado. En Android la página se encoge al salir, y
@@ -63,8 +53,7 @@ function usarAlto(nodo) {
 export default function LoginScreen() {
   const { login } = useAuth()
   const [jugadores, setJugadores] = useState(null)
-  const [conocido, setConocido] = useState(ultimoAqui)
-  const [paso, setPaso] = useState(conocido ? 'pin' : 'quien')
+  const [paso, setPaso] = useState('quien')
   const [nombre, setNombre] = useState('')
   const [pin, setPin] = useState('')
   const [pin2, setPin2] = useState('')
@@ -77,25 +66,13 @@ export default function LoginScreen() {
   const caja = useRef(null), pantalla = useRef(null), puntos = useRef(null)
   usarAlto(caja)
 
-  // Quién es: a quien se recuerda, o el del nombre que se va escribiendo.
-  const escrito = jugadores?.find(j => mismo(j.name, nombre)) || null
-  const quien = conocido || escrito
+  const quien = jugadores?.find(j => mismo(j.name, nombre)) || null
   const creando = PASOS.indexOf(paso) >= 2
   const conCara = PASOS.indexOf(paso) >= 3
   const enBaldosa = creando ? (conCara ? { name: nombre, color, avatar_url: foto?.url || cara.ver } : null) : quien
-  const tinte = `oklch(from ${enBaldosa?.color || AZUL} clamp(.3, l, .48) c h)`
+  const tinte = enBaldosa?.color ? `oklch(from ${enBaldosa.color} clamp(.3, l, .48) c h)` : FONDO
 
-  useEffect(() => {
-    api('/players').then(lista => {
-      setJugadores(lista)
-      // Lo que se recordaba puede haber cambiado (otra foto) o ya no estar.
-      const antes = ultimoAqui()
-      if (!antes) return
-      const fresco = lista.find(j => j.id === antes.id)
-      if (fresco) { recordarAqui(fresco); setConocido(c => c && fresco) }
-      else { olvidarAqui(); setConocido(null); setPaso(p => (p === 'pin' ? 'quien' : p)) }
-    }).catch(() => {})
-  }, [])
+  useEffect(() => { api('/players').then(setJugadores).catch(() => {}) }, [])
 
   useEffect(() => { ponerBarraDePantalla(tinte) }, [tinte])
   useEffect(() => () => ponerBarraDePantalla(null), [])
@@ -149,7 +126,6 @@ export default function LoginScreen() {
     setOcupado(true); setError('')
     try {
       const datos = await api('/auth/login', { method: 'POST', body: { player_id: quien.id, pin } })
-      recordarAqui(datos.player)
       login({ ...datos.player, token: datos.token })
     } catch (err) {
       setPin('')
@@ -184,7 +160,6 @@ export default function LoginScreen() {
   }
 
   function volver() {
-    if (paso === 'pin') { setConocido(null); if (conocido) setNombre('') }
     if (paso === 'pin' || paso === 'nuevo' || paso === 'cara') setPin('')
     setPin2('')
     ir(ATRAS[paso])
@@ -261,8 +236,8 @@ export default function LoginScreen() {
           <span className="entrada-cara"><Cara jugador={enBaldosa} /></span>
         </div>
         {ATRAS[paso] && (
-          <button type="button" onClick={volver} aria-label={paso === 'pin' && conocido ? `No soy ${conocido.name}` : 'Atrás'} data-pulsa="0.9" className="entrada-atras">
-            <IconArrowLeft className="h-5 w-5" />{paso === 'pin' && conocido && <span>No soy yo</span>}
+          <button type="button" onClick={volver} aria-label="Atrás" data-pulsa="0.9" className="entrada-atras">
+            <IconArrowLeft className="h-5 w-5" />
           </button>
         )}
       </div>
