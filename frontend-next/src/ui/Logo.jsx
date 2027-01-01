@@ -1,8 +1,8 @@
 import Adorno, { usarHayAdorno } from '../eventos/Adorno'
 
-// El logo de Puchi (la huella con el libro), el mismo de los iconos de la app.
-// Es public/icons/icon-512.png sin el fondo crema, para que vaya bien sobre
-// el tema claro y el oscuro.
+// El logo de Puchi (el perrito leyendo), el mismo de los iconos de la app. Lo
+// genera scripts/iconos.py, con su propio fondo crema y las esquinas redondas:
+// va bien sobre el tema claro y el oscuro.
 //
 // Si el evento de temporada trae algo para el logo (el sombrero de bruja en
 // Halloween), se envuelve en una caja con las mismas medidas para colgárselo

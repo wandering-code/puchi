@@ -19,7 +19,7 @@ for w, h, r, _ in cfg['dispositivos']:
     lado = cfg['logo'] * r
     pieza = logo.resize((lado, lado), Image.LANCZOS)
     lienzo.paste(pieza, ((w * r - lado) // 2, (h * r - lado) // 2), pieza)
-    lienzo.quantize(colors=64).save(os.path.join(PUBLIC, 'splash', f'launch-{w * r}x{h * r}.png'), optimize=True)
+    lienzo.quantize(colors=256).save(os.path.join(PUBLIC, 'splash', f'launch-{w * r}x{h * r}.png'), optimize=True)
 # El logo del splash de index.html, a 3x de sus 48px: el de los iconos
 # (logo.png, 256px) pesa 56 KB, y en la primera visita le quitaba red al CSS.
 logo.resize((cfg['logo'] * 3, cfg['logo'] * 3), Image.LANCZOS).save(
