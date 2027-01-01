@@ -128,6 +128,18 @@ class RelatedCache(Base):
     fetched_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
 
 
+class ExternalRating(Base):
+    """Nota media de un libro fuera de Puchi (valoraciones.py, #143). La clave
+    es título|autor|ISBN y no el id: también se guarda la de libros que solo
+    han salido en la búsqueda. Se puede vaciar entera: se vuelve a pedir."""
+    __tablename__ = "external_ratings"
+
+    key        = Column(String, primary_key=True)
+    rating     = Column(Float, nullable=True)     # None: no tiene
+    votes      = Column(Integer, nullable=False, default=0)
+    fetched_at = Column(DateTime, nullable=False)
+
+
 class BookCover(Base):
     """Galería de portadas subidas a mano para un libro — no sustituyen la
     portada del libro, se ofrecen como opción adicional en el selector, con
