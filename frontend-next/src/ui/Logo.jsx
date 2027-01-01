@@ -7,11 +7,11 @@ import Adorno, { usarHayAdorno } from '../eventos/Adorno'
 // Si el evento de temporada trae algo para el logo (el sombrero de bruja en
 // Halloween), se envuelve en una caja con las mismas medidas para colgárselo
 // encima; sin evento, es la imagen sola de siempre.
-export default function Logo({ className = '' }) {
+export default function Logo({ className = '', grande = false }) {
   const conAdorno = usarHayAdorno('logo')
   const imagen = (clases) => (
     <img
-      src={`${import.meta.env.BASE_URL}icons/logo.png`}
+      src={`${import.meta.env.BASE_URL}icons/${grande ? 'logo-grande.webp' : 'logo.png'}`}
       alt=""
       aria-hidden="true"
       draggable={false}

@@ -1,0 +1,80 @@
+/* La pantalla de entrar (LoginScreen.jsx). Todo se mide desde arriba y con
+   --alto, la pantalla sin teclado: así, al salir, nada cambia de sitio. */
+/* Un marrón muy suave, el de la madera del logo. En :root porque también lo toma
+   la barra de estado (platform/tema.js). En claro, las sombras de los lomos son
+   marrones: con negro salían grises. */
+:root { --fondo-entrada: #dccbba; --sombra-lomos: #7a4f35; }
+:root[data-tema="oscuro"] { --fondo-entrada: #43362e; --sombra-lomos: #000; }
+.entrada { --c: var(--fondo-entrada); --cartel: clamp(150px, calc(var(--alto, 100vh) * .3), 280px); position: absolute; inset: 0 0 auto; height: var(--alto, 100%); display: flex; flex-direction: column; overflow: hidden; background: var(--color-bg); }
+.entrada-cartel { position: relative; flex: none; height: calc(var(--cartel) + env(safe-area-inset-top, 0px)); padding-top: env(safe-area-inset-top, 0px); background: var(--c); }
+.entrada-lomos { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; gap: 3px; overflow: hidden; }
+.entrada-lomos > i { flex: none; border-radius: min(var(--radius-tapa), 5px) min(var(--radius-tapa), 5px) 0 0; }
+.entrada-logo { position: absolute; z-index: 2; left: 50%; bottom: 30px; width: calc(var(--cartel) * .58); aspect-ratio: 1; margin-left: calc(var(--cartel) * -.29); border-radius: 27%; transition: transform .5s var(--ease-out-soft); }
+.entrada-logo img { filter: drop-shadow(0 14px 18px rgb(0 0 0 / .35)); }
+.entrada-logo[data-con-cara] { transform: translateX(-20px); }
+.entrada-cara { position: absolute; right: -44px; bottom: -8px; border-radius: 50%; box-shadow: 0 0 0 4px var(--suyo, var(--c)), 0 10px 20px -6px rgb(0 0 0 / .5); transform: scale(0); transition: transform .32s cubic-bezier(.4, 0, 1, 1), box-shadow .5s; }
+.entrada-logo[data-con-cara] .entrada-cara { transform: none; transition: transform .5s cubic-bezier(.3, 1.45, .5, 1), box-shadow .5s; }
+.entrada-atras { position: absolute; z-index: 3; top: calc(env(safe-area-inset-top, 0px) + 14px); left: 16px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: rgb(0 0 0 / .4); color: #fff; }
+
+.entrada-papel { position: relative; z-index: 1; flex: 1; min-height: 0; margin-top: -22px; overflow: hidden; border-radius: 22px 22px 0 0; background: var(--color-bg); }
+.entrada-pantalla { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; padding: 24px 22px calc(env(safe-area-inset-bottom, 0px) + 16px); }
+.entrada-pantalla::-webkit-scrollbar { display: none; }
+.entrada-paso { flex: 1 0 auto; display: flex; flex-direction: column; width: 100%; max-width: 360px; margin: 0 auto; }
+.entrada-paso h1 { font-family: var(--font-display); font-size: 1.875rem; font-weight: 700; line-height: 1.05; letter-spacing: -.02em; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+.entrada-campo.entrada-campo { flex: none; height: 62px; margin-top: 18px; padding: 0 17px; }
+.entrada-campo input { width: 100%; height: 100%; min-width: 0; background: none; outline: none; color: var(--color-ink); text-align: center; }
+.entrada-campo input:not(#_) { font-size: 20px !important; }
+.entrada-campo input::placeholder { color: var(--color-ink-mute); }
+.entrada-seguir { flex: none; width: 100%; height: 56px; margin-top: 12px; border-radius: var(--radius-xl2); background: var(--color-accent); color: var(--color-on-accent); font-size: 17px; font-weight: 700; transition: opacity .2s, scale .2s; }
+.entrada-seguir:disabled { opacity: .4; }
+.entrada-seguir-pegado { position: sticky; bottom: 0; margin-top: auto; box-shadow: 0 0 0 12px var(--color-bg); }
+/* Su hueco está siempre: que aparezca no empuja nada. */
+.entrada-aviso { flex: none; min-height: 40px; margin-top: 10px; color: var(--color-danger); font-size: 15px; line-height: 20px; text-align: center; text-wrap: balance; }
+.entrada-nota { color: var(--color-ink-dim); }
+.entrada-pie { margin-top: auto; padding-top: 12px; color: var(--color-ink-dim); font-size: 15px; text-align: center; text-wrap: balance; }
+.entrada-pie > button { min-height: 44px; padding: 0 4px; color: var(--color-accent); font-weight: 700; }
+
+.puntos { flex: none; display: flex; justify-content: center; height: 16px; margin-top: 20px; }
+.puntos > i { position: relative; width: 0; height: 16px; transition: width .25s var(--ease-out-soft); }
+.puntos > i[data-esta] { width: 30px; }
+.puntos > i::before, .puntos > i::after { content: ''; position: absolute; left: 50%; top: 0; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; transform: scale(0); transition: transform .25s var(--ease-out-soft); }
+.puntos > i::before { box-shadow: inset 0 0 0 2px var(--color-ink-mute); }
+.puntos > i::after { background: var(--color-accent); }
+.puntos > i[data-esta]::before, .puntos > i[data-puesto]::after { transform: none; }
+.puntos + .entrada-aviso { min-height: 20px; }
+
+.teclado { flex: 1 1 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(44px, 1fr); gap: 8px; min-height: 200px; max-height: 300px; margin-top: 12px; }
+.tecla { display: grid; place-items: center; border-radius: var(--radius-xl2); background: var(--color-surface); font-family: var(--font-display); font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.tecla:active { background: var(--color-surface-2); }
+.tecla-borrar { background: none; color: var(--color-ink-dim); transition: opacity .2s, scale .2s; }
+.tecla-borrar:disabled { opacity: .3; }
+.tecla-borrar svg { width: 27px; height: 27px; }
+
+@media (width >= 900px) {
+  /* A un lado el color y al otro el papel, como la ficha. */
+  .entrada { --cartel: 420px; flex-direction: row; }
+  .entrada-cartel { width: 42%; height: auto; }
+  .entrada-lomos { inset: auto 0 0; height: 62%; gap: 6px; zoom: 1.5; }
+  .entrada-logo { bottom: auto; top: 50%; margin-top: calc(var(--cartel) * -.29); }
+  .entrada-logo[data-con-cara] { transform: none; }
+  .entrada-cara { right: -22px; bottom: -10px; zoom: 1.3; }
+  .entrada-papel { margin: 0; border-radius: 0; }
+  .entrada-pantalla { justify-content: center; padding: 40px; }
+  .entrada-paso { flex: 0 0 auto; }
+  .entrada-pie { margin-top: 20px; }
+  .teclado { flex: none; height: 290px; }
+}
+
+/* «Cantos»: todo recto, a la izquierda y con títulos enormes. */
+:root[data-diseno="cantos"] {
+  .entrada-papel { margin-top: 0; border-radius: 0; }
+  .entrada-paso h1 { font-size: 3rem; font-weight: 850; line-height: .9; letter-spacing: -.01em; text-align: left; }
+  .entrada-aviso, .entrada-pie { text-align: left; }
+  .entrada-campo input { text-align: left; }
+  .entrada-campo.entrada-campo { padding: 0; }
+  .puntos { justify-content: flex-start; }
+  .puntos > i::before, .puntos > i::after { left: 0; margin-left: 0; border-radius: 0; }
+  .entrada-logo { bottom: 20px; }
+  .entrada-cara, .entrada-atras { border-radius: var(--r); }
+  .entrada-lomos { gap: 2px; }
+}

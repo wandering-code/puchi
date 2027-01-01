@@ -5,7 +5,7 @@ import Avatar from '../../ui/Avatar'
 import Desplegable from '../../ui/Desplegable'
 import HojaInferior from '../luniteca/HojaInferior'
 import ElegirCara from '../ElegirCara'
-import { Campo } from '../Registro'
+import Campo from '../Campo'
 import { CARAS } from '../caras'
 
 const PIN_VACIO = { ahora: '', nuevo: '', otra: '' }
