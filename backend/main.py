@@ -2793,6 +2793,7 @@ async def search_books(q: str, db: Session = Depends(get_db), current: Player = 
             "num_pages":     b.num_pages,
             "year":          b.year,
             "genre":         b.genre,
+            "synopsis":      b.synopsis,
             "already_added": True,
             "added_by":      [a["name"] for a in adders],
             "added_by_me":   any(a["id"] == current.id for a in adders),

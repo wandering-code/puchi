@@ -64,7 +64,7 @@ export function useRelacionados(libroId, lista) {
   }, [libroId, lista])
 
   useEffect(() => {
-    if (!lista || recordadas.has(libroId)) return
+    if (!lista || !libroId || recordadas.has(libroId)) return
     let vigente = true
     const espera = setTimeout(() => {
       api(`/books/${libroId}/related`)
@@ -100,7 +100,7 @@ export function useRelacionados(libroId, lista) {
 
   return {
     datos: aTiempo ? datos : null,
-    cargando: aTiempo && !datos && !fallo,
+    cargando: aTiempo && !!libroId && !datos && !fallo,
     marcarAnadido,
   }
 }
@@ -405,9 +405,7 @@ function Sugerencia({ s, onElegir, etiqueta, linea, refNodo }) {
 // añadir. Nada de mantener pulsado para añadir, como en la Puchi anterior: es
 // un gesto que no se descubre solo.
 // `hoja` es un useHoja(null): su valor abierto es la propia sugerencia.
-// También es la ficha de un resultado de la búsqueda (AnadirLibro.jsx), que con
-// `alClub` se propone en vez de añadirse.
-export function HojaSugerencia({ hoja, onAnadido, onDeshecho, onAbrirLibro, origen = 'related', alClub = false }) {
+export function HojaSugerencia({ hoja, onAnadido, onAbrirLibro }) {
   const s = hoja.abierta
   // La hoja no se desmonta al cerrarse: se queda con la última sugerencia
   // para que el contenido no desaparezca mientras baja.
@@ -420,7 +418,7 @@ export function HojaSugerencia({ hoja, onAnadido, onDeshecho, onAbrirLibro, orig
       abierta={!!hoja.abierta}
       titulo={v?.title || ''}
       onCerrar={hoja.cerrar}
-      pie={v && <PieSugerencia key={`${v.title}-${v.open_lib_key}-${v.book_id}-${!!v.in_shelf}`} s={v} onAnadido={onAnadido} onDeshecho={onDeshecho} onAbrirLibro={onAbrirLibro} onCerrar={hoja.cerrar} origen={origen} alClub={alClub} />}
+      pie={v && <PieSugerencia key={`${v.title}-${v.open_lib_key}-${v.book_id}-${!!v.in_shelf}`} s={v} onAnadido={onAnadido} onAbrirLibro={onAbrirLibro} onCerrar={hoja.cerrar} />}
     >
       {v && (
         <div className="pb-2">
@@ -456,7 +454,7 @@ export function HojaSugerencia({ hoja, onAnadido, onDeshecho, onAbrirLibro, orig
 }
 
 // Las sinopsis de Google Books vienen a veces con etiquetas HTML sueltas.
-function textoPlano(html) {
+export function textoPlano(html) {
   return html
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/p>\s*<p[^>]*>/gi, '\n\n')
@@ -468,7 +466,7 @@ function textoPlano(html) {
     .trim()
 }
 
-function PieSugerencia({ s, onAnadido, onDeshecho, onAbrirLibro, onCerrar, origen, alClub }) {
+function PieSugerencia({ s, onAnadido, onAbrirLibro, onCerrar }) {
   const [estado, setEstado] = useState('nada')   // nada | guardando | hecho | ya | error
   const avisarAlta = useDeshacerAlta()
 
@@ -485,16 +483,16 @@ function PieSugerencia({ s, onAnadido, onDeshecho, onAbrirLibro, onCerrar, orige
     ) : (
       <p className="flex h-12 w-full items-center justify-center gap-2 text-[15px] text-ink-dim">
         <IconCheck className="h-[18px] w-[18px] text-read" />
-        {alClub ? 'Ya está en el club' : 'Ya está en tu estantería'}
+        Ya está en tu estantería
       </p>
     )
   }
 
   const texto = {
-    nada: alClub ? 'Proponer al club' : 'Añadir a mi estantería',
-    guardando: alClub ? 'Proponiendo…' : 'Añadiendo…',
-    hecho: alClub ? 'Propuesto al club' : 'Añadido a tu estantería',
-    ya: alClub ? 'Ya estaba en el club' : 'Ya estaba en tu estantería',
+    nada: 'Añadir a mi estantería',
+    guardando: 'Añadiendo…',
+    hecho: 'Añadido a tu estantería',
+    ya: 'Ya estaba en tu estantería',
     error: 'No se ha podido añadir. Reintentar',
   }[estado]
   const puesto = estado === 'hecho' || estado === 'ya'
@@ -505,7 +503,7 @@ function PieSugerencia({ s, onAnadido, onDeshecho, onAbrirLibro, onCerrar, orige
       onClick={async () => {
         setEstado('guardando')
         try {
-          const entrada = await api(alClub ? '/shelf/club' : '/shelf/personal', {
+          const entrada = await api('/shelf/personal', {
             method: 'POST',
             body: {
               book_id: s.book_id,
@@ -519,12 +517,13 @@ function PieSugerencia({ s, onAnadido, onDeshecho, onAbrirLibro, onCerrar, orige
               year: s.year,
               synopsis: s.synopsis ? textoPlano(s.synopsis) : null,
               // `origin`, para distinguir en los datos por dónde se añadió.
-              ...(alClub ? {} : { status: 'want_to_read', origin: origen }),
+              status: 'want_to_read',
+              origin: 'related',
             },
           })
           setEstado('hecho')
           onAnadido(s, entrada)
-          if (!alClub) avisarAlta(entrada, { onDeshecho: () => { setEstado('nada'); onDeshecho?.(s) } })
+          avisarAlta(entrada, { onDeshecho: () => setEstado('nada') })
         } catch (e) {
           if (e?.status === 409) {
             setEstado('ya')

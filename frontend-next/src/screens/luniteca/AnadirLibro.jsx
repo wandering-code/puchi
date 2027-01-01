@@ -10,7 +10,8 @@ import AltaManual from './AltaManual'
 import AltaPorPasos from './AltaPorPasos'
 import EscanerISBN from './EscanerISBN'
 import ImportarLibros from './ImportarLibros'
-import { HojaSugerencia } from './Relacionados'
+import BookDetail from './BookDetail'
+import { textoPlano } from './Relacionados'
 import { useDeshacerAlta } from './deshacerAlta'
 import { IconArrowLeft, IconCheck, IconCodigo, IconImportar, IconPencil, IconPlus, IconSearch, IconX } from '../../ui/icons'
 
@@ -31,6 +32,7 @@ export default function AnadirLibro({ onCerrar, onAnadido, onImportado, estanter
   const [borrador, setBorrador] = useState(null)
   const campo = useRef(null)
   const ir = a => setModo(a)
+  const salir = () => onCerrar({ desdeHistorial: true })
 
   // El primer paso pide el teclado, y en el iPhone solo sale si el foco se da
   // dentro del mismo toque: por eso se pinta ya, sin esperar.
@@ -103,7 +105,7 @@ export default function AnadirLibro({ onCerrar, onAnadido, onImportado, estanter
       }
     >
       <div key={modo} className={`mx-auto w-full max-w-xl px-5 pb-kb ${modo === 'buscar' ? '' : 'entra'}`} style={{ '--entra-desde': 'translateX(28px)', '--entra-dura': '280ms' }}>
-        {modo === 'buscar' && <Buscador consulta={consulta.trim()} onAnadido={onAnadido} alClub={alClub} estanteria={estanteria} onMano={apuntar} onImportar={() => ir('importar')} />}
+        {modo === 'buscar' && <Buscador consulta={consulta.trim()} onAnadido={onAnadido} alClub={alClub} estanteria={estanteria} onMano={apuntar} onImportar={() => ir('importar')} onSalir={salir} />}
         {modo === 'escanear' && <EscanerISBN estanteria={estanteria} onImportado={onImportado} />}
         {modo === 'importar' && <ImportarLibros estanteria={estanteria} onImportado={onImportado} />}
         {modo === 'completo' && <AltaManual inicial={borrador} onAnadido={onAnadido} onHecho={onCerrar} alClub={alClub} estanteria={estanteria} />}
@@ -137,10 +139,10 @@ function usarBusqueda(q) {
   return { ...estado, vale, buscando: vale && estado.q !== q }
 }
 
-function Buscador({ consulta, onAnadido, alClub, estanteria, onMano, onImportar }) {
+function Buscador({ consulta, onAnadido, alClub, estanteria, onMano, onImportar, onSalir }) {
   const { libros, error, vale, buscando } = usarBusqueda(consulta)
-  const ficha = usarFicha({ alClub, onAnadido })
-  if (!consulta || !vale) return <Inicio alClub={alClub} estanteria={estanteria} onAnadido={onAnadido} onMano={onMano} onImportar={onImportar} />
+  const ficha = usarFicha({ alClub, onAnadido, onSalir })
+  if (!consulta || !vale) return <Inicio alClub={alClub} estanteria={estanteria} onAnadido={onAnadido} onMano={onMano} onImportar={onImportar} onSalir={onSalir} />
   return (
     <div aria-busy={buscando}>
       {libros === null
@@ -168,36 +170,87 @@ function Buscador({ consulta, onAnadido, alClub, estanteria, onMano, onImportar 
   )
 }
 
-// La ficha de un libro que aún no es tuyo: portada, nota de otros lectores y
-// sinopsis, para decidir. Se puede añadir desde ella o desde el botón de la
-// lista, así que lo ya puesto se apunta aquí, en un solo sitio para los dos.
+// Añadirlo a tu estantería, o proponerlo al club.
+const alta = (libro, alClub) => (alClub
+  ? api('/shelf/club', { method: 'POST', body: { ...libro } })
+  : api('/shelf/personal', { method: 'POST', body: { ...libro, status: 'want_to_read', origin: 'search' } }))
+
+// La ficha entera de un libro que aún no es tuyo, la misma que en la estantería
+// de otra persona. Se puede añadir desde ella o desde el botón de la lista, así
+// que lo ya puesto se apunta aquí, en un solo sitio para los dos.
 const claveDe = l => l.book_id ?? l.open_lib_key ?? `${l.title}|${l.author}|${l.isbn}`
-function usarFicha({ alClub, onAnadido }) {
-  const hoja = useHoja(null)
+const comoEntrada = l => ({
+  id: `suelto-${claveDe(l)}`,
+  status: null,
+  book: { ...l, id: l.book_id ?? null, synopsis: l.synopsis ? textoPlano(l.synopsis) : null },
+})
+// Lo que tarda la ficha en bajar.
+const BAJADA_MS = 420
+function usarFicha({ alClub, onAnadido, onSalir }) {
+  const ficha = useHoja(null)
+  // Se queda montada con el último libro, para que no se vacíe mientras baja.
+  const ultimo = useRef(null)
+  if (ficha.abierta) ultimo.current = ficha.abierta
+  const visto = ultimo.current
+  const entrada = useMemo(() => visto && comoEntrada(visto), [visto])
   const [puestos, setPuestos] = useState({})   // clave → 'hecho' | 'ya'
   const apuntar = (libro, estado) => setPuestos(p => ({ ...p, [claveDe(libro)]: estado }))
-  const alAnadir = (libro, entrada) => {
-    apuntar(libro, entrada ? 'hecho' : 'ya')
-    if (entrada) onAnadido(entrada)
+  const alAnadir = (libro, nueva) => {
+    apuntar(libro, nueva ? 'hecho' : 'ya')
+    if (nueva) onAnadido(nueva)
   }
   const alDeshacer = libro => apuntar(libro, null)
-  const puestoDe = libro => puestos[claveDe(libro)] ?? null
+  const puestoDe = libro => puestos[claveDe(libro)] ?? (!alClub && libro.added_by_me ? 'ya' : null)
+
+  async function anadirDesdeLaFicha(libro) {
+    try {
+      const nueva = await alta({ ...libro, synopsis: entrada.book.synopsis }, alClub)
+      if (!alClub) alAnadir(libro, nueva)
+      else {
+        // Al proponer se cierra también la pantalla de debajo. Primero baja la
+        // ficha: cada una deshace su propia entrada del historial.
+        apuntar(libro, 'hecho')
+        ficha.cerrar()
+        setTimeout(() => onAnadido(nueva), BAJADA_MS)
+      }
+      return nueva
+    } catch (err) {
+      if (err?.status === 409) alAnadir(libro, null)
+      throw err
+    }
+  }
+
   return {
     para: libro => ({
       puesto: puestoDe(libro),
       onAnadido: alAnadir,
       onDeshecho: alDeshacer,
-      onAbrir: () => hoja.abrir({ ...libro, in_shelf: !!puestoDe(libro) || (!alClub && !!libro.added_by_me) }),
+      onAbrir: () => ficha.abrir(libro),
     }),
-    hoja: <HojaSugerencia hoja={hoja} onAnadido={alAnadir} onDeshecho={alDeshacer} origen="search" alClub={alClub} />,
+    hoja: entrada && (
+      <BookDetail
+        entry={entrada}
+        abierta={!!ficha.abierta}
+        carpetas={[]}
+        generos={[]}
+        soloLectura
+        onCerrar={ficha.cerrar}
+        onGuardarEnMiEstanteria={() => anadirDesdeLaFicha(visto)}
+        suelto={{ alClub, puesto: puestoDe(visto), onDeshecho: () => alDeshacer(visto) }}
+        onLibroAnadido={alClub ? undefined : onAnadido}
+        // Se va a otra pantalla: se cierra todo sin volver atrás en el
+        // historial, que desharía la visita.
+        alSalir={() => { ficha.cerrar({ desdeHistorial: true }); onSalir() }}
+      />
+    ),
   }
 }
 
 // Sin nada escrito: lo que la gente ha ido añadiendo, para coger de ahí.
 const MURO = 'alta:muro'
-function Inicio({ alClub, estanteria, onAnadido, onMano, onImportar }) {
+function Inicio({ alClub, estanteria, onAnadido, onMano, onImportar, onSalir }) {
   const [todos, setTodos] = useState(() => recordado(MURO) ?? null)
-  const ficha = usarFicha({ alClub, onAnadido })
+  const ficha = usarFicha({ alClub, onAnadido, onSalir })
   useEffect(() => {
     let vigente = true
     api('/activity/feed?limit=120').then(r => {
@@ -267,15 +320,13 @@ function Resultado({ libro, puesto, onAbrir, onAnadido, onDeshecho, alClub }) {
   // importa ahí es si el libro ya está propuesto, y eso no lo trae la búsqueda
   // — lo contesta el servidor con un 409 al intentarlo.
   const [proceso, setEstado] = useState('quieto')   // quieto | anadiendo | error
-  const estado = puesto || (!alClub && libro.added_by_me ? 'ya' : proceso)
+  const estado = puesto || proceso
   const avisarAlta = useDeshacerAlta()
 
   async function anadir() {
     setEstado('anadiendo')
     try {
-      const entrada = alClub
-        ? await api('/shelf/club', { method: 'POST', body: { ...libro } })
-        : await api('/shelf/personal', { method: 'POST', body: { ...libro, status: 'want_to_read', origin: 'search' } })
+      const entrada = await alta(libro, alClub)
       onAnadido(libro, entrada)
       setEstado('quieto')
       if (!alClub) avisarAlta(entrada, { onDeshecho: () => onDeshecho(libro) })
