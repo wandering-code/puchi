@@ -11,7 +11,7 @@ import shutil
 import uuid
 import zipfile
 from functools import lru_cache
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel, Field
@@ -366,6 +366,7 @@ def guardar_marcas(book_id: int, cuerpo: Marcas, db: Session = Depends(get_db), 
 # ─── Lo subrayado ────────────────────────────────────────────────────────────
 
 MAX_SUBRAYADOS = 2000
+Tinta = Literal["amarillo", "verde", "azul", "rosa"]
 
 
 def _subrayados(db: Session, p: Player, book_id: int) -> list[Highlight]:
@@ -376,7 +377,7 @@ def _subrayados(db: Session, p: Player, book_id: int) -> list[Highlight]:
 
 def _subrayado(h: Highlight, huella: Optional[str]) -> dict:
     esta = h.doc is not None and h.epub_hash == huella
-    return {"id": h.id, "texto": h.text, "page": h.page, "doc": h.doc if esta else None,
+    return {"id": h.id, "texto": h.text, "note": h.note, "color": h.color, "page": h.page, "doc": h.doc if esta else None,
             "car": h.start if esta else None, "fin": h.end if esta else None}
 
 
@@ -394,6 +395,8 @@ class NuevoSubrayado(BaseModel):
     fin: int = Field(ge=1)
     texto: str = Field(min_length=1, max_length=20000)
     page: Optional[int] = Field(default=None, ge=1, le=100000)
+    color: Tinta = "amarillo"
+    note: Optional[str] = Field(default=None, max_length=5000)
 
 
 @router.post("/book/{book_id}/highlights")
@@ -405,16 +408,39 @@ def subrayar(book_id: int, cuerpo: NuevoSubrayado, db: Session = Depends(get_db)
     if cuerpo.doc >= len(docs) or not cuerpo.car < cuerpo.fin <= docs[cuerpo.doc]["largo"]:
         raise HTTPException(status_code=422, detail="Esa parte no está")
     hay = _subrayados(db, p, book_id)
-    # Lo que pisa se junta: el nuevo ya lo trae dentro.
+    # Lo que pisa se junta: el nuevo ya lo trae dentro. Sus notas, seguidas.
+    notas = []
     for h in hay:
         if h.epub_hash == e.epub_hash and h.doc == cuerpo.doc and h.start < cuerpo.fin and h.end > cuerpo.car:
+            notas.append(h.note)
             db.delete(h)
+    notas.append((cuerpo.note or "").strip())
     if len(hay) >= MAX_SUBRAYADOS:
         raise HTTPException(status_code=422, detail="Ya no caben más subrayados en este libro")
     db.add(Highlight(player_id=p.id, book_id=book_id, text=cuerpo.texto.strip(), page=cuerpo.page,
+                     note="\n\n".join(n for n in notas if n) or None, color=cuerpo.color,
                      epub_hash=e.epub_hash, doc=cuerpo.doc, start=cuerpo.car, end=cuerpo.fin))
     db.commit()
     return [_subrayado(h, e.epub_hash) for h in _subrayados(db, p, book_id)]
+
+
+class CambioSubrayado(BaseModel):
+    color: Optional[Tinta] = None
+    note: Optional[str] = Field(default=None, max_length=5000)
+
+
+@router.patch("/highlights/{highlight_id}")
+def cambiar_subrayado(highlight_id: int, cuerpo: CambioSubrayado, db: Session = Depends(get_db),
+                      p: Player = Depends(get_current_player)):
+    h = db.query(Highlight).filter(Highlight.id == highlight_id, Highlight.player_id == p.id).first()
+    if not h:
+        raise HTTPException(status_code=404, detail="Ese subrayado ya no está")
+    if cuerpo.color:
+        h.color = cuerpo.color
+    if cuerpo.note is not None:
+        h.note = cuerpo.note.strip() or None
+    db.commit()
+    return {"ok": True}
 
 
 @router.delete("/highlights/{highlight_id}")

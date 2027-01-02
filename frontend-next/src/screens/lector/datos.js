@@ -60,6 +60,11 @@ export function usarSubrayados(libroId, pedirlos = false) {
 export async function subrayar(libroId, body) {
   ponerSubrayados(libroId, await api(`/epubs/book/${libroId}/highlights`, { method: 'POST', body }))
 }
+export async function cambiarSubrayado(libroId, id, cambio) {
+  const antes = subrayados[libroId] || NADA
+  ponerSubrayados(libroId, antes.map(x => (x.id === id ? { ...x, ...cambio } : x)))
+  try { await api(`/epubs/highlights/${id}`, { method: 'PATCH', body: cambio }) } catch (e) { ponerSubrayados(libroId, antes); throw e }
+}
 export async function quitarSubrayado(libroId, id) {
   const antes = subrayados[libroId] || NADA
   ponerSubrayados(libroId, antes.filter(x => x.id !== id))

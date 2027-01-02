@@ -48,10 +48,16 @@ export function crearPaginador({ caja, docs, cargar, urlDe, medidas, alPasar, al
   // ── Lo subrayado y lo que se está eligiendo ──
   // `elegido`: { p, a, b, id }. Con `id`, es uno que ya estaba y no se estira.
   let subrayados = [], elegido = null
-  const barra = (p, clase, c) => { const i = document.createElement('i'); i.className = clase; i.style.cssText = `left:${c.x - 1}px;top:${c.y}px;width:${c.fx - c.x + 2}px;height:${c.fy - c.y}px`; p.raiz.append(i) }
+  const barra = (p, clase, c, color = '') => { const i = document.createElement('i'); i.className = clase; i.style.cssText = `left:${c.x - 1}px;top:${c.y}px;width:${c.fx - c.x + 2}px;height:${c.fy - c.y}px;background:${color}`; p.raiz.append(i) }
   function pintar(p) {
-    for (const x of p.raiz.querySelectorAll('.subrayado')) x.remove()
-    for (const s of subrayados) if (s.doc === p.n) for (const c of cajasDe(p, s.car, s.fin)) barra(p, 'subrayado', c)
+    for (const x of p.raiz.querySelectorAll('.subrayado, .connota')) x.remove()
+    for (const s of subrayados) {
+      if (s.doc !== p.n) continue
+      const cajas = cajasDe(p, s.car, s.fin), u = cajas[cajas.length - 1]
+      for (const c of cajas) barra(p, 'subrayado', c, `var(--lec-m-${s.color || 'amarillo'})`)
+      // Un punto donde acaba: tiene nota.
+      if (s.note && u) { const i = document.createElement('i'); i.className = 'connota'; i.style.left = `${u.fx}px`; i.style.top = `${u.y}px`; p.raiz.append(i) }
+    }
   }
   function pintarElegido() {
     for (const p of [act, sig, ant, elegido?.p]) if (p) for (const x of p.raiz.querySelectorAll('.elegido, .tirador')) x.remove()

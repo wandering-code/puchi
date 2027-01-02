@@ -250,6 +250,8 @@ class Highlight(Base):
     player_id  = Column(Integer, ForeignKey("players.id", ondelete="CASCADE"), nullable=False, index=True)
     book_id    = Column(Integer, ForeignKey("books.id", ondelete="CASCADE"), nullable=False)
     text       = Column(Text, nullable=False)
+    note       = Column(Text, nullable=True)
+    color      = Column(String, nullable=False, default="amarillo", server_default="amarillo")
     # La de su libro, que puede no ser la del EPUB.
     page       = Column(Integer, nullable=True)
     # Dónde está, en ese EPUB: documento, del carácter `start` al `end`. Sin

@@ -11,7 +11,9 @@ import { IconCheck, IconChevron, IconList, IconMarcador, IconSearch, IconTrash }
 import HojaInferior from '../luniteca/HojaInferior'
 import { Segmentos } from '../luniteca/editores'
 import { paginaDesdeLado, statusPatch } from '../luniteca/shelf'
-import { apuntarFrac, ponerSubrayados, quitarSubrayado, subrayar, usarSubrayados } from './datos'
+import { COLORES, PRIMERO } from './colores'
+import HojaNota from './HojaNota'
+import { apuntarFrac, cambiarSubrayado, ponerSubrayados, quitarSubrayado, subrayar, usarSubrayados } from './datos'
 import ListaSubrayados from './ListaSubrayados'
 import { conAjuste, crearNumeracion, paginasDeLaFicha, porDondeSeAbre, enDocumento, enElIndice, enElLibro } from './numeracion'
 import { crearPaginador } from './paginador'
@@ -22,9 +24,9 @@ import { crearPaginador } from './paginador'
 // La página es la del libro (numeracion.js), la misma que la de la ficha, y lo
 // que se lee aquí la va moviendo. Saltar por el índice no: eso no es leer.
 const FONDOS = {
-  claro:  { nombre: 'Claro',  fondo: '#ffffff', tinta: '#1b1517', suave: '#6f6669', tarjeta: '#f3eff0', acento: '#a8482c', marca: '#ffe48f' },
-  sepia:  { nombre: 'Sepia',  fondo: '#f6ecd9', tinta: '#3a2c1d', suave: '#7b6850', tarjeta: '#eadcc2', acento: '#97451f', marca: '#f2d184' },
-  oscuro: { nombre: 'Oscuro', fondo: '#141214', tinta: '#d8d1d0', suave: '#968d8f', tarjeta: '#272326', acento: '#eb9a7b', marca: '#5c4a1c' },
+  claro:  { nombre: 'Claro',  fondo: '#ffffff', tinta: '#1b1517', suave: '#6f6669', tarjeta: '#f3eff0', acento: '#a8482c' },
+  sepia:  { nombre: 'Sepia',  fondo: '#f6ecd9', tinta: '#3a2c1d', suave: '#7b6850', tarjeta: '#eadcc2', acento: '#97451f' },
+  oscuro: { nombre: 'Oscuro', fondo: '#141214', tinta: '#d8d1d0', suave: '#968d8f', tarjeta: '#272326', acento: '#eb9a7b' },
 }
 const LETRAS = {
   clasica: ['Clásica', 'ui-serif, "New York", "Iowan Old Style", Charter, Georgia, serif'],
@@ -56,7 +58,7 @@ export default function Lector({ entry, abierta, desde = null, deLaFicha = false
   const [ajustes, setAjustes] = useState([])
   const subrayados = usarSubrayados(id)
   const [elegido, setElegido] = useState(null)
-  const indice = useCapa(), buscar = useCapa(), aspecto = useCapa(), ajustar = useCapa(), fin = useCapa()
+  const indice = useCapa(), buscar = useCapa(), aspecto = useCapa(), nota = useCapa(), ajustar = useCapa(), fin = useCapa()
   const caja = useRef(null), motor = useRef(null)
   const { lado: ladoFicha, paginas } = paginasDeLaFicha(entry)
   const numeros = useMemo(() => libro && crearNumeracion(libro, paginas, ajustes), [libro, paginas, ajustes])
@@ -146,7 +148,7 @@ export default function Lector({ entry, abierta, desde = null, deLaFicha = false
         return {
           ancho, alto: Math.floor(el.clientHeight), arriba: parseFloat(e.getPropertyValue('padding-top')), abajo: parseFloat(e.getPropertyValue('padding-bottom')),
           lado: Math.max(LADOS[g.lado], Math.round((ancho - RENGLON) / 2)), letra: TAM[g.tam], interlineado: LINEAS[g.linea],
-          fuente: LETRAS[g.letra]?.[1], tinta: 'var(--lec-tinta)', fondo: 'transparent', papel: 'var(--lec-fondo)', mezcla: c === FONDOS.sepia ? 'multiply' : 'normal', acento: 'var(--lec-acento)', marca: 'var(--lec-marca)',
+          fuente: LETRAS[g.letra]?.[1], tinta: 'var(--lec-tinta)', fondo: 'transparent', papel: 'var(--lec-fondo)', mezcla: c === FONDOS.sepia ? 'multiply' : 'normal', acento: 'var(--lec-acento)',
         }
       },
       alPasar: l => alPasar.current(l),
@@ -180,7 +182,7 @@ export default function Lector({ entry, abierta, desde = null, deLaFicha = false
   const repartido = useRef(reparto)
   useEffect(() => { if (repartido.current === reparto) return; repartido.current = reparto; motor.current?.recolocar() }, [reparto])
 
-  const hojas = indice.abierta || buscar.abierta || aspecto.abierta || ajustar.abierta || fin.abierta
+  const hojas = indice.abierta || buscar.abierta || aspecto.abierta || nota.abierta || ajustar.abierta || fin.abierta
   useEffect(() => {
     if (!abierta || hojas) return
     const alPulsar = ev => {
@@ -205,15 +207,23 @@ export default function Lector({ entry, abierta, desde = null, deLaFicha = false
     setMarcas(nuevas)
     api(`/epubs/book/${id}/bookmarks`, { method: 'PUT', body: { v: libro.v, bookmarks: nuevas } }).catch(e => { setMarcas(antes); setError(e.message) })
   }
-  const alSubrayar = async () => {
+  const tinta = COLORES[gustos.tinta] ? gustos.tinta : PRIMERO
+  const alSubrayar = async (elegido, color, note = null) => {
     const { doc } = elegido, pisa = subrayados.filter(x => x.doc === doc && x.car < elegido.fin && x.fin > elegido.car)
     // Si pisa otros, se hace uno solo.
     const car = Math.min(elegido.car, ...pisa.map(x => x.car)), fin = Math.max(elegido.fin, ...pisa.map(x => x.fin))
-    const nuevo = { doc, car, fin, texto: motor.current.texto(car, fin), page: numeros.pagina(enElLibro(libro, { doc, car })) }, antes = subrayados
+    const nuevo = { doc, car, fin, texto: motor.current.texto(car, fin), page: numeros.pagina(enElLibro(libro, { doc, car })), color, note }, antes = subrayados
     ponerSubrayados(id, [...subrayados.filter(x => !pisa.includes(x)), { ...nuevo, id: 'nuevo' }])
     motor.current.soltar()
     try { await subrayar(id, { v: libro.v, ...nuevo }) } catch (e) { ponerSubrayados(id, antes); setError(e.message) }
   }
+  const alTinta = color => {
+    if (color !== tinta) cambiar({ tinta: color })
+    if (!elegido.id) return alSubrayar(elegido, color)
+    motor.current.soltar()
+    cambiarSubrayado(id, elegido.id, { color }).catch(e => setError(e.message))
+  }
+  const alNota = (x, note) => { if (x.id) cambiarSubrayado(id, x.id, { note }).catch(e => setError(e.message)); else alSubrayar(x, tinta, note) }
   const alQuitar = x => { motor.current?.soltar(); quitarSubrayado(id, x.id).catch(e => setError(e.message)) }
   const guardarAjustes = nuevos => {
     const antes = ajustes
@@ -229,7 +239,7 @@ export default function Lector({ entry, abierta, desde = null, deLaFicha = false
   return createPortal(
     <div
       className="lector" data-sobre-3d={desde && !deLaFicha ? '' : undefined} role="dialog" aria-label={`Leyendo ${entry.book.title}`} inert={!abierta || undefined} data-dentro={dentro || undefined} data-mandos={mandos || undefined} data-aviso={(listo && (aviso || error)) ? '' : undefined}
-      style={{ '--lec-fondo': color.fondo, '--lec-tinta': color.tinta, '--lec-suave': color.suave, '--lec-tarjeta': color.tarjeta, '--lec-acento': color.acento, '--lec-marca': color.marca }}
+      style={{ '--lec-fondo': color.fondo, '--lec-tinta': color.tinta, '--lec-suave': color.suave, '--lec-tarjeta': color.tarjeta, '--lec-acento': color.acento, ...Object.fromEntries(Object.entries(COLORES).map(([k, c]) => [`--lec-m-${k}`, c[Object.keys(FONDOS).find(f => FONDOS[f] === color)]])) }}
     >
       <p className="lec-cabeza" aria-hidden>{libro?.toc[cap]?.t || entry.book.title}</p>
       <div ref={caja} className="lec-caja" data-listo={listo || undefined} />
@@ -261,10 +271,11 @@ export default function Lector({ entry, abierta, desde = null, deLaFicha = false
       {aviso && listo && <button key={aviso.texto} className="lec-aviso" onClick={() => ir.current(aviso.sitio, { deshacer: false })}>{aviso.texto}</button>}
       {error && listo && <button className="lec-aviso" role="alert" onClick={() => setError(null)}>{error}</button>}
 
-      {elegido && listo && <MenuElegido key={`${elegido.doc}-${elegido.car}-${elegido.fin}`} elegido={elegido} onSubrayar={alSubrayar} onQuitar={() => alQuitar(elegido)} onCopiado={() => motor.current?.soltar()} />}
+      {elegido && listo && <MenuElegido key={`${elegido.doc}-${elegido.car}-${elegido.fin}`} elegido={elegido} suyo={subrayados.find(x => x.id === elegido.id)} onTinta={alTinta} onNota={x => { nota.abrir(x); motor.current.soltar() }} onQuitar={() => alQuitar(elegido)} onCopiado={() => motor.current?.soltar()} />}
 
       {listo && <>
-        <HojaIndice capa={indice} libro={libro} numeros={numeros} cap={cap} marcas={marcas} subrayados={subrayados} onBorrar={alQuitar} onIr={s => { indice.cerrar(); ir.current(s) }} onQuitar={i => guardarMarcas(marcas.filter((_, j) => j !== i))} />
+        <HojaNota capa={nota} onGuardar={alNota} />
+        <HojaIndice capa={indice} libro={libro} numeros={numeros} cap={cap} marcas={marcas} subrayados={subrayados} onBorrar={alQuitar} onNota={x => nota.abrir(x)} onIr={s => { indice.cerrar(); ir.current(s) }} onQuitar={i => guardarMarcas(marcas.filter((_, j) => j !== i))} />
         <HojaBuscar capa={buscar} id={id} libro={libro} numeros={numeros} onIr={h => { buscar.cerrar(); ir.current(h, { senal: h.fin }) }} />
         <HojaAspecto capa={aspecto} gustos={gustos} color={color} cambiar={cambiar} />
         <HojaAjustar
@@ -308,7 +319,7 @@ function Regla({ pagina, total, onIr, capitulo }) {
 }
 
 const FILA = 'flex w-full items-baseline gap-3 py-3 text-left text-[16px] leading-snug'
-function HojaIndice({ capa, libro, numeros, cap, marcas, subrayados, onIr, onQuitar, onBorrar }) {
+function HojaIndice({ capa, libro, numeros, cap, marcas, subrayados, onIr, onQuitar, onNota, onBorrar }) {
   const [que, setQue] = useState('indice')
   const actual = useRef(null)
   useEffect(() => { if (capa.abierta && que === 'indice') actual.current?.scrollIntoView({ block: 'center' }) }, [capa.abierta, que])
@@ -326,8 +337,8 @@ function HojaIndice({ capa, libro, numeros, cap, marcas, subrayados, onIr, onQui
           ))}
         </ul>
       ) : <p className="py-4 text-[15px] text-ink-dim">Este EPUB no trae índice. Puedes moverte con la barra de abajo.</p>)
-        : que === 'subrayados' ? (subrayados.length ? <ListaSubrayados lista={subrayados} onIr={onIr} onQuitar={onBorrar} />
-          : <p className="py-4 text-[15px] text-ink-dim">Todavía no hay ninguno. Mantén pulsado un párrafo y dale a «Subrayar».</p>)
+        : que === 'subrayados' ? (subrayados.length ? <ListaSubrayados lista={subrayados} onIr={onIr} onNota={onNota} onQuitar={onBorrar} />
+          : <p className="py-4 text-[15px] text-ink-dim">Todavía no hay ninguno. Mantén pulsado un párrafo y elige un color.</p>)
         : marcas.length ? (
           <ul className="divide-y divide-line">
             {marcas.map((x, i) => (
@@ -345,19 +356,26 @@ function HojaIndice({ capa, libro, numeros, cap, marcas, subrayados, onIr, onQui
 }
 
 // Qué hacer con lo elegido. Encima, y si no cabe, debajo.
-function MenuElegido({ elegido, onSubrayar, onQuitar, onCopiado }) {
+function MenuElegido({ elegido, suyo, onTinta, onNota, onQuitar, onCopiado }) {
   const [copiado, setCopiado] = useState(null), reloj = useRef(0)
   useEffect(() => () => clearTimeout(reloj.current), [])
-  const encima = elegido.arriba > 130, debajo = !encima && elegido.abajo < innerHeight - 150
+  const espera = elegido.id === 'nuevo', encima = elegido.arriba > (suyo?.note ? 200 : 130), debajo = !encima && elegido.abajo < innerHeight - 150
   const copiar = async () => {
     const va = await alPortapapeles(elegido.texto)
     setCopiado(va ? 'Copiado' : 'No se ha podido')
     reloj.current = setTimeout(onCopiado, 900)
   }
   return (
-    <div className="lec-menu" role="toolbar" aria-label="Texto elegido" style={{ top: encima ? elegido.arriba - 78 : debajo ? elegido.abajo + 30 : '45%' }}>
-      {elegido.id ? <button onClick={onQuitar} disabled={elegido.id === 'nuevo'}>Quitar subrayado</button> : <button onClick={onSubrayar}>Subrayar</button>}
-      <button onClick={copiar} aria-live="polite">{copiado || 'Copiar'}</button>
+    <div className="lec-menu" role="toolbar" aria-label="Texto elegido" style={{ ...(encima ? { bottom: innerHeight - elegido.arriba + 30 } : { top: debajo ? elegido.abajo + 30 : '45%' }) }}>
+      {suyo?.note && <button className="lec-nota" onClick={() => onNota(suyo)} aria-label="Cambiar la nota"><span>{suyo.note}</span></button>}
+      <div>
+        {Object.entries(COLORES).map(([k, c]) => (
+          <button key={k} className="lec-tinta" onClick={() => onTinta(k)} disabled={espera} aria-pressed={suyo ? suyo.color === k : undefined} aria-label={`${suyo ? 'Cambiar a' : 'Subrayar en'} ${c.nombre.toLowerCase()}`}><i style={{ background: c.punto }} /></button>
+        ))}
+        <button onClick={() => onNota(suyo || elegido)} disabled={espera}>Nota</button>
+        <button onClick={copiar} aria-live="polite">{copiado || 'Copiar'}</button>
+        {suyo && <button onClick={onQuitar} disabled={espera} aria-label="Quitar subrayado"><IconTrash className="h-[18px] w-[18px]" /></button>}
+      </div>
     </div>
   )
 }

@@ -1,7 +1,8 @@
 import { lazy, Suspense, useState } from 'react'
 import { useCapa } from '../../platform/capas'
 import HojaInferior from '../luniteca/HojaInferior'
-import { quitarSubrayado, usarMiEpub, usarSubrayados } from './datos'
+import { cambiarSubrayado, quitarSubrayado, usarMiEpub, usarSubrayados } from './datos'
+import HojaNota from './HojaNota'
 import ListaSubrayados from './ListaSubrayados'
 
 const Lector = lazy(() => import('./Lector'))
@@ -11,7 +12,7 @@ const Lector = lazy(() => import('./Lector'))
 export default function Subrayados({ entry, abierta, onActualizar }) {
   const id = entry.book.id
   const lista = usarSubrayados(id, abierta), epub = usarMiEpub(id)
-  const hoja = useCapa(), lector = useCapa()
+  const hoja = useCapa(), nota = useCapa(), lector = useCapa()
   const [desde, setDesde] = useState(null)
   const ir = x => {
     // La hoja se va del historial antes de que entre el lector.
@@ -28,8 +29,9 @@ export default function Subrayados({ entry, abierta, onActualizar }) {
         </button>
       )}
       <HojaInferior abierta={!!hoja.abierta} titulo="Subrayados" onCerrar={hoja.cerrar}>
-        {lista.length ? <ListaSubrayados lista={lista} onIr={epub ? ir : null} onQuitar={x => quitarSubrayado(id, x.id).catch(() => {})} /> : <p className="py-4 text-[15px] text-ink-dim">Ya no queda ninguno.</p>}
+        {lista.length ? <ListaSubrayados lista={lista} onIr={epub ? ir : null} onNota={x => nota.abrir(x)} onQuitar={x => quitarSubrayado(id, x.id).catch(() => {})} /> : <p className="py-4 text-[15px] text-ink-dim">Ya no queda ninguno.</p>}
       </HojaInferior>
+      <HojaNota capa={nota} onGuardar={(x, note) => cambiarSubrayado(id, x.id, { note }).catch(() => {})} />
       {desde && (
         <Suspense fallback={null}>
           <Lector entry={entry} desde={desde} deLaFicha abierta={!!lector.abierta} onCerrar={() => lector.cerrar()} onFuera={() => setDesde(null)} onActualizar={onActualizar} />
