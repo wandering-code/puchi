@@ -25,6 +25,13 @@ const fijo = ({ ancho, alto, lado, arriba, abajo, letra, interlineado, tinta, fo
 .doc a { color: inherit; text-decoration: none; } .doc a[data-doc] { color: ${acento}; cursor: pointer; }
 ${fuente ? `.doc, .doc :not(pre, code, kbd, samp) { font-family: ${fuente} !important; }` : ''}
 .senal { position: absolute; border-radius: 3px; background: ${acento}; opacity: 0; pointer-events: none; animation: senal 2.4s ease-out; }
+/* Por debajo del texto y por encima del papel, que es el fondo del panel. */
+.subrayado, .elegido { position: absolute; z-index: -1; border-radius: 3px; pointer-events: none; }
+.elegido { background: ${acento}; opacity: .28; }
+.connota { position: absolute; width: 8px; height: 8px; margin: -5px 0 0 -3px; border-radius: 50%; background: ${acento}; pointer-events: none; }
+.tirador { position: absolute; z-index: 1; width: 2px; background: ${acento}; pointer-events: none; }
+.tirador::after { content: ''; position: absolute; left: -6px; width: 14px; height: 14px; border-radius: 50%; background: ${acento}; }
+.tirador[data-de="a"]::after { bottom: 100%; } .tirador[data-de="b"]::after { top: 100%; }
 @keyframes senal { 0%, 60% { opacity: .35; } 100% { opacity: 0; } }
 `
 

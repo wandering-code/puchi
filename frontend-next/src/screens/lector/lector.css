@@ -31,6 +31,13 @@
 .lec-aviso { position: absolute; z-index: 2; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 4px); max-width: calc(100% - 40px); height: 36px; padding: 0 18px; border-radius: 18px; background: var(--lec-tinta); color: var(--lec-fondo); font-size: 15px; font-weight: 600; white-space: nowrap; transform: translateX(-50%); transition: transform .28s cubic-bezier(.32, .72, 0, 1); animation: lec-sube .3s cubic-bezier(.32, .72, 0, 1); }
 .lector[data-mandos] .lec-aviso { transform: translate(-50%, -219px); }
 .lec-ajustar { display: block; width: 100%; height: 44px; margin-bottom: -10px; font-size: 14px; font-weight: 600; color: var(--lec-suave); }
+.lec-menu { position: absolute; z-index: 4; left: 50%; max-width: calc(100% - 16px); border-radius: 24px; overflow: hidden; background: var(--lec-tinta); color: var(--lec-fondo); font-size: 15px; font-weight: 600; white-space: nowrap; transform: translateX(-50%); animation: lec-menu .16s cubic-bezier(.2, .8, .3, 1); }
+.lec-menu > div { display: flex; height: 48px; padding: 0 6px; } .lec-menu button { flex: none; padding: 0 11px; }
+.lec-menu .lec-tinta { width: 38px; padding: 0; display: grid; place-items: center; } .lec-tinta i { width: 24px; height: 24px; border-radius: 50%; }
+.lec-tinta[aria-pressed="true"] i { box-shadow: 0 0 0 2px var(--lec-tinta), 0 0 0 4px var(--lec-fondo); }
+.lec-menu .lec-nota { display: block; width: 100%; padding: 12px 18px 10px; text-align: left; font-weight: 400; line-height: 1.4; border-bottom: 1px solid color-mix(in srgb, var(--lec-fondo) 25%, transparent); } .lec-nota span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; white-space: pre-line; } .lec-menu button:active { background: color-mix(in srgb, var(--lec-fondo) 15%, transparent); }
+@media (width < 375px) { .lec-menu { font-size: 14px; } .lec-menu button { padding: 0 8px; } .lec-menu .lec-tinta { width: 33px; } }
+@keyframes lec-menu { from { opacity: 0; transform: translateX(-50%) scale(.94); } }
 /* Va en el sitio del pie, para no tapar el texto. Por fuera, más fácil de tocar. */
 .lec-aviso::before { content: ''; position: absolute; inset: -6px 0 -4px; } .lector[data-aviso] .lec-pie { opacity: 0; }
 @keyframes lec-sube { from { transform: translate(-50%, 110px); } }

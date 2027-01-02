@@ -7,6 +7,8 @@ a la que va dirigido, hasta que le da a "Entendido".
 - El admin ve quién lo ha aceptado y quién no.
 - Puede editarlo, relanzarlo (vuelve a salir a todos, también a quien ya lo
   había aceptado) o borrarlo.
+- Se puede dejar en borrador (sin `launched_at`), que no le sale a nadie,
+  retocarlo y lanzarlo más tarde.
 - Al lanzarlo (y al relanzarlo) se puede mandar también como notificación al
   móvil, a quien las tenga activadas.
 
@@ -44,7 +46,7 @@ def _destinatarios(db: Session, a: Announcement) -> list[Player]:
 
 
 def _le_toca(a: Announcement, p: Player) -> bool:
-    if p.status != "approved":
+    if a.launched_at is None or p.status != "approved":
         return False
     if a.audience == "club":
         return bool(p.club_member)
@@ -55,6 +57,8 @@ def _le_toca(a: Announcement, p: Player) -> bool:
 
 def _aceptados(db: Session, a: Announcement) -> dict[int, AnnouncementAck]:
     """Los que lo han aceptado desde el último lanzamiento."""
+    if a.launched_at is None:
+        return {}
     return {k.player_id: k for k in db.query(AnnouncementAck)
             .filter(AnnouncementAck.announcement_id == a.id,
                     AnnouncementAck.accepted_at >= a.launched_at).all()}
@@ -91,7 +95,7 @@ def _avisar(db: Session, a: Announcement, con_push: bool) -> None:
 def pendientes(db: Session = Depends(get_db), p: Player = Depends(get_current_player)):
     """Los avisos que le faltan por aceptar, del más antiguo al más nuevo."""
     salida = []
-    for a in db.query(Announcement).order_by(Announcement.launched_at).all():
+    for a in db.query(Announcement).filter(Announcement.launched_at.isnot(None)).order_by(Announcement.launched_at).all():
         if not _le_toca(a, p):
             continue
         k = (db.query(AnnouncementAck)
@@ -105,7 +109,7 @@ def pendientes(db: Session = Depends(get_db), p: Player = Depends(get_current_pl
 @router.post("/{a_id}/accept")
 def aceptar(a_id: int, db: Session = Depends(get_db), p: Player = Depends(get_current_player)):
     a = db.query(Announcement).filter(Announcement.id == a_id).first()
-    if not a:
+    if not a or a.launched_at is None:
         return {"ok": True}  # borrado mientras lo leía: nada que aceptar
     k = (db.query(AnnouncementAck)
          .filter(AnnouncementAck.announcement_id == a.id, AnnouncementAck.player_id == p.id).first())
@@ -125,6 +129,7 @@ class Aviso(BaseModel):
     audience: str = "todos"
     player_ids: Optional[list[int]] = None
     push: bool = False
+    draft: bool = False
 
 
 class CambiosAviso(BaseModel):
@@ -173,7 +178,7 @@ def _cargar(db: Session, a_id: int) -> Announcement:
 
 @router.get("")
 def lista(db: Session = Depends(get_db), _: Player = Depends(require_admin)):
-    return [_detalle(db, a) for a in db.query(Announcement).order_by(Announcement.launched_at.desc()).all()]
+    return [_detalle(db, a) for a in db.query(Announcement).order_by(Announcement.launched_at.desc().nullsfirst(), Announcement.id.desc()).all()]
 
 
 @router.get("/{a_id}")
@@ -187,10 +192,11 @@ def crear(cuerpo: Aviso, db: Session = Depends(get_db), _: Player = Depends(requ
     ahora = _ahora()
     a = Announcement(title=cuerpo.title.strip(), body=cuerpo.body.strip(), audience=cuerpo.audience,
                      player_ids=cuerpo.player_ids if cuerpo.audience == "personas" else None,
-                     created_at=ahora, launched_at=ahora)
+                     created_at=ahora, launched_at=None if cuerpo.draft else ahora)
     db.add(a)
     db.commit()
-    _avisar(db, a, cuerpo.push)
+    if not cuerpo.draft:
+        _avisar(db, a, cuerpo.push)
     return _detalle(db, a, con_gente=True)
 
 
@@ -211,7 +217,7 @@ def editar(a_id: int, cuerpo: CambiosAviso, db: Session = Depends(get_db), _: Pl
     a.player_ids = personas if publico == "personas" else None
     db.commit()
     nuevos = [p.id for p in _destinatarios(db, a) if p.id not in antes]
-    if nuevos:
+    if nuevos and a.launched_at is not None:
         try:
             import anyio.from_thread
             from ws_manager import manager
@@ -223,6 +229,7 @@ def editar(a_id: int, cuerpo: CambiosAviso, db: Session = Depends(get_db), _: Pl
 
 @router.post("/{a_id}/relaunch")
 def relanzar(a_id: int, cuerpo: Relanzar, db: Session = Depends(get_db), _: Player = Depends(require_admin)):
+    """También la primera vez, si era un borrador."""
     a = _cargar(db, a_id)
     a.launched_at = _ahora()
     db.commit()

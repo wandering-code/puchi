@@ -16,6 +16,7 @@ import unicodedata
 import zipfile
 from html.entities import name2codepoint
 from io import BytesIO
+from typing import Optional
 from urllib.parse import unquote
 
 from lxml import etree
@@ -427,6 +428,20 @@ def plano(s: str) -> str:
         b = unicodedata.normalize("NFD", c)[0].lower()
         return b if len(b) == 1 else c
     return "".join(" " if c.isspace() else una(c) for c in s)
+
+
+def situar(libro: dict, texto: str, cerca: float = 0) -> Optional[tuple[int, int, int]]:
+    """Dónde está un texto: (documento, desde, hasta). Si sale más de una vez, el más
+    cercano a esa parte del libro. None si no está."""
+    q, sitios = r"\s*".join(re.escape(x) for x in plano(texto).split()), []
+    if not q:
+        return None
+    for i, d in enumerate(libro["docs"]):
+        t = d["texto"]
+        for m in re.finditer(q, plano(t)):
+            a = largo(t[:m.start()])
+            sitios.append((abs((d["desde"] + a) / max(1, libro["total"]) - cerca), i, a, largo(t[:m.end()])))
+    return min(sitios)[1:] if sitios else None
 
 
 def buscar(libro: dict, que: str, tope: int = 80) -> list[dict]:

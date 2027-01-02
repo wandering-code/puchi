@@ -1,5 +1,6 @@
 import { LLEGADA, enCss } from '../../ui/curvas'
 import { levantarPanel, medir, paginaDe, primero } from './panel'
+import { cajasDe, enPunto, palabra, parrafo, textoDe } from './seleccion'
 
 // Reparte un EPUB en páginas del tamaño de la pantalla y las pasa con el dedo.
 //
@@ -13,6 +14,7 @@ import { levantarPanel, medir, paginaDe, primero } from './panel'
 //
 // Dónde se está es (documento, carácter), nunca un número de pantalla: al cambiar
 // la letra o girar el móvil se vuelve al mismo sitio del texto.
+const PULSAR = 420, AGARRE = 30
 const TIRA = 9, CUANTO = .22, SOLTAR = .35
 const entre = (a, x, b) => Math.max(a, Math.min(b, x))
 const MOVER = `transform ${enCss(LLEGADA)}`
@@ -20,8 +22,8 @@ const MOVER = `transform ${enCss(LLEGADA)}`
 // `docs`: cuántos hay. `cargar(n)`: promesa de { html, css, clase, lengua, anclas }.
 // `urlDe(imagen)`. `medidas()`: lo que necesita `fijo`.
 // Avisa con alPasar({ doc, car, pagina, paginas, leyendo, final }), alTocar(),
-// alEnlace(doc, ancla) y alLimite(lado).
-export function crearPaginador({ caja, docs, cargar, urlDe, medidas, alPasar, alTocar, alEnlace, alLimite }) {
+// alEnlace(doc, ancla), alLimite(lado) y alElegir(lo elegido, o null).
+export function crearPaginador({ caja, docs, cargar, urlDe, medidas, alPasar, alTocar, alEnlace, alLimite, alElegir = () => {} }) {
   const pista = document.createElement('div')
   pista.style.cssText = 'position:absolute;inset:0;'
   caja.append(pista)
@@ -41,7 +43,83 @@ export function crearPaginador({ caja, docs, cargar, urlDe, medidas, alPasar, al
     return p
   }
   // Con su papel debajo de todas las páginas: las fotos se funden con él.
-  const vestir = p => { p.host.style.width = `${p.paginas * m.ancho}px`; p.host.style.height = `${m.alto}px`; p.host.style.background = m.papel }
+  const vestir = p => { pintar(p); p.host.style.width = `${p.paginas * m.ancho}px`; p.host.style.height = `${m.alto}px`; p.host.style.background = m.papel }
+
+  // ── Lo subrayado y lo que se está eligiendo ──
+  // `elegido`: { p, a, b, id }. Con `id`, es uno que ya estaba y no se estira.
+  let subrayados = [], elegido = null
+  const barra = (p, clase, c, color = '') => { const i = document.createElement('i'); i.className = clase; i.style.cssText = `left:${c.x - 1}px;top:${c.y}px;width:${c.fx - c.x + 2}px;height:${c.fy - c.y}px;background:${color}`; p.raiz.append(i) }
+  function pintar(p) {
+    for (const x of p.raiz.querySelectorAll('.subrayado, .connota')) x.remove()
+    for (const s of subrayados) {
+      if (s.doc !== p.n) continue
+      const cajas = cajasDe(p, s.car, s.fin), u = cajas[cajas.length - 1]
+      for (const c of cajas) barra(p, 'subrayado', c, `var(--lec-m-${s.color || 'amarillo'})`)
+      // Un punto donde acaba: tiene nota.
+      if (s.note && u) { const i = document.createElement('i'); i.className = 'connota'; i.style.left = `${u.fx}px`; i.style.top = `${u.y}px`; p.raiz.append(i) }
+    }
+  }
+  function pintarElegido() {
+    for (const p of [act, sig, ant, elegido?.p]) if (p) for (const x of p.raiz.querySelectorAll('.elegido, .tirador')) x.remove()
+    if (!elegido) return
+    const { p, a, b, id } = elegido, cajas = elegido.cajas = cajasDe(p, a, b)
+    for (const c of cajas) barra(p, 'elegido', c)
+    if (id || !cajas.length) return
+    for (const [de, c, x] of [['a', cajas[0], cajas[0].x - 1], ['b', cajas[cajas.length - 1], cajas[cajas.length - 1].fx - 1]]) {
+      const i = document.createElement('i')
+      i.className = 'tirador'; i.dataset.de = de
+      i.style.cssText = `left:${x}px;top:${c.y}px;height:${c.fy - c.y}px`
+      p.raiz.append(i)
+    }
+  }
+  const elegir = x => { elegido = x; pintarElegido() }
+  const soltarElegido = () => { if (elegido) { elegir(null); alElegir(null) } }
+  const contarElegido = () => {
+    const { p, a, b, id } = elegido, o = p.doc.getBoundingClientRect(), aqui = elegido.cajas.filter(c => c.pag === pagina)
+    if (!aqui.length) return soltarElegido()
+    alElegir({ id, doc: p.n, car: a, fin: b, texto: textoDe(p, a, b), arriba: o.top + aqui[0].y, abajo: o.top + aqui[aqui.length - 1].fy })
+  }
+  const subrayadoEn = car => subrayados.find(s => s.doc === act.n && s.car <= car && car < s.fin)
+  // El extremo que se coge: de, dónde está ahora en la pantalla.
+  const tiradorEn = (x, y) => {
+    if (!elegido || elegido.id || !elegido.cajas.length) return null
+    const o = elegido.p.doc.getBoundingClientRect(), { cajas } = elegido, c = cajas[0], f = cajas[cajas.length - 1]
+    const sitios = [{ de: 'a', x: o.left + c.x, y: o.top + c.y, medio: o.top + (c.y + c.fy) / 2 }, { de: 'b', x: o.left + f.fx, y: o.top + f.fy, medio: o.top + (f.y + f.fy) / 2 }]
+    const lejos = s => Math.hypot(x - s.x, y - s.y - (s.de === 'a' ? -7 : 7))
+    sitios.sort((p, q) => lejos(p) - lejos(q))
+    return lejos(sitios[0]) < AGARRE ? sitios[0] : null
+  }
+  function mantener(d) {
+    if (dedo !== d || d.va || saltando || !act) return
+    const car = enPunto(act, pagina, d.x0, d.y)
+    if (car == null) return
+    const ya = subrayadoEn(car)
+    d.elige = true
+    alElegir(null)
+    navigator.vibrate?.(8)
+    try { caja.setPointerCapture(d.id) } catch { /* sigue valiendo */ }
+    if (ya) return elegir({ p: act, a: ya.car, b: ya.fin, id: ya.id })
+    const [a, b] = parrafo(act, car)
+    // Si se arrastra sin soltar, cuenta desde la palabra que se ha tocado.
+    d.quieto = palabra(act, car)
+    elegir({ p: act, a, b })
+  }
+  function estirar(d, x, y) {
+    if (!elegido || elegido.p !== act) return
+    const car = enPunto(act, pagina, x + (d.ox || 0), y + (d.oy || 0), 1e6)
+    if (car == null) return
+    const [a, b] = palabra(act, car), [qa, qb] = d.quieto
+    const nuevo = [Math.min(a, qa), Math.max(b, qb)]
+    if (nuevo[0] !== elegido.a || nuevo[1] !== elegido.b) elegir({ p: act, a: nuevo[0], b: nuevo[1] })
+    // En una esquina, al rato, pasa la página y se sigue eligiendo.
+    const r = caja.getBoundingClientRect(), fin = x > r.right - 44 && y > r.bottom - m.abajo - 54, inicio = x < r.left + 44 && y < r.top + m.arriba + 54
+    const lado = fin && pagina < act.paginas - 1 ? 1 : inicio && pagina > 0 ? -1 : 0
+    if (lado !== (d.esquina || 0)) {
+      d.esquina = lado
+      clearTimeout(d.reloj)
+      if (lado) d.reloj = setTimeout(() => { if (dedo === d) { pasar(lado); d.esquina = 0; d.reloj = setTimeout(() => { if (dedo === d) estirar(d, d.ux, d.uy) }, 340) } }, 650)
+    }
+  }
 
   // ── Los de los lados ──
   const poner = (p, x) => { p.x = x; p.host.style.left = `${x}px`; p.host.style.visibility = ''; p.host.style.clipPath = '' }
@@ -101,6 +179,7 @@ export function crearPaginador({ caja, docs, cargar, urlDe, medidas, alPasar, al
   async function ir(doc, car, { senal = 0, animar = true } = {}) {
     const t = ++vez
     pendiente = 0
+    soltarElegido()
     let p
     try { p = await levantar(doc) } catch (e) { if (t === vez && vivo) throw e; return false }
     if (!vivo || t !== vez) { quitar(p); return false }
@@ -148,6 +227,7 @@ export function crearPaginador({ caja, docs, cargar, urlDe, medidas, alPasar, al
     m = medidas()
     if (!act) return
     dedo = null
+    soltarElegido()
     medir(act, m); vestir(act)
     pagina = paginaDe(act, ancla.car)
     poner(act, 0)
@@ -160,16 +240,32 @@ export function crearPaginador({ caja, docs, cargar, urlDe, medidas, alPasar, al
   // ── El dedo ──
   const alPosar = ev => {
     if (!act || saltando || ev.button > 0) return
-    if (dedo || !ev.isPrimary) { if (dedo?.va) llevar(true); dedo = null; return }
+    if (dedo || !ev.isPrimary) { clearTimeout(dedo?.reloj); if (dedo?.va) llevar(true); dedo = null; if (elegido) contarElegido(); return }
     dedo = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, x0: ev.clientX, t0: performance.now(), t: performance.now(), v: 0, va: false, en: ev.composedPath()[0] }
+    const d = dedo, t = tiradorEn(ev.clientX, ev.clientY)
+    if (t) {
+      // El otro extremo se queda. El dedo tapa la letra: cuenta la del tirador, no la de debajo.
+      d.elige = d.movido = true; d.ox = t.x - ev.clientX + (t.de === 'a' ? 2 : -2); d.oy = t.medio - ev.clientY
+      d.quieto = t.de === 'a' ? [elegido.b - 1, elegido.b] : [elegido.a, elegido.a + 1]
+      alElegir(null)
+      try { caja.setPointerCapture(ev.pointerId) } catch { /* sigue valiendo */ }
+    } else d.reloj = setTimeout(() => mantener(d), PULSAR)
   }
   const alMover = ev => {
     if (!dedo || ev.pointerId !== dedo.id) return
     const dx = ev.clientX - dedo.x0, ahora = performance.now()
+    if (dedo.elige) {
+      dedo.ux = ev.clientX; dedo.uy = ev.clientY
+      dedo.movido ||= Math.hypot(dx, ev.clientY - dedo.y) > TIRA * 1.5
+      if (dedo.movido && dedo.quieto) estirar(dedo, ev.clientX, ev.clientY)
+      return
+    }
+    if (Math.hypot(dx, ev.clientY - dedo.y) > TIRA) clearTimeout(dedo.reloj)
     if (!dedo.va) {
       if (Math.abs(dx) < TIRA || Math.abs(dx) < Math.abs(ev.clientY - dedo.y)) return
       // Se coge donde esté, también a medio pasar.
       dedo.va = true
+      soltarElegido()
       dedo.base = new DOMMatrix(getComputedStyle(pista).transform).m41
       dedo.x0 = ev.clientX
       pista.style.transition = 'none'
@@ -188,6 +284,8 @@ export function crearPaginador({ caja, docs, cargar, urlDe, medidas, alPasar, al
     if (!dedo || ev.pointerId !== dedo.id) return
     const d = dedo
     dedo = null
+    clearTimeout(d.reloj)
+    if (d.elige) { if (elegido) contarElegido(); return }
     if (d.va) {
       const dx = ev.clientX - d.x0, v = performance.now() - d.t > 90 ? 0 : d.v
       const lado = ev.type !== 'pointerup' ? 0 : Math.abs(v) > SOLTAR ? -Math.sign(v) : Math.abs(dx) > m.ancho * CUANTO ? -Math.sign(dx) : 0
@@ -195,14 +293,21 @@ export function crearPaginador({ caja, docs, cargar, urlDe, medidas, alPasar, al
       return
     }
     if (ev.type !== 'pointerup' || performance.now() - d.t0 > 500 || Math.hypot(ev.clientX - d.x0, ev.clientY - d.y) > TIRA) return
+    if (elegido) return soltarElegido()
     const enlace = d.en.closest?.('a[data-doc]')
     if (enlace) return alEnlace(+enlace.dataset.doc, enlace.dataset.ancla || 0)
     const r = caja.getBoundingClientRect(), k = (ev.clientX - r.left) / r.width
-    if (k < .28) pasar(-1); else if (k > .72) pasar(1); else alTocar()
+    if (k < .28) return pasar(-1)
+    if (k > .72) return pasar(1)
+    const car = subrayados.length ? enPunto(act, pagina, ev.clientX, ev.clientY, 2) : null, ya = car != null && subrayadoEn(car)
+    if (ya) { elegir({ p: act, a: ya.car, b: ya.fin, id: ya.id }); contarElegido() } else alTocar()
   }
   // El toque ya está atendido. El clic que manda después el móvil caería sobre lo
   // que acabe de aparecer: la hoja del final se cerraba nada más abrirse.
   const sinClic = ev => { if (ev.cancelable) ev.preventDefault() }
+  // Android abre su menú al mantener pulsado.
+  const sinMenu = ev => ev.preventDefault()
+  caja.addEventListener('contextmenu', sinMenu)
   caja.addEventListener('touchend', sinClic, { passive: false })
   caja.addEventListener('pointerdown', alPosar)
   caja.addEventListener('pointermove', alMover)
@@ -210,7 +315,11 @@ export function crearPaginador({ caja, docs, cargar, urlDe, medidas, alPasar, al
   caja.addEventListener('pointercancel', alSoltar)
 
   return {
-    pasar, ir, recolocar,
+    ir, recolocar,
+    pasar: lado => { soltarElegido(); pasar(lado) },
+    subrayar(lista) { subrayados = lista.filter(s => s.doc != null); for (const p of [ant, act, sig]) if (p) pintar(p) },
+    soltar: soltarElegido,
+    texto: (a, b) => textoDe(act, a, b),
     donde: () => ({ ...ancla }),
     // Lo primero que se lee en esta página, para reconocer un marcador.
     muestra() {
@@ -222,7 +331,8 @@ export function crearPaginador({ caja, docs, cargar, urlDe, medidas, alPasar, al
     },
     quitar() {
       vivo = false; vez++
-      clearTimeout(limpieza)
+      clearTimeout(limpieza); clearTimeout(dedo?.reloj)
+      caja.removeEventListener('contextmenu', sinMenu)
       caja.removeEventListener('touchend', sinClic)
       caja.removeEventListener('pointerdown', alPosar); caja.removeEventListener('pointermove', alMover)
       caja.removeEventListener('pointerup', alSoltar); caja.removeEventListener('pointercancel', alSoltar)
