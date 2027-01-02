@@ -35,16 +35,18 @@ def guardar(imagen, nombre, n):
     imagen.resize((n, n), Image.LANCZOS).save(os.path.join(ICONOS, nombre), optimize=True)
 
 
-guardar(baldosa, 'logo.png', 256)
-guardar(baldosa, 'icon-192.png', 192)
-guardar(baldosa, 'icon-512.png', 512)
-guardar(baldosa, 'favicon-64.png', 64)
-guardar(entero, 'apple-touch-icon.png', 180)
-# El de la pantalla de entrar, que es donde más grande se ve.
-baldosa.resize((420, 420), Image.LANCZOS).save(os.path.join(ICONOS, 'logo-grande.webp'), quality=88, method=6)
-# Android lo recorta a su forma: con margen, para que no se coma el dibujo.
-con_margen = Image.new('RGB', (512, 512), CREMA)
-n = 430
-con_margen.paste(entero.resize((n, n), Image.LANCZOS), ((512 - n) // 2,) * 2)
-con_margen.save(os.path.join(ICONOS, 'maskable-512.png'), optimize=True)
-print('Iconos en public/icons/')
+# scripts/perrito.py también usa el recorte de arriba.
+if __name__ == '__main__':
+    guardar(baldosa, 'logo.png', 256)
+    guardar(baldosa, 'icon-192.png', 192)
+    guardar(baldosa, 'icon-512.png', 512)
+    guardar(baldosa, 'favicon-64.png', 64)
+    guardar(entero, 'apple-touch-icon.png', 180)
+    # El de la pantalla de entrar, que es donde más grande se ve.
+    baldosa.resize((420, 420), Image.LANCZOS).save(os.path.join(ICONOS, 'logo-grande.webp'), quality=88, method=6)
+    # Android lo recorta a su forma: con margen, para que no se coma el dibujo.
+    con_margen = Image.new('RGB', (512, 512), CREMA)
+    n = 430
+    con_margen.paste(entero.resize((n, n), Image.LANCZOS), ((512 - n) // 2,) * 2)
+    con_margen.save(os.path.join(ICONOS, 'maskable-512.png'), optimize=True)
+    print('Iconos en public/icons/')

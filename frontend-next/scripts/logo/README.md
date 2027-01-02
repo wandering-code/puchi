@@ -7,3 +7,7 @@
 Si cambia el dibujo: `python scripts/iconos.py` y después `python scripts/splash.py`
 (necesitan Pillow), y subir el `?v=` en todos los sitios que salen con `grep -rn '?v=' index.html vite.config.js src
 public/kokito-sw.js`: sin eso, cada dispositivo sigue un tiempo con su copia del anterior.
+
+La pantalla de arranque lo anima por capas (`public/icons/arranque-*.webp`), que saca
+`python scripts/perrito.py` (Pillow y numpy). Sus coordenadas son de este dibujo: con otro hay
+que volver a medirlas.

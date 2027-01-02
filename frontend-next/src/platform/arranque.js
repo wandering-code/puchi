@@ -71,8 +71,14 @@ export function iniciarArranque() {
     abierto = true
     splash.style.pointerEvents = 'none'
     const quitar = () => splash.remove()
-    splash.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'ease-out', fill: 'forwards' }).onfinish = quitar
-    setTimeout(quitar, 400)
+    // Animado, el logo se acerca mientras se va. Va en .splash-logo y lo de
+    // crecer en .splash-capas: si la app está lista a medio crecer, no se
+    // espera ni hay un tirón, un movimiento sigue dentro del otro.
+    const vivo = splash.classList.contains('splash-vivo')
+    const duration = vivo ? 300 : 180
+    if (vivo) splash.querySelector('.splash-logo').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)' }], { duration, easing: 'cubic-bezier(.4, 0, .7, .6)', fill: 'forwards' })
+    splash.animate([{ opacity: 1 }, { opacity: 0 }], { duration, easing: vivo ? 'ease-in-out' : 'ease-out', fill: 'forwards' }).onfinish = quitar
+    setTimeout(quitar, 500)
     despues.splice(0).forEach(fn => fn())
   }
   mirar()

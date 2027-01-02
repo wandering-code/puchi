@@ -75,16 +75,65 @@
          (public/splash/). Fondo liso y logo de 48px al centro. */
       .splash { position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center; justify-content: center; background: #ffffff; }
       html[data-tema="oscuro"] .splash { background: #141214; }
-      .splash img { width: 48px; height: 48px; object-fit: contain; }
+      .splash-logo { position: relative; flex: none; width: 48px; height: 48px; }
+      .splash-logo > img { display: block; width: 48px; height: 48px; object-fit: contain; }
       html[data-instalada] .splash { align-items: flex-start; }
-      html[data-instalada] .splash img { margin-top: var(--splash-arriba); }
+      html[data-instalada] .splash-logo { margin-top: var(--splash-arriba); }
+      /* Y animado: el logo crece a 144px y el perrito se asoma por el libro
+         mientras carga. Empieza SIEMPRE como la imagen de iOS, que no se puede
+         animar ni cambiar sin reinstalar la app. El calor de detrás no llega a
+         los bordes: la franja de la hora no sabe cambiar de color poco a poco.
+         Solo transform y opacity: la app se está montando y el hilo principal
+         va ocupado. La salida, en platform/arranque.js. */
+      .splash-calor { position: absolute; inset: -216px; opacity: 0; background: radial-gradient(closest-side, rgb(250 236 221) 30%, rgb(250 236 221 / .55) 62%, rgb(250 236 221 / 0)); }
+      html[data-tema="oscuro"] .splash-calor { background: radial-gradient(closest-side, rgb(250 214 170 / .2) 30%, rgb(250 214 170 / .09) 62%, rgb(250 214 170 / 0)); }
+      .splash-capas { position: absolute; inset: -48px; opacity: 0; transform: scale(.33333); }
+      .splash-capas > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .splash-vivo .splash-logo > img { visibility: hidden; }
+      .splash-vivo .splash-capas { opacity: 1; animation: splash-crece .7s cubic-bezier(.45, 0, .15, 1) forwards; }
+      .splash-vivo .splash-calor { animation: splash-calor .7s ease-in-out forwards; }
+      .splash-vivo .splash-perro { transform-origin: 49% 60%; animation: splash-perro 3.6s .45s infinite; }
+      .splash-vivo .splash-planta { transform-origin: 27% 9%; animation: splash-planta 3.2s .2s ease-in-out infinite; }
+      .splash-vivo .splash-estrella { animation: splash-estrella 1.8s .5s ease-in-out infinite; }
+      @keyframes splash-crece { to { transform: scale(1); } }
+      @keyframes splash-calor { to { opacity: 1; } }
+      @keyframes splash-perro {
+        0% { transform: none; animation-timing-function: cubic-bezier(.5, 0, .3, 1); }
+        17% { transform: translateY(14%); animation-timing-function: linear; }
+        24% { transform: translateY(14%); animation-timing-function: cubic-bezier(.35, 0, .2, 1); }
+        42% { transform: translateY(.6%) rotate(-2.2deg); animation-timing-function: ease-in-out; }
+        64% { transform: translateY(.6%) rotate(2.2deg); animation-timing-function: ease-in-out; }
+        84%, 100% { transform: none; }
+      }
+      @keyframes splash-planta { 0%, 100% { transform: none; } 30% { transform: rotate(1.8deg); } 75% { transform: rotate(-1.4deg); } }
+      @keyframes splash-estrella { 0%, 100% { transform: none; } 50% { transform: scale(.35) rotate(40deg); } }
     </style>
   </head>
   <body>
     <!-- La app se monta debajo del splash, y platform/arranque.js lo quita
          cuando lo que se va a ver está entero. -->
     <div id="root"></div>
-    <div id="splash" class="splash"><img src="/icons/splash-logo.webp?v=2" alt="" fetchpriority="high" /></div>
+    <div id="splash" class="splash"><div class="splash-logo">
+      <div class="splash-calor"></div>
+      <img src="/icons/splash-logo.webp?v=2" alt="" fetchpriority="high" />
+      <!-- El mismo dibujo por capas (scripts/perrito.py). -->
+      <div class="splash-capas">
+        <img src="/icons/arranque-fondo.webp?v=2" alt="" fetchpriority="low" />
+        <img class="splash-planta" src="/icons/arranque-planta.webp?v=2" alt="" fetchpriority="low" />
+        <img class="splash-estrella" style="clip-path: circle(4.2% at 12.2% 50.5%); transform-origin: 12.2% 50.5%; animation-delay: 0.50s" src="/icons/arranque-estrellas.webp?v=2" alt="" fetchpriority="low" />
+        <img class="splash-estrella" style="clip-path: circle(4.2% at 83.7% 32.3%); transform-origin: 83.7% 32.3%; animation-delay: 1.05s" src="/icons/arranque-estrellas.webp?v=2" alt="" fetchpriority="low" />
+        <img class="splash-estrella" style="clip-path: circle(4.2% at 86.9% 42.1%); transform-origin: 86.9% 42.1%; animation-delay: 1.60s" src="/icons/arranque-estrellas.webp?v=2" alt="" fetchpriority="low" />
+        <img class="splash-perro" src="/icons/arranque-perro.webp?v=2" alt="" fetchpriority="low" />
+        <img src="/icons/arranque-libro.webp?v=2" alt="" fetchpriority="low" />
+      </div>
+    </div></div>
+    <script>
+      // Se anima cuando están todas las capas; mientras, el logo quieto.
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        Promise.all([].map.call(document.querySelectorAll('.splash-capas img'), function (i) { return i.decode() }))
+          .then(function () { document.getElementById('splash')?.classList.add('splash-vivo') }, function () {})
+      }
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
