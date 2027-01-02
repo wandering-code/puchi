@@ -6,12 +6,13 @@ import HojaInferior from '../luniteca/HojaInferior'
 import Avatar from '../../ui/Avatar'
 import BotonPeligro from '../../ui/BotonPeligro'
 import Interruptor from '../../ui/Interruptor'
-import { IconCheck, IconChevron, IconPencil, IconPlus, IconRefresh } from '../../ui/icons'
+import { IconCheck, IconChevron, IconOjo, IconPencil, IconPlus, IconRefresh } from '../../ui/icons'
 import TextoNovedad from './TextoNovedad'
+import { PreviaNovedad } from './AvisoDeNovedades'
 
 // Administración → Novedades (#72): avisos que el admin escribe y que a cada
 // persona le salen hasta que los acepta. Aquí se crean, se ve quién los ha
-// aceptado y se editan, relanzan o borran.
+// aceptado y se editan, relanzan o borran. Sin `launched_at`, es un borrador.
 
 const PUBLICOS = [
   { id: 'todos', label: 'Todos' },
@@ -25,7 +26,7 @@ export default function Novedades() {
   const [error, setError] = useState(null)
   const [abierto, setAbierto] = useState(null) // id con el detalle desplegado
   const [editando, setEditando] = useState(null) // null | 'nuevo' | aviso
-  const hoja = useCapa()
+  const hoja = useCapa(), previa = useCapa()
 
   const cargar = useCallback(() => {
     api('/announcements')
@@ -48,7 +49,7 @@ export default function Novedades() {
         </span>
         <span className="min-w-0">
           <span className="block font-display text-[15px] font-bold">Nuevo aviso</span>
-          <span className="block text-xs text-ink-dim">Le saldrá a cada uno hasta que le dé a «Entendido»</span>
+          <span className="block text-xs text-ink-dim">Publícalo ya o déjalo en borrador</span>
         </span>
       </button>
 
@@ -66,6 +67,7 @@ export default function Novedades() {
             abierto={abierto === a.id}
             onAlternar={() => setAbierto(abierto === a.id ? null : a.id)}
             onEditar={() => editar(a)}
+            onVer={() => previa.abrir(a)}
             onCambio={fresco => setLista(l => l.map(x => x.id === fresco.id ? fresco : x))}
             onBorrado={() => setLista(l => l.filter(x => x.id !== a.id))}
           />
@@ -76,12 +78,14 @@ export default function Novedades() {
         abierta={hoja.abierta}
         aviso={editando === 'nuevo' ? null : editando}
         onCerrar={hoja.cerrar}
+        onVer={a => previa.abrir(a)}
         onGuardado={fresco => {
           setLista(l => (l?.some(x => x.id === fresco.id) ? l.map(x => x.id === fresco.id ? fresco : x) : [fresco, ...(l || [])]))
           setAbierto(fresco.id)
           hoja.cerrar()
         }}
       />
+      <PreviaNovedad capa={previa} />
     </div>
   )
 }
@@ -95,10 +99,11 @@ function hace(iso) {
   return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
 }
 
-function TarjetaAviso({ aviso: a, abierto, onAlternar, onEditar, onCambio, onBorrado }) {
+function TarjetaAviso({ aviso: a, abierto, onAlternar, onEditar, onVer, onCambio, onBorrado }) {
   const [gente, setGente] = useState(null)
   const [relanzando, setRelanzando] = useState(false)
-  const [conPush, setConPush] = useState(false)
+  const borrador = !a.launched_at
+  const [conPush, setConPush] = useState(borrador)
   const [error, setError] = useState(null)
   const pct = a.total ? (a.accepted / a.total) * 100 : 0
 
@@ -113,6 +118,7 @@ function TarjetaAviso({ aviso: a, abierto, onAlternar, onEditar, onCambio, onBor
       setGente(fresco.people)
       onCambio(fresco)
       setRelanzando(false)
+      setConPush(false)
     } catch (e) { setError(e.message) }
   }
   async function borrar() {
@@ -128,16 +134,17 @@ function TarjetaAviso({ aviso: a, abierto, onAlternar, onEditar, onCambio, onBor
         <span className="min-w-0 flex-1">
           <span className="block font-display text-[15px] font-bold leading-snug">{a.title}</span>
           <span className="mt-0.5 block text-[11px] text-ink-mute">
-            {NOMBRE_PUBLICO[a.audience]} · {hace(a.launched_at)}
+            {borrador && <b className="mr-1.5 rounded-full bg-accent-soft px-2 py-0.5 font-semibold text-accent">Borrador</b>}
+            {NOMBRE_PUBLICO[a.audience]}{borrador ? '' : ` · ${hace(a.launched_at)}`}
           </span>
-          <span className="mt-2.5 flex items-center gap-2.5">
+          {!borrador && <span className="mt-2.5 flex items-center gap-2.5">
             <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2">
               <span className="block h-full w-full rounded-full bg-accent transition-transform duration-500" style={{ transform: `translateX(${pct - 100}%)` }} />
             </span>
             <span className="shrink-0 text-[11px] tabular-nums text-ink-dim">
               {a.total ? `${a.accepted} de ${a.total} lo han visto` : 'No va a nadie'}
             </span>
-          </span>
+          </span>}
         </span>
         <IconChevron className={`mt-1 h-4 w-4 shrink-0 text-ink-mute transition-transform ${abierto ? 'rotate-180' : ''}`} />
       </button>
@@ -147,8 +154,10 @@ function TarjetaAviso({ aviso: a, abierto, onAlternar, onEditar, onCambio, onBor
               {a.body && <TextoNovedad texto={a.body} className="text-[13px] leading-relaxed text-ink-dim" />}
               {error && <p className="mt-2 text-xs text-danger">{error}</p>}
 
-              <p className="mb-1.5 mt-4 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-mute">Quién lo ha visto</p>
-              {!gente ? (
+              {borrador
+                ? <p className="mt-4 text-xs text-ink-mute">Todavía no lo ha visto nadie. Saldrá cuando lo lances.</p>
+                : <p className="mb-1.5 mt-4 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-mute">Quién lo ha visto</p>}
+              {borrador ? null : !gente ? (
                 <div className={`h-12 rounded-xl2 bg-surface-2 ${abierto ? 'animate-pulse' : ''}`} />
               ) : gente.length === 0 ? (
                 <p className="text-xs text-ink-mute">No va dirigido a nadie ahora mismo.</p>
@@ -173,25 +182,28 @@ function TarjetaAviso({ aviso: a, abierto, onAlternar, onEditar, onCambio, onBor
               <Desplegable abierto={relanzando}>
                     <div className="mt-3 rounded-xl2 bg-accent-soft/50 p-3">
                       <p className="text-xs leading-relaxed text-ink-dim">
-                        Vuelve a salirle a todos, también a quien ya lo había visto.
+                        {borrador ? `Le saldrá ya a ${a.total === 1 ? 'una persona' : `${a.total} personas`}, hasta que le den a «Entendido».` : 'Vuelve a salirle a todos, también a quien ya lo había visto.'}
                       </p>
                       <div className="mt-2">
                         <Interruptor puesto={conPush} onCambiar={setConPush} etiqueta="Mandar también al móvil" />
                       </div>
                       <div className="mt-2 flex gap-2">
-                        <button onClick={relanzar} className="h-9 flex-1 rounded-xl2 bg-accent text-xs font-semibold text-on-accent">Relanzar</button>
+                        <button onClick={relanzar} className="h-9 flex-1 rounded-xl2 bg-accent text-xs font-semibold text-on-accent">{borrador ? 'Lanzar ahora' : 'Relanzar'}</button>
                         <button onClick={() => setRelanzando(false)} className="h-9 rounded-xl2 bg-surface-2 px-3 text-xs text-ink-dim">Cancelar</button>
                       </div>
                     </div>
               </Desplegable>
 
-              <div className="mt-3 flex items-center gap-2">
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <button onClick={onVer} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-xs font-semibold text-ink-dim">
+                  <IconOjo className="h-3.5 w-3.5" /> Ver
+                </button>
                 <button onClick={onEditar} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-xs font-semibold text-ink-dim active:bg-surface-2">
                   <IconPencil className="h-3.5 w-3.5" /> Editar
                 </button>
                 {!relanzando && (
-                  <button onClick={() => setRelanzando(true)} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-xs font-semibold text-ink-dim active:bg-surface-2">
-                    <IconRefresh className="h-3.5 w-3.5" /> Relanzar
+                  <button onClick={() => setRelanzando(true)} className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold ${borrador ? 'bg-accent text-on-accent' : 'bg-surface-2 text-ink-dim'}`}>
+                    {!borrador && <IconRefresh className="h-3.5 w-3.5" />} {borrador ? 'Lanzar' : 'Relanzar'}
                   </button>
                 )}
                 <span className="flex-1" />
@@ -205,14 +217,13 @@ function TarjetaAviso({ aviso: a, abierto, onAlternar, onEditar, onCambio, onBor
 
 const ENTRADA = 'w-full rounded-xl2 bg-surface px-3.5 text-[15px] text-ink outline-none transition-colors placeholder:text-ink-mute focus:border-accent-line'
 
-function HojaAviso({ abierta, aviso, onCerrar, onGuardado }) {
+function HojaAviso({ abierta, aviso, onCerrar, onVer, onGuardado }) {
   const [titulo, setTitulo] = useState('')
   const [texto, setTexto] = useState('')
   const [publico, setPublico] = useState('todos')
   const [elegidos, setElegidos] = useState([])
   const [conPush, setConPush] = useState(true)
   const [cuentas, setCuentas] = useState(null)
-  const [verPrevia, setVerPrevia] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState(null)
 
@@ -223,7 +234,6 @@ function HojaAviso({ abierta, aviso, onCerrar, onGuardado }) {
     setPublico(aviso?.audience || 'todos')
     setElegidos(aviso?.player_ids || [])
     setConPush(!aviso)
-    setVerPrevia(false)
     setError(null)
     if (!cuentas) {
       api('/admin/players')
@@ -235,14 +245,14 @@ function HojaAviso({ abierta, aviso, onCerrar, onGuardado }) {
 
   const vale = titulo.trim() && (publico !== 'personas' || elegidos.length > 0)
 
-  async function guardar() {
+  async function guardar(draft = false) {
     setEnviando(true)
     setError(null)
     try {
       const cuerpo = { title: titulo, body: texto, audience: publico, player_ids: publico === 'personas' ? elegidos : null }
       const fresco = aviso
         ? await api(`/announcements/${aviso.id}`, { method: 'PATCH', body: cuerpo })
-        : await api('/announcements', { method: 'POST', body: { ...cuerpo, push: conPush } })
+        : await api('/announcements', { method: 'POST', body: { ...cuerpo, push: conPush, draft } })
       onGuardado(fresco)
     } catch (e) {
       setError(e.message)
@@ -259,15 +269,16 @@ function HojaAviso({ abierta, aviso, onCerrar, onGuardado }) {
       abierta={abierta}
       titulo={aviso ? 'Editar aviso' : 'Nuevo aviso'}
       onCerrar={onCerrar}
-      pie={
+      pie={<>
+        {!aviso && <button onClick={() => guardar(true)} disabled={!vale || enviando} className="h-12 flex-1 rounded-xl2 bg-surface-2 text-sm font-semibold disabled:opacity-50">Guardar borrador</button>}
         <button
-          onClick={guardar}
+          onClick={() => guardar()}
           disabled={!vale || enviando}
           className="flex h-12 flex-1 items-center justify-center rounded-xl2 bg-accent text-sm font-semibold text-on-accent disabled:opacity-50"
         >
           {aviso ? 'Guardar' : 'Publicar'}
         </button>
-      }
+      </>}
     >
       <div className="space-y-4 pb-2">
         <input value={titulo} onChange={e => setTitulo(e.target.value.slice(0, 120))} placeholder="Título" aria-label="Título" className={`${ENTRADA} h-12`} />
@@ -275,25 +286,18 @@ function HojaAviso({ abierta, aviso, onCerrar, onGuardado }) {
         <div>
           <div className="mb-1.5 flex items-center justify-between px-1">
             <span className="text-[11px] text-ink-mute">Línea en blanco: párrafo · «- »: lista · **negrita**</span>
-            <button onClick={() => setVerPrevia(v => !v)} className="text-[11px] font-semibold text-accent">
-              {verPrevia ? 'Escribir' : 'Ver cómo queda'}
+            <button onClick={() => onVer({ title: titulo.trim() || 'Sin título', body: texto })} className="text-[11px] font-semibold text-accent">
+              Ver cómo queda
             </button>
           </div>
-          {verPrevia ? (
-            <div className="min-h-[9rem] rounded-xl2 bg-surface px-3.5 py-3 text-[15px] leading-relaxed text-ink-dim">
-              <p className="mb-2 font-display text-lg font-bold text-ink">{titulo || 'Sin título'}</p>
-              <TextoNovedad texto={texto} />
-            </div>
-          ) : (
             <textarea
               value={texto}
               onChange={e => setTexto(e.target.value)}
-              rows={6}
+              rows={10}
               placeholder="Qué hay de nuevo…"
               aria-label="Texto"
               className={`${ENTRADA} resize-none py-3 leading-relaxed`}
             />
-          )}
         </div>
 
         <div>
@@ -343,7 +347,7 @@ function HojaAviso({ abierta, aviso, onCerrar, onGuardado }) {
             />
           </div>
         )}
-        {aviso && (
+        {aviso && aviso.launched_at && (
           <p className="px-1 text-[11px] leading-relaxed text-ink-mute">
             Guardar no se lo vuelve a sacar a quien ya lo vio; para eso, «Relanzar».
           </p>

@@ -605,7 +605,9 @@ class Announcement(Base):
     audience    = Column(String, nullable=False, default="todos")
     player_ids  = Column(JSON, nullable=True)
     created_at  = Column(DateTime, default=lambda: datetime.now(timezone.utc))
-    launched_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    # Sin fecha, es un borrador: no le sale a nadie. Sin `default` a propósito,
+    # que un olvido no pueda lanzarlo.
+    launched_at = Column(DateTime, nullable=True)
 
 
 class AnnouncementAck(Base):

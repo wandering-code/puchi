@@ -51,6 +51,15 @@ export default function AvisoDeNovedades() {
 
   const total = lista.length + vistos
 
+  return <Tarjeta aviso={actual} cuenta={total > 1 ? `${vistos + 1} de ${total}` : ''} boton={lista.length > 1 ? 'Entendido, siguiente' : 'Entendido'} onAceptar={aceptar} />
+}
+
+// Cómo queda un aviso antes de lanzarlo: el mismo, pero no cuenta como visto.
+export function PreviaNovedad({ capa }) {
+  return <Tarjeta aviso={capa.abierta || null} cuenta="Así se verá" boton="Entendido" onAceptar={() => capa.cerrar()} />
+}
+
+function Tarjeta({ aviso: actual, cuenta, boton, onAceptar }) {
   return createPortal(
     <AnimatePresence>
       {actual && (
@@ -67,7 +76,7 @@ export default function AvisoDeNovedades() {
         >
           <AnimatePresence mode="wait" initial>
             <motion.div
-              key={actual.id}
+              key={actual.id || 'previa'}
               className="w-full max-w-sm overflow-hidden rounded-xl3 bg-surface shadow-xl"
               initial={{ opacity: 0, transform: tf({ y: 18, scale: 0.97 }) }}
               animate={{ opacity: 1, transform: tf({ y: 0, scale: 1 }) }}
@@ -80,8 +89,8 @@ export default function AvisoDeNovedades() {
                     <IconCampana className="h-3.5 w-3.5" />
                     Novedades
                   </span>
-                  {total > 1 && (
-                    <span className="text-[11px] tabular-nums text-ink-mute">{vistos + 1} de {total}</span>
+                  {cuenta && (
+                    <span className="text-[11px] tabular-nums text-ink-mute">{cuenta}</span>
                   )}
                 </div>
                 <h2 className="mt-2 font-display text-[1.35rem] font-bold leading-tight tracking-[-0.01em]">{actual.title}</h2>
@@ -94,10 +103,10 @@ export default function AvisoDeNovedades() {
               <div className="px-6 pb-6 pt-5">
                 <motion.button
                   data-pulsa="0.98"
-                  onClick={aceptar}
+                  onClick={onAceptar}
                   className="h-12 w-full rounded-xl2 bg-accent text-[15px] font-semibold text-on-accent shadow-sm"
                 >
-                  {lista.length > 1 ? 'Entendido, siguiente' : 'Entendido'}
+                  {boton}
                 </motion.button>
               </div>
             </motion.div>
