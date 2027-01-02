@@ -241,6 +241,26 @@ class PlayerEpub(Base):
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
 
+class Highlight(Base):
+    """Lo que una persona ha subrayado de un libro. Solo lo ve ella (ver epubs.py).
+    Aparte del EPUB, y con su texto: quitarlo o cambiarlo no lo pierde."""
+    __tablename__ = "highlights"
+
+    id         = Column(Integer, primary_key=True, index=True)
+    player_id  = Column(Integer, ForeignKey("players.id", ondelete="CASCADE"), nullable=False, index=True)
+    book_id    = Column(Integer, ForeignKey("books.id", ondelete="CASCADE"), nullable=False)
+    text       = Column(Text, nullable=False)
+    # La de su libro, que puede no ser la del EPUB.
+    page       = Column(Integer, nullable=True)
+    # Dónde está, en ese EPUB: documento, del carácter `start` al `end`. Sin
+    # documento, es que en el EPUB de ahora no se ha encontrado.
+    epub_hash  = Column(String, nullable=False)
+    doc        = Column(Integer, nullable=True)
+    start      = Column(Integer, nullable=True)
+    end        = Column(Integer, nullable=True)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+
 class ClubShelf(Base):
     """Libros del club: propuestos por cualquiera, activados/finalizados por el admin."""
     __tablename__ = "club_shelf"

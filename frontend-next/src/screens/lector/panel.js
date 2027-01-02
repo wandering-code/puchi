@@ -11,7 +11,7 @@ const BASE = `
 p { margin: 0 0 .5em; } h1, h2, h3, h4 { text-align: left; line-height: 1.2; hyphens: none; -webkit-hyphens: none; }
 blockquote { margin: 1em 1.5em; } table { max-width: 100%; border-collapse: collapse; } pre { white-space: pre-wrap; }
 `
-const fijo = ({ ancho, alto, lado, arriba, abajo, letra, interlineado, tinta, fondo, acento, fuente, mezcla }) => `
+const fijo = ({ ancho, alto, lado, arriba, abajo, letra, interlineado, tinta, fondo, acento, fuente, mezcla, marca }) => `
 .doc {
   box-sizing: border-box !important; width: ${ancho}px !important; height: ${alto}px !important; max-width: none !important;
   margin: 0 !important; padding: ${arriba}px ${lado}px ${abajo}px !important; border: 0 !important; float: none !important; display: block !important;
@@ -25,6 +25,12 @@ const fijo = ({ ancho, alto, lado, arriba, abajo, letra, interlineado, tinta, fo
 .doc a { color: inherit; text-decoration: none; } .doc a[data-doc] { color: ${acento}; cursor: pointer; }
 ${fuente ? `.doc, .doc :not(pre, code, kbd, samp) { font-family: ${fuente} !important; }` : ''}
 .senal { position: absolute; border-radius: 3px; background: ${acento}; opacity: 0; pointer-events: none; animation: senal 2.4s ease-out; }
+/* Por debajo del texto y por encima del papel, que es el fondo del panel. */
+.subrayado, .elegido { position: absolute; z-index: -1; border-radius: 3px; background: ${marca}; pointer-events: none; }
+.elegido { background: ${acento}; opacity: .28; }
+.tirador { position: absolute; z-index: 1; width: 2px; background: ${acento}; pointer-events: none; }
+.tirador::after { content: ''; position: absolute; left: -6px; width: 14px; height: 14px; border-radius: 50%; background: ${acento}; }
+.tirador[data-de="a"]::after { bottom: 100%; } .tirador[data-de="b"]::after { top: 100%; }
 @keyframes senal { 0%, 60% { opacity: .35; } 100% { opacity: 0; } }
 `
 

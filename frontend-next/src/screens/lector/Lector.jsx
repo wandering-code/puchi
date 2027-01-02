@@ -11,7 +11,8 @@ import { IconCheck, IconChevron, IconList, IconMarcador, IconSearch, IconTrash }
 import HojaInferior from '../luniteca/HojaInferior'
 import { Segmentos } from '../luniteca/editores'
 import { paginaDesdeLado, statusPatch } from '../luniteca/shelf'
-import { apuntarFrac } from './datos'
+import { apuntarFrac, ponerSubrayados, quitarSubrayado, subrayar, usarSubrayados } from './datos'
+import ListaSubrayados from './ListaSubrayados'
 import { conAjuste, crearNumeracion, paginasDeLaFicha, porDondeSeAbre, enDocumento, enElIndice, enElLibro } from './numeracion'
 import { crearPaginador } from './paginador'
 
@@ -21,9 +22,9 @@ import { crearPaginador } from './paginador'
 // La página es la del libro (numeracion.js), la misma que la de la ficha, y lo
 // que se lee aquí la va moviendo. Saltar por el índice no: eso no es leer.
 const FONDOS = {
-  claro:  { nombre: 'Claro',  fondo: '#ffffff', tinta: '#1b1517', suave: '#6f6669', tarjeta: '#f3eff0', acento: '#a8482c' },
-  sepia:  { nombre: 'Sepia',  fondo: '#f6ecd9', tinta: '#3a2c1d', suave: '#7b6850', tarjeta: '#eadcc2', acento: '#97451f' },
-  oscuro: { nombre: 'Oscuro', fondo: '#141214', tinta: '#d8d1d0', suave: '#968d8f', tarjeta: '#272326', acento: '#eb9a7b' },
+  claro:  { nombre: 'Claro',  fondo: '#ffffff', tinta: '#1b1517', suave: '#6f6669', tarjeta: '#f3eff0', acento: '#a8482c', marca: '#ffe48f' },
+  sepia:  { nombre: 'Sepia',  fondo: '#f6ecd9', tinta: '#3a2c1d', suave: '#7b6850', tarjeta: '#eadcc2', acento: '#97451f', marca: '#f2d184' },
+  oscuro: { nombre: 'Oscuro', fondo: '#141214', tinta: '#d8d1d0', suave: '#968d8f', tarjeta: '#272326', acento: '#eb9a7b', marca: '#5c4a1c' },
 }
 const LETRAS = {
   clasica: ['Clásica', 'ui-serif, "New York", "Iowan Old Style", Charter, Georgia, serif'],
@@ -36,7 +37,8 @@ const GUSTOS = { letra: 'clasica', tam: 4, lado: 1, linea: 1, fondo: null }
 const RENGLON = 620
 
 // `desde`: por dónde abrirlo, si no es por donde se dejó. `onLugar`: dónde se está.
-export default function Lector({ entry, abierta, desde = null, onCerrar, onFuera, onActualizar, onLugar }) {
+// `deLaFicha`: `desde` es algo subrayado, y no el libro abierto en 3D.
+export default function Lector({ entry, abierta, desde = null, deLaFicha = false, onCerrar, onFuera, onActualizar, onLugar }) {
   const id = entry.book.id
   const [guardados, ponerGustos] = usarPreferencia('lector', null)
   const gustos = { ...GUSTOS, ...guardados }
@@ -52,6 +54,8 @@ export default function Lector({ entry, abierta, desde = null, onCerrar, onFuera
   const [aviso, setAviso] = useState(null)
   // En qué página de su libro cae cada punto, dicho a mano (numeracion.js).
   const [ajustes, setAjustes] = useState([])
+  const subrayados = usarSubrayados(id)
+  const [elegido, setElegido] = useState(null)
   const indice = useCapa(), buscar = useCapa(), aspecto = useCapa(), ajustar = useCapa(), fin = useCapa()
   const caja = useRef(null), motor = useRef(null)
   const { lado: ladoFicha, paginas } = paginasDeLaFicha(entry)
@@ -100,12 +104,12 @@ export default function Lector({ entry, abierta, desde = null, onCerrar, onFuera
   // ── El libro ──
   useEffect(() => {
     let vivo = true
-    api(`/epubs/book/${id}`).then(l => { if (vivo) { setLibro(l); setMarcas(l.bookmarks); setAjustes(l.page_anchors || []) } }).catch(e => { if (vivo) setError(e.message) })
+    api(`/epubs/book/${id}`).then(l => { if (vivo) { setLibro(l); setMarcas(l.bookmarks); ponerSubrayados(id, l.highlights || []); setAjustes(l.page_anchors || []) } }).catch(e => { if (vivo) setError(e.message) })
     return () => { vivo = false }
   }, [id])
 
   const vivos = useRef({})
-  vivos.current = { gustos, color, numeros, libro }
+  vivos.current = { gustos, color, numeros, libro, subrayados }
   const alPasar = useRef(null)
   alPasar.current = l => {
     setLugar(l)
@@ -142,20 +146,22 @@ export default function Lector({ entry, abierta, desde = null, onCerrar, onFuera
         return {
           ancho, alto: Math.floor(el.clientHeight), arriba: parseFloat(e.getPropertyValue('padding-top')), abajo: parseFloat(e.getPropertyValue('padding-bottom')),
           lado: Math.max(LADOS[g.lado], Math.round((ancho - RENGLON) / 2)), letra: TAM[g.tam], interlineado: LINEAS[g.linea],
-          fuente: LETRAS[g.letra]?.[1], tinta: 'var(--lec-tinta)', fondo: 'transparent', papel: 'var(--lec-fondo)', mezcla: c === FONDOS.sepia ? 'multiply' : 'normal', acento: 'var(--lec-acento)',
+          fuente: LETRAS[g.letra]?.[1], tinta: 'var(--lec-tinta)', fondo: 'transparent', papel: 'var(--lec-fondo)', mezcla: c === FONDOS.sepia ? 'multiply' : 'normal', acento: 'var(--lec-acento)', marca: 'var(--lec-marca)',
         }
       },
       alPasar: l => alPasar.current(l),
       alTocar: () => setMandos(x => !x),
       alEnlace: (doc, car) => ir.current({ doc, car }),
+      alElegir: x => { setElegido(x); if (x) setMandos(false) },
       alLimite: lado => { if (lado > 0) fin.abrir() },
     })
     motor.current = m
+    m.subrayar(vivos.current.subrayados)
     const n = crearNumeracion(libro, paginas, libro.page_anchors), empieza = desde || porDondeSeAbre(libro, n, entry)
     m.ir(empieza.doc, empieza.car, { animar: false })
       .then(() => {
         // Se ha seguido en papel, y se ha abierto por ahí: se puede volver.
-        if (!desde && libro.pos && empieza !== libro.pos) setAviso({ texto: `Como en tu ficha. Volver a la página ${n.pagina(enElLibro(libro, libro.pos))}`, sitio: libro.pos, quedan: 2 })
+        if ((!desde || deLaFicha) && libro.pos && empieza !== libro.pos) setAviso({ texto: `${desde ? '' : 'Como en tu ficha. '}Volver a la página ${n.pagina(enElLibro(libro, libro.pos))}`, sitio: libro.pos, quedan: 2 })
       })
       .catch(e => setError(e.message))
     let antes = `${el.clientWidth}x${el.clientHeight}`, t = 0
@@ -169,6 +175,7 @@ export default function Lector({ entry, abierta, desde = null, onCerrar, onFuera
     return () => { clearTimeout(t); mira.disconnect(); m.quitar(); motor.current = null }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [libro, id])
+  useEffect(() => { motor.current?.subrayar(subrayados) }, [subrayados])
   const reparto = [gustos.letra, gustos.tam, gustos.lado, gustos.linea, color.fondo].join()
   const repartido = useRef(reparto)
   useEffect(() => { if (repartido.current === reparto) return; repartido.current = reparto; motor.current?.recolocar() }, [reparto])
@@ -198,18 +205,31 @@ export default function Lector({ entry, abierta, desde = null, onCerrar, onFuera
     setMarcas(nuevas)
     api(`/epubs/book/${id}/bookmarks`, { method: 'PUT', body: { v: libro.v, bookmarks: nuevas } }).catch(e => { setMarcas(antes); setError(e.message) })
   }
+  const alSubrayar = async () => {
+    const { doc } = elegido, pisa = subrayados.filter(x => x.doc === doc && x.car < elegido.fin && x.fin > elegido.car)
+    // Si pisa otros, se hace uno solo.
+    const car = Math.min(elegido.car, ...pisa.map(x => x.car)), fin = Math.max(elegido.fin, ...pisa.map(x => x.fin))
+    const nuevo = { doc, car, fin, texto: motor.current.texto(car, fin), page: numeros.pagina(enElLibro(libro, { doc, car })) }, antes = subrayados
+    ponerSubrayados(id, [...subrayados.filter(x => !pisa.includes(x)), { ...nuevo, id: 'nuevo' }])
+    motor.current.soltar()
+    try { await subrayar(id, { v: libro.v, ...nuevo }) } catch (e) { ponerSubrayados(id, antes); setError(e.message) }
+  }
+  const alQuitar = x => { motor.current?.soltar(); quitarSubrayado(id, x.id).catch(e => setError(e.message)) }
   const guardarAjustes = nuevos => {
     const antes = ajustes
     setAjustes(nuevos)
-    api(`/epubs/book/${id}/page-anchors`, { method: 'PUT', body: { v: libro.v, page_anchors: nuevos } }).catch(e => { setAjustes(antes); setError(e.message) })
+    const suyas = crearNumeracion(libro, paginas, nuevos), pages = {}
+    const puestos = subrayados.map(x => { if (x.doc == null) return x; const page = suyas.pagina(enElLibro(libro, x)); pages[x.id] = page; return { ...x, page } })
+    ponerSubrayados(id, puestos)
+    api(`/epubs/book/${id}/page-anchors`, { method: 'PUT', body: { v: libro.v, page_anchors: nuevos, pages } }).catch(e => { setAjustes(antes); ponerSubrayados(id, subrayados); setError(e.message) })
   }
   const marcar = () => guardarMarcas(marcaAqui >= 0 ? marcas.filter((_, i) => i !== marcaAqui)
     : [...marcas, { doc: lugar.doc, car: lugar.car, texto: motor.current.muestra() }].sort((a, b) => a.doc - b.doc || a.car - b.car))
 
   return createPortal(
     <div
-      className="lector" data-sobre-3d={desde ? '' : undefined} role="dialog" aria-label={`Leyendo ${entry.book.title}`} inert={!abierta || undefined} data-dentro={dentro || undefined} data-mandos={mandos || undefined} data-aviso={(listo && (aviso || error)) ? '' : undefined}
-      style={{ '--lec-fondo': color.fondo, '--lec-tinta': color.tinta, '--lec-suave': color.suave, '--lec-tarjeta': color.tarjeta, '--lec-acento': color.acento }}
+      className="lector" data-sobre-3d={desde && !deLaFicha ? '' : undefined} role="dialog" aria-label={`Leyendo ${entry.book.title}`} inert={!abierta || undefined} data-dentro={dentro || undefined} data-mandos={mandos || undefined} data-aviso={(listo && (aviso || error)) ? '' : undefined}
+      style={{ '--lec-fondo': color.fondo, '--lec-tinta': color.tinta, '--lec-suave': color.suave, '--lec-tarjeta': color.tarjeta, '--lec-acento': color.acento, '--lec-marca': color.marca }}
     >
       <p className="lec-cabeza" aria-hidden>{libro?.toc[cap]?.t || entry.book.title}</p>
       <div ref={caja} className="lec-caja" data-listo={listo || undefined} />
@@ -241,8 +261,10 @@ export default function Lector({ entry, abierta, desde = null, onCerrar, onFuera
       {aviso && listo && <button key={aviso.texto} className="lec-aviso" onClick={() => ir.current(aviso.sitio, { deshacer: false })}>{aviso.texto}</button>}
       {error && listo && <button className="lec-aviso" role="alert" onClick={() => setError(null)}>{error}</button>}
 
+      {elegido && listo && <MenuElegido key={`${elegido.doc}-${elegido.car}-${elegido.fin}`} elegido={elegido} onSubrayar={alSubrayar} onQuitar={() => alQuitar(elegido)} onCopiado={() => motor.current?.soltar()} />}
+
       {listo && <>
-        <HojaIndice capa={indice} libro={libro} numeros={numeros} cap={cap} marcas={marcas} onIr={s => { indice.cerrar(); ir.current(s) }} onQuitar={i => guardarMarcas(marcas.filter((_, j) => j !== i))} />
+        <HojaIndice capa={indice} libro={libro} numeros={numeros} cap={cap} marcas={marcas} subrayados={subrayados} onBorrar={alQuitar} onIr={s => { indice.cerrar(); ir.current(s) }} onQuitar={i => guardarMarcas(marcas.filter((_, j) => j !== i))} />
         <HojaBuscar capa={buscar} id={id} libro={libro} numeros={numeros} onIr={h => { buscar.cerrar(); ir.current(h, { senal: h.fin }) }} />
         <HojaAspecto capa={aspecto} gustos={gustos} color={color} cambiar={cambiar} />
         <HojaAjustar
@@ -286,13 +308,13 @@ function Regla({ pagina, total, onIr, capitulo }) {
 }
 
 const FILA = 'flex w-full items-baseline gap-3 py-3 text-left text-[16px] leading-snug'
-function HojaIndice({ capa, libro, numeros, cap, marcas, onIr, onQuitar }) {
+function HojaIndice({ capa, libro, numeros, cap, marcas, subrayados, onIr, onQuitar, onBorrar }) {
   const [que, setQue] = useState('indice')
   const actual = useRef(null)
   useEffect(() => { if (capa.abierta && que === 'indice') actual.current?.scrollIntoView({ block: 'center' }) }, [capa.abierta, que])
   return (
-    <HojaInferior abierta={!!capa.abierta} titulo={que === 'indice' ? 'Índice' : 'Marcadores'} onCerrar={capa.cerrar}>
-      <Segmentos etiqueta="Qué ver" opciones={[['indice', 'Índice'], ['marcas', 'Marcadores']]} elegida={que} onElegir={setQue} className="mb-2" />
+    <HojaInferior abierta={!!capa.abierta} titulo={{ indice: 'Índice', marcas: 'Marcadores', subrayados: 'Subrayados' }[que]} onCerrar={capa.cerrar}>
+      <Segmentos etiqueta="Qué ver" opciones={[['indice', 'Índice'], ['marcas', 'Marcadores'], ['subrayados', 'Subrayados']]} elegida={que} onElegir={setQue} className="mb-2" />
       {que === 'indice' ? (libro.toc.length ? (
         <ul className="divide-y divide-line">
           {libro.toc.map((x, i) => (
@@ -304,6 +326,8 @@ function HojaIndice({ capa, libro, numeros, cap, marcas, onIr, onQuitar }) {
           ))}
         </ul>
       ) : <p className="py-4 text-[15px] text-ink-dim">Este EPUB no trae índice. Puedes moverte con la barra de abajo.</p>)
+        : que === 'subrayados' ? (subrayados.length ? <ListaSubrayados lista={subrayados} onIr={onIr} onQuitar={onBorrar} />
+          : <p className="py-4 text-[15px] text-ink-dim">Todavía no hay ninguno. Mantén pulsado un párrafo y dale a «Subrayar».</p>)
         : marcas.length ? (
           <ul className="divide-y divide-line">
             {marcas.map((x, i) => (
@@ -318,6 +342,31 @@ function HojaIndice({ capa, libro, numeros, cap, marcas, onIr, onQuitar }) {
         ) : <p className="py-4 text-[15px] text-ink-dim">Todavía no hay ninguno. Se ponen con el marcador de arriba, a la derecha.</p>}
     </HojaInferior>
   )
+}
+
+// Qué hacer con lo elegido. Encima, y si no cabe, debajo.
+function MenuElegido({ elegido, onSubrayar, onQuitar, onCopiado }) {
+  const [copiado, setCopiado] = useState(null), reloj = useRef(0)
+  useEffect(() => () => clearTimeout(reloj.current), [])
+  const encima = elegido.arriba > 130, debajo = !encima && elegido.abajo < innerHeight - 150
+  const copiar = async () => {
+    const va = await alPortapapeles(elegido.texto)
+    setCopiado(va ? 'Copiado' : 'No se ha podido')
+    reloj.current = setTimeout(onCopiado, 900)
+  }
+  return (
+    <div className="lec-menu" role="toolbar" aria-label="Texto elegido" style={{ top: encima ? elegido.arriba - 78 : debajo ? elegido.abajo + 30 : '45%' }}>
+      {elegido.id ? <button onClick={onQuitar} disabled={elegido.id === 'nuevo'}>Quitar subrayado</button> : <button onClick={onSubrayar}>Subrayar</button>}
+      <button onClick={copiar} aria-live="polite">{copiado || 'Copiar'}</button>
+    </div>
+  )
+}
+async function alPortapapeles(texto) {
+  try { await navigator.clipboard.writeText(texto); return true } catch { /* sin https no lo hay: a la antigua */ }
+  const x = document.createElement('textarea')
+  x.value = texto; x.readOnly = true; x.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px'
+  document.body.append(x); x.select()
+  try { return document.execCommand('copy') } catch { return false } finally { x.remove() }
 }
 
 // Cuadrar las páginas con las del libro de papel: se dice en cuál está lo que se ve.

@@ -17,6 +17,7 @@ import Desplegable from '../../ui/Desplegable'
 import BookEditForm from './BookEditForm'
 import BotonTop from '../top5/BotonTop'
 import BotonLeer from '../lector/BotonLeer'
+import Subrayados from '../lector/Subrayados'
 import LibroEnFicha from '../top5/LibroEnFicha'
 import Asoma from '../marcapaginas/Asoma'
 import { seEstaLeyendo, usarMarcapaginas } from '../marcapaginas/datos'
@@ -271,6 +272,7 @@ function Contenido({
       <div className="mt-6"><Sinopsis key={libro.id} texto={libro.synopsis} /></div>
 
       {!soloLectura && <EditorNotas key={libro.id} notes={entry.notes} onGuardar={notes => onActualizar({ notes })} />}
+      {!soloLectura && !muda && libro.id && <Subrayados key={`subrayados-${libro.id}`} entry={entry} abierta={abierta} onActualizar={actualizar} />}
 
       <div className="mt-8">
         <Relacionados parte="saga" libro={libro} lista={relacionadosListos} relacionados={relacionados} onElegir={onSugerencia} />

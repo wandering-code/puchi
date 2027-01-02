@@ -40,3 +40,28 @@ export async function quitarEpub(libroId) {
   cambiar(libroId, null)
 }
 export const apuntarFrac = (libroId, frac) => { if (mios[libroId]) cambiar(libroId, { ...mios[libroId], frac }) }
+
+// Lo subrayado, por libro. Lo cambia el lector y lo enseña también la ficha.
+const NADA = []
+let subrayados = {}, suyos = null
+const miran = new Set()
+const mirar = f => { miran.add(f); return () => miran.delete(f) }
+export const ponerSubrayados = (libroId, lista) => { subrayados = { ...subrayados, [libroId]: lista }; miran.forEach(f => f()) }
+export function usarSubrayados(libroId, pedirlos = false) {
+  const { player } = useAuth(), quien = player?.id
+  const todos = useSyncExternalStore(mirar, () => subrayados)
+  useEffect(() => {
+    if (!quien || !pedirlos) return
+    if (suyos !== quien) { suyos = quien; subrayados = {} }
+    api(`/epubs/book/${libroId}/highlights`).then(l => { if (suyos === quien) ponerSubrayados(libroId, l) }).catch(() => {})
+  }, [quien, libroId, pedirlos])
+  return (suyos === quien && todos[libroId]) || NADA
+}
+export async function subrayar(libroId, body) {
+  ponerSubrayados(libroId, await api(`/epubs/book/${libroId}/highlights`, { method: 'POST', body }))
+}
+export async function quitarSubrayado(libroId, id) {
+  const antes = subrayados[libroId] || NADA
+  ponerSubrayados(libroId, antes.filter(x => x.id !== id))
+  try { await api(`/epubs/highlights/${id}`, { method: 'DELETE' }) } catch (e) { ponerSubrayados(libroId, antes); throw e }
+}
