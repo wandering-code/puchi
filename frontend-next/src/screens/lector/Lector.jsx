@@ -12,7 +12,7 @@ import HojaInferior from '../luniteca/HojaInferior'
 import { Segmentos } from '../luniteca/editores'
 import { paginaDesdeLado, statusPatch } from '../luniteca/shelf'
 import { apuntarFrac } from './datos'
-import { crearNumeracion, paginasDeLaFicha, porDondeSeAbre, enDocumento, enElIndice, enElLibro } from './numeracion'
+import { conAjuste, crearNumeracion, paginasDeLaFicha, porDondeSeAbre, enDocumento, enElIndice, enElLibro } from './numeracion'
 import { crearPaginador } from './paginador'
 
 // El lector: el libro a pantalla completa, página a página. Los lados pasan de
@@ -50,10 +50,12 @@ export default function Lector({ entry, abierta, desde = null, onCerrar, onFuera
   const [marcas, setMarcas] = useState([])
   // Un salto se puede deshacer: { texto, sitio }.
   const [aviso, setAviso] = useState(null)
-  const indice = useCapa(), buscar = useCapa(), aspecto = useCapa(), fin = useCapa()
+  // En qué página de su libro cae cada punto, dicho a mano (numeracion.js).
+  const [ajustes, setAjustes] = useState([])
+  const indice = useCapa(), buscar = useCapa(), aspecto = useCapa(), ajustar = useCapa(), fin = useCapa()
   const caja = useRef(null), motor = useRef(null)
-  const { lado: ladoFicha, paginas, va: ficha } = paginasDeLaFicha(entry)
-  const numeros = useMemo(() => libro && crearNumeracion(libro, paginas), [libro, paginas])
+  const { lado: ladoFicha, paginas } = paginasDeLaFicha(entry)
+  const numeros = useMemo(() => libro && crearNumeracion(libro, paginas, ajustes), [libro, paginas, ajustes])
 
   // ── Entrar y salir ──
   const [dentro, setDentro] = useState(false)
@@ -98,7 +100,7 @@ export default function Lector({ entry, abierta, desde = null, onCerrar, onFuera
   // ── El libro ──
   useEffect(() => {
     let vivo = true
-    api(`/epubs/book/${id}`).then(l => { if (vivo) { setLibro(l); setMarcas(l.bookmarks) } }).catch(e => { if (vivo) setError(e.message) })
+    api(`/epubs/book/${id}`).then(l => { if (vivo) { setLibro(l); setMarcas(l.bookmarks); setAjustes(l.page_anchors || []) } }).catch(e => { if (vivo) setError(e.message) })
     return () => { vivo = false }
   }, [id])
 
@@ -149,11 +151,11 @@ export default function Lector({ entry, abierta, desde = null, onCerrar, onFuera
       alLimite: lado => { if (lado > 0) fin.abrir() },
     })
     motor.current = m
-    const n = crearNumeracion(libro, paginas), empieza = desde || porDondeSeAbre(libro, n, ficha)
+    const n = crearNumeracion(libro, paginas, libro.page_anchors), empieza = desde || porDondeSeAbre(libro, n, entry)
     m.ir(empieza.doc, empieza.car, { animar: false })
       .then(() => {
-        // Se ha seguido en papel: se ofrece, no se salta solo.
-        if (!desde && libro.pos && ficha > n.pagina(enElLibro(libro, libro.pos)) + 1) setAviso({ texto: `En la ficha vas por la ${ficha}. Ir ahí`, sitio: enDocumento(libro, n.sitio(ficha)), quedan: 2 })
+        // Se ha seguido en papel, y se ha abierto por ahí: se puede volver.
+        if (!desde && libro.pos && empieza !== libro.pos) setAviso({ texto: `Como en tu ficha. Volver a la página ${n.pagina(enElLibro(libro, libro.pos))}`, sitio: libro.pos, quedan: 2 })
       })
       .catch(e => setError(e.message))
     let antes = `${el.clientWidth}x${el.clientHeight}`, t = 0
@@ -171,7 +173,7 @@ export default function Lector({ entry, abierta, desde = null, onCerrar, onFuera
   const repartido = useRef(reparto)
   useEffect(() => { if (repartido.current === reparto) return; repartido.current = reparto; motor.current?.recolocar() }, [reparto])
 
-  const hojas = indice.abierta || buscar.abierta || aspecto.abierta || fin.abierta
+  const hojas = indice.abierta || buscar.abierta || aspecto.abierta || ajustar.abierta || fin.abierta
   useEffect(() => {
     if (!abierta || hojas) return
     const alPulsar = ev => {
@@ -195,6 +197,11 @@ export default function Lector({ entry, abierta, desde = null, onCerrar, onFuera
     const antes = marcas
     setMarcas(nuevas)
     api(`/epubs/book/${id}/bookmarks`, { method: 'PUT', body: { v: libro.v, bookmarks: nuevas } }).catch(e => { setMarcas(antes); setError(e.message) })
+  }
+  const guardarAjustes = nuevos => {
+    const antes = ajustes
+    setAjustes(nuevos)
+    api(`/epubs/book/${id}/page-anchors`, { method: 'PUT', body: { v: libro.v, page_anchors: nuevos } }).catch(e => { setAjustes(antes); setError(e.message) })
   }
   const marcar = () => guardarMarcas(marcaAqui >= 0 ? marcas.filter((_, i) => i !== marcaAqui)
     : [...marcas, { doc: lugar.doc, car: lugar.car, texto: motor.current.muestra() }].sort((a, b) => a.doc - b.doc || a.car - b.car))
@@ -228,6 +235,7 @@ export default function Lector({ entry, abierta, desde = null, onCerrar, onFuera
             <button onClick={() => indice.abrir()}><IconList className="h-5 w-5" />Índice</button>
             <button onClick={() => aspecto.abrir()}><b aria-hidden>Aa</b>Letra y fondo</button>
           </div>
+          <button className="lec-ajustar" onClick={() => ajustar.abrir()}>¿No es la página de tu libro? Ajustar</button>
         </div>
       )}
       {aviso && listo && <button key={aviso.texto} className="lec-aviso" onClick={() => ir.current(aviso.sitio, { deshacer: false })}>{aviso.texto}</button>}
@@ -237,6 +245,10 @@ export default function Lector({ entry, abierta, desde = null, onCerrar, onFuera
         <HojaIndice capa={indice} libro={libro} numeros={numeros} cap={cap} marcas={marcas} onIr={s => { indice.cerrar(); ir.current(s) }} onQuitar={i => guardarMarcas(marcas.filter((_, j) => j !== i))} />
         <HojaBuscar capa={buscar} id={id} libro={libro} numeros={numeros} onIr={h => { buscar.cerrar(); ir.current(h, { senal: h.fin }) }} />
         <HojaAspecto capa={aspecto} gustos={gustos} color={color} cambiar={cambiar} />
+        <HojaAjustar
+          capa={ajustar} libro={libro} pagina={pagina} total={numeros.total} ajustes={ajustes} capitulo={x => libro.toc[enElIndice(libro, x)]?.t}
+          onPoner={page => guardarAjustes(conAjuste(libro, ajustes, { doc: lugar.doc, car: lugar.car, page }))} onQuitar={i => guardarAjustes(ajustes.filter((_, j) => j !== i))}
+        />
         <HojaInferior abierta={!!fin.abierta} titulo="Has llegado al final" onCerrar={fin.cerrar}>
           {entry.status === 'read' ? <p className="pb-2 text-[15px] text-ink-dim">Ya lo tienes como leído.</p> : (
             <button data-pulsa="0.98" className="mb-1 h-14 w-full rounded-xl2 bg-accent text-[17px] font-bold text-on-accent" onClick={async () => { porGuardar.current = null; clearTimeout(reloj.current); fin.cerrar(); await onActualizar(statusPatch('read', entry)) }}>
@@ -304,6 +316,44 @@ function HojaIndice({ capa, libro, numeros, cap, marcas, onIr, onQuitar }) {
             ))}
           </ul>
         ) : <p className="py-4 text-[15px] text-ink-dim">Todavía no hay ninguno. Se ponen con el marcador de arriba, a la derecha.</p>}
+    </HojaInferior>
+  )
+}
+
+// Cuadrar las páginas con las del libro de papel: se dice en cuál está lo que se ve.
+function HojaAjustar({ capa, pagina, total, ajustes, capitulo, onPoner, onQuitar }) {
+  const abierta = !!capa.abierta
+  const [valor, setValor] = useState(String(pagina)), [antes, setAntes] = useState(false)
+  if (abierta !== antes) { setAntes(abierta); if (abierta) setValor(String(pagina)) }
+  const n = Number(valor), vale = n >= 1 && n <= total
+  const mover = d => setValor(String(Math.max(1, Math.min(total, (n || pagina) + d))))
+  const redondo = 'h-[58px] w-[58px] shrink-0 rounded-full bg-surface text-3xl leading-none'
+  const poner = () => { capa.cerrar(); onPoner(n) }
+  return (
+    <HojaInferior abierta={abierta} titulo="¿En qué página está en tu libro?" onCerrar={capa.cerrar}>
+      <p className="text-[15px] leading-snug text-ink-dim">Busca en tu libro lo que ves ahora en la pantalla y pon su página. Lo más fácil es hacerlo al empezar un capítulo.</p>
+      <form onSubmit={ev => { ev.preventDefault(); if (vale) poner() }}>
+        <div className="flex items-center justify-between gap-3 py-4">
+          <button type="button" className={redondo} data-pulsa="0.88" onClick={() => mover(-1)} aria-label="Una menos">−</button>
+          <input
+            data-grande value={valor} onChange={ev => setValor(ev.target.value.replace(/\D/g, '').slice(0, 5))} onFocus={ev => ev.target.select()} inputMode="numeric" enterKeyHint="done" aria-label="Página de tu libro"
+            className="w-full min-w-0 bg-transparent text-center font-display text-[4.25rem] font-bold leading-none tracking-[-0.04em] tabular-nums outline-none"
+          />
+          <button type="button" className={redondo} data-pulsa="0.88" onClick={() => mover(1)} aria-label="Una más">+</button>
+        </div>
+        <button disabled={!vale} data-pulsa="0.98" className="mb-1 h-14 w-full rounded-xl2 bg-accent text-[17px] font-bold text-on-accent disabled:opacity-40">{vale || !valor ? 'Guardar' : `Tu libro tiene ${total} páginas`}</button>
+      </form>
+      {ajustes.length > 0 && (
+        <ul className="mt-3 divide-y divide-line">
+          {ajustes.map((x, i) => (
+            <li key={`${x.doc}-${x.car}`} className="flex items-center gap-3">
+              <span className="min-w-0 flex-1 truncate py-3 text-[16px]">{capitulo(x) || 'Ajuste'}</span>
+              <span className="text-[14px] tabular-nums text-ink-dim">página {x.page}</span>
+              <button onClick={() => onQuitar(i)} aria-label="Quitar este ajuste" className="grid h-11 w-11 shrink-0 place-items-center text-ink-dim"><IconTrash className="h-[18px] w-[18px]" /></button>
+            </li>
+          ))}
+        </ul>
+      )}
     </HojaInferior>
   )
 }

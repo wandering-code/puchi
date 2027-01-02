@@ -235,6 +235,9 @@ class PlayerEpub(Base):
     pos_char   = Column(Integer, nullable=True)
     pos_frac   = Column(Float, nullable=True)
     bookmarks  = Column(JSON, nullable=False, default=list)
+    # En qué página de su libro cae un punto del EPUB, dicho a mano:
+    # [{doc, car, page}]. Entre medias se reparte (numeracion.js).
+    page_anchors = Column(JSON, nullable=False, default=list, server_default='[]')
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
 

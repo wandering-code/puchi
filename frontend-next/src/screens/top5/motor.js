@@ -87,7 +87,7 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
   let medidas, piezas, alto, centro
   // El libro abierto (libreta.js). `ab`, cuánto lo está; `pasa`, la hoja que se está
   // pasando: { lado, f, de, a, t }, o sin `t` mientras la lleva el dedo.
-  let libreta = null, ab = 0, abierto = false, pasa = null, cola = 0, alAbrirLibro = null, guardarLuego = false, ladeo = 0, cabeceo = 0
+  let libreta = null, ab = 0, abierto = false, pasa = null, cola = 0, alAbrirLibro = null, guardarLuego = false, abrirLuego = false, ladeo = 0, cabeceo = 0
   // La sinopsis, hasta la última palabra que cabe, y acaba en puntos suspensivos.
   const enteras = new Map()
   let medida = ''
@@ -353,6 +353,7 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
   function cuadro(ahora) {
     const dt = Math.min(.034, (ahora - antes) / 1000); antes = ahora
     if (libreta) moverLibro(dt)
+    if (abrirLuego && !falta) api.abrirLibro(true)
     if (guardarLuego && !ab) { guardarLuego = false; api.cerrar(); return }
     if (!dedo && !pellizco) {
       if (meta != null) { vel += ((meta - pos) * 90 - vel * 17) * dt; pos += vel * dt }
@@ -604,8 +605,10 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
     },
     forma: () => { const l = piezas[0]; return (l.W - l.s) / (l.H - 2 * l.s) },
     abrirLibro(si) {
+      abrirLuego = false
       if (!libreta || abierto === si) return
-      if (si && fase !== 'abierta') return
+      // Aún está saliendo de su sitio: se abre en cuanto llegue.
+      if (si && (fase !== 'abierta' || falta)) { abrirLuego = fase === 'abriendo' || !!falta; return }
       abierto = si; cola = 0
       hacia = SIN_ZOOM
       soltarHoja(0)
@@ -613,6 +616,8 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
       // Por el camino corto, aunque se le hayan dado varias vueltas.
       yaw = ((yaw + 180) % 360 + 360) % 360 - 180
     },
+    // Ya se ven las páginas.
+    seLee: () => abierto && ab > .6,
     redibujar() { if (fase === 'abierta') dibujar(performance.now()) },
     // Al posar el dedo: se dibuja sin que se vea, y para cuando se levanta las
     // caras ya están pintadas. Si no se llega a abrir, se quita.
@@ -655,6 +660,7 @@ export function arrancarVitrina({ raiz, leer, cantos, sitioDe, fondoDe, alPasar,
     },
     cerrar() {
       if (fase !== 'abierta' && fase !== 'abriendo') return
+      abrirLuego = false
       // Abierto no cabe en su sitio: primero se cierra.
       if (ab) { api.abrirLibro(false); guardarLuego = true; return }
       dedos.clear(); pellizco = dedo = null

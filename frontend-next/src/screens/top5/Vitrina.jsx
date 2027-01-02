@@ -6,6 +6,7 @@ import { RELIEVE_LIBRO } from '../luniteca/piezas'
 import { TIRAS, TIRAS_HOJAS, arrancarVitrina } from './motor'
 import { ponerPapel } from './papel'
 import { codigoDeBarras } from './datos'
+import { usarToque } from './libros'
 import { crearFisicas } from '../marcapaginas/fisicas'
 import { elPintor, loQueCuelga, sitioEnElLibro, traer } from '../marcapaginas/pintor'
 import '../marcapaginas/marcapaginas.css'
@@ -23,6 +24,7 @@ export default function Vitrina({ libros, cantos, abierta, pausada, sitioDe, onC
   vivos.current = libros
 
   const suelto = useRef(sola)
+  const alBoton = () => (leer.abierto ? leer.onLeer : leer.onAbrir)(), toque = usarToque(alBoton)
   suelto.current = sola
 
   useLayoutEffect(() => {
@@ -61,7 +63,7 @@ export default function Vitrina({ libros, cantos, abierta, pausada, sitioDe, onC
       <p className="vit-pista" aria-hidden>{leer?.error || (leer?.abierto ? 'Pasa las hojas con el dedo.' : `Gíralo, pellizca para acercarlo o toca para ${sola ? 'guardarlo' : 'soltarlo'}.`)}</p>
       {leer && (
         <div className="vit-leer" data-abierto={leer.abierto || undefined}>
-          <button data-pulsa="0.96" aria-label={leer.abierto ? 'Leer aquí' : 'Abrir el libro'} onClick={leer.abierto ? leer.onLeer : leer.onAbrir}><span>Abrir el libro</span><span>Leer aquí</span></button>
+          <button data-pulsa="0.96" aria-label={leer.abierto ? 'Leer aquí' : 'Abrir el libro'} onClick={alBoton} {...toque}><span>Abrir el libro</span><span>Leer aquí</span></button>
         </div>
       )}
       {onEditar && !leer?.abierto && <button className="vit-x vit-lapiz" aria-label={sola ? 'Foto de la contraportada' : 'Cambiar tu top 5'} data-pulsa="0.9" onClick={onEditar}>{sola ? <IconCamara className="h-5 w-5" /> : <IconPencil className="h-5 w-5" />}</button>}

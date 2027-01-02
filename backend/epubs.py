@@ -147,6 +147,8 @@ def _guardar(db: Session, p: Player, book_id: int, datos: bytes) -> dict:
         # apuntaban al texto del anterior.
         e.pos_doc, e.pos_char = _en(libro, e.pos_frac)
         e.bookmarks = []
+    if vieja != huella:
+        e.page_anchors = []
     e.epub_hash, e.size = huella, len(datos)
     e.title, e.author = (libro["title"] or "")[:300] or None, (libro["author"] or "")[:300] or None
     db.commit()
@@ -189,12 +191,15 @@ def _en(libro: dict, frac: float) -> tuple[int, int]:
 def abrir(book_id: int, db: Session = Depends(get_db), p: Player = Depends(get_current_player)):
     e = _mio(db, p, book_id)
     libro = _abrir(p.id, e.epub_hash)
+    c = _copia(db, p, book_id)
     return {
         **_ficha(e), "total": libro["total"],
         "docs": [[d["desde"], d["largo"]] for d in libro["docs"]],
         "toc": libro["indice"], "pages": libro["paginas"],
         "pos": {"doc": e.pos_doc, "car": e.pos_char} if e.pos_doc is not None else None,
-        "bookmarks": e.bookmarks or [],
+        "bookmarks": e.bookmarks or [], "page_anchors": e.page_anchors or [],
+        # Por dónde va la ficha ahora mismo: la de la app puede ir un poco por detrás.
+        "shelf": {"status": c.status, "current_page": c.current_page} if c else None,
     }
 
 
@@ -293,6 +298,30 @@ def _llevar_a_la_estanteria(db: Session, p: Player, book_id: int, pagina: int, f
         c.progress, cambio = min(frac, .99), True
         actividad = retomar(db, c) or actividad
     return cambio, actividad
+
+
+class Ajuste(BaseModel):
+    doc: int = Field(ge=0)
+    car: int = Field(ge=0)
+    page: int = Field(ge=1, le=100000)
+
+
+class Ajustes(BaseModel):
+    v: str
+    page_anchors: list[Ajuste] = Field(max_length=MAX_MARCAS)
+
+
+@router.put("/book/{book_id}/page-anchors")
+def guardar_ajustes(book_id: int, cuerpo: Ajustes, db: Session = Depends(get_db), p: Player = Depends(get_current_player)):
+    e = _mio(db, p, book_id)
+    if cuerpo.v != e.epub_hash[:16]:
+        raise HTTPException(status_code=409, detail="Has cambiado el EPUB de este libro. Vuelve a abrirlo.")
+    docs = len(_abrir(p.id, e.epub_hash)["docs"])
+    if any(a.doc >= docs for a in cuerpo.page_anchors):
+        raise HTTPException(status_code=422, detail="Esa parte no está")
+    e.page_anchors = [a.model_dump() for a in cuerpo.page_anchors]
+    db.commit()
+    return {"ok": True}
 
 
 class Marca(BaseModel):
