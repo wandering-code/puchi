@@ -1690,6 +1690,9 @@ def _migrate():
         # personal_shelf: en pausa (#163, ver pausa.py)
         "ALTER TABLE personal_shelf ADD COLUMN IF NOT EXISTS paused_at TIMESTAMP",
         "ALTER TABLE personal_shelf ADD COLUMN IF NOT EXISTS paused_days INTEGER NOT NULL DEFAULT 0",
+
+        # player_epubs: las páginas del EPUB cuadradas con las del papel
+        "ALTER TABLE player_epubs ADD COLUMN IF NOT EXISTS page_anchors JSON NOT NULL DEFAULT '[]'::json",
     ]
     with engine.connect() as conn:
         for stmt in stmts:

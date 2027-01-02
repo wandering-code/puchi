@@ -29,7 +29,8 @@
 .lec-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
 .lec-botones button { display: flex; align-items: center; justify-content: center; gap: 8px; height: 50px; border-radius: 20px; background: var(--lec-tarjeta); font-size: 15px; font-weight: 600; } .lec-botones b { font-size: 18px; }
 .lec-aviso { position: absolute; z-index: 2; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 4px); max-width: calc(100% - 40px); height: 36px; padding: 0 18px; border-radius: 18px; background: var(--lec-tinta); color: var(--lec-fondo); font-size: 15px; font-weight: 600; white-space: nowrap; transform: translateX(-50%); transition: transform .28s cubic-bezier(.32, .72, 0, 1); animation: lec-sube .3s cubic-bezier(.32, .72, 0, 1); }
-.lector[data-mandos] .lec-aviso { transform: translate(-50%, -185px); }
+.lector[data-mandos] .lec-aviso { transform: translate(-50%, -219px); }
+.lec-ajustar { display: block; width: 100%; height: 44px; margin-bottom: -10px; font-size: 14px; font-weight: 600; color: var(--lec-suave); }
 /* Va en el sitio del pie, para no tapar el texto. Por fuera, más fácil de tocar. */
 .lec-aviso::before { content: ''; position: absolute; inset: -6px 0 -4px; } .lector[data-aviso] .lec-pie { opacity: 0; }
 @keyframes lec-sube { from { transform: translate(-50%, 110px); } }

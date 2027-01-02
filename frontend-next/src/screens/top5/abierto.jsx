@@ -15,8 +15,9 @@ export function usarAbierto({ entry, tuyo, motor, activa, abierta }) {
   const capa = useCapa(), lector = useCapa()
   const [error, setError] = useState(null)
   const [desde, setDesde] = useState(null)
+  const [intento, setIntento] = useState(0)
   const libreta = useRef(null), ficha = useRef(null)
-  ficha.current = paginasDeLaFicha(entry)
+  ficha.current = entry
 
   useEffect(() => {
     if (!v || !activa) return
@@ -27,13 +28,13 @@ export function usarAbierto({ entry, tuyo, motor, activa, abierta }) {
     libreta.current = (async () => {
       const [{ crearLibreta }, libro] = await Promise.all([import('./libreta'), api(`/epubs/book/${id}`), quieto])
       if (!vivo) return null
-      const numeros = crearNumeracion(libro, ficha.current.paginas), traidos = new Map()
+      const numeros = crearNumeracion(libro, paginasDeLaFicha(ficha.current).paginas, libro.page_anchors), traidos = new Map()
       const x = await crearLibreta({
         raiz: document.querySelector('.vitrina[data-sola][data-ve]') || document.body, forma: motor.current.forma(), docs: libro.docs.length,
         cargar: n => { if (!traidos.has(n)) traidos.set(n, api(`/epubs/book/${id}/doc/${n}?v=${libro.v}`).catch(e => { traidos.delete(n); throw e })); return traidos.get(n) },
         urlDe: p => `/api/epubs/book/${id}/image?path=${encodeURIComponent(p)}&v=${libro.v}`,
         numero: s => numeros.pagina(enElLibro(libro, s)), parte: s => (s ? enElLibro(libro, s) / libro.total : 0),
-        empieza: porDondeSeAbre(libro, numeros, ficha.current.va),
+        empieza: porDondeSeAbre(libro, numeros, ficha.current),
       })
       if (!vivo) { x.quitar(); return null }
       // El motor de ahora: el de cuando se empezó puede no ser ya el mismo.
@@ -42,7 +43,7 @@ export function usarAbierto({ entry, tuyo, motor, activa, abierta }) {
     })()
     libreta.current.catch(e => { if (vivo) setError(e.message || 'No se ha podido abrir el libro.') })
     return () => { vivo = false; clearTimeout(reloj); libreta.current = null; motor.current?.ponerLibreta(null) }
-  }, [v, id, activa, motor])
+  }, [v, id, activa, motor, intento])
 
   const abierto = !!capa.abierta
   useEffect(() => {
@@ -62,9 +63,11 @@ export function usarAbierto({ entry, tuyo, motor, activa, abierta }) {
   if (!v) return null
   return {
     error, abierto, leyendo: !!lector.abierta, desde, alLugar,
-    onAbrir: () => { if (abierta && !error) capa.abrir() },
+    // Si antes ha fallado (sin red), se prueba otra vez.
+    onAbrir: () => { if (!abierta) return; if (error) setIntento(n => n + 1); capa.abrir() },
     onCerrar: () => capa.cerrar(),
-    onLeer: async () => { const x = await libreta.current?.catch(() => null); if (!x) return; setDesde(x.donde()); lector.abrir() },
+    // Un segundo toque mientras se abre no es querer leer.
+    onLeer: async () => { if (!motor.current?.seLee()) return; const x = await libreta.current?.catch(() => null); if (!x) return; setDesde(x.donde()); lector.abrir() },
     cerrarLector: () => lector.cerrar(), fueraLector: () => setDesde(null),
   }
 }
